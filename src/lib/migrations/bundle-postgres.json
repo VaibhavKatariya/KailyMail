@@ -669,6 +669,14 @@
         "DROP FUNCTION IF EXISTS kailymail_dav_calendar_changed();",
         "DROP FUNCTION IF EXISTS kailymail_dav_card_changed();"
       ]
+    },
+    {
+      "name": "0036_vacation_responder.sql",
+      "statements": [
+        "ALTER TABLE \"mailboxes\" ADD COLUMN \"auto_reply_start_at\" bigint;",
+        "ALTER TABLE \"mailboxes\" ADD COLUMN \"auto_reply_end_at\" bigint;",
+        "ALTER TABLE \"mailboxes\" ADD COLUMN \"auto_reply_activated_at\" bigint;"
+      ]
     }
   ]
 }
