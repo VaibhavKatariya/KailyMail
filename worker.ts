@@ -21,7 +21,7 @@ import { dailyJobs, frequentJobs, runScheduledJob } from "./src/lib/scheduled/jo
 import { processWebhookRetry, type WebhookRetryMessage } from "./src/lib/email/webhooks";
 import { resolveIncomingMail, forwardMessage } from "./src/lib/email/incoming";
 import { createBatchBudget } from "./src/lib/deliverability/ingest";
-import { getSessionFromToken, getUserFromSession } from "./src/lib/auth/session";
+import { getUserAndSessionId } from "./src/lib/auth/session";
 import { getSessionTokenFromRequest } from "./src/lib/realtime/utils";
 import { inboundAttachmentLimitReasonFromRaw } from "./src/lib/email/inbound-attachments";
 import { hasValidSessionMutationOrigin } from "./src/lib/auth/origin";
@@ -61,15 +61,16 @@ export default {
 			}
 
 			const token = getSessionTokenFromRequest(request);
-			const [user, session] = await Promise.all([getUserFromSession(env, token), getSessionFromToken(env, token)]);
-			if (!user || !session || user.disabled || user.deletedAt) {
+			const auth = await getUserAndSessionId(env, token);
+			if (!auth || auth.user.disabled || auth.user.deletedAt) {
 				return new Response("Unauthorized", { status: 401 });
 			}
 
+			const { user, sessionId } = auth;
 			const hub = env.REALTIME.getByName(user.id);
 			const hubRequest = new Request("https://kailymail-realtime/connect", request);
 			hubRequest.headers.set("X-KailyMail-Realtime-User", user.id);
-			hubRequest.headers.set("X-KailyMail-Realtime-Session", session.id);
+			hubRequest.headers.set("X-KailyMail-Realtime-Session", sessionId);
 			return hub.fetch(hubRequest);
 		}
 
