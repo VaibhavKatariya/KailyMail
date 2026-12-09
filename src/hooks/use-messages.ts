@@ -381,20 +381,20 @@ export function useMessages(
 		const unsubscribePending = subscribePendingOverlay(() => {
 			dispatch({ type: "update", updater: (current) => applyPendingToMessages(current) });
 		});
-		window.addEventListener("mailflare:messages-changed", onMessagesChanged);
-		window.addEventListener("mailflare:messages-changed", patchReadState);
-		window.addEventListener("mailflare:messages-changed", patchFieldState);
-		window.addEventListener("mailflare:messages-changed", patchRemovedState);
-		window.addEventListener("mailflare:messages-changed", patchRestoredState);
+		window.addEventListener("kailymail:messages-changed", onMessagesChanged);
+		window.addEventListener("kailymail:messages-changed", patchReadState);
+		window.addEventListener("kailymail:messages-changed", patchFieldState);
+		window.addEventListener("kailymail:messages-changed", patchRemovedState);
+		window.addEventListener("kailymail:messages-changed", patchRestoredState);
 
 		return () => {
 			cancelled = true;
 			unregisterRefresh();
-			window.removeEventListener("mailflare:messages-changed", onMessagesChanged);
-			window.removeEventListener("mailflare:messages-changed", patchReadState);
-			window.removeEventListener("mailflare:messages-changed", patchFieldState);
-			window.removeEventListener("mailflare:messages-changed", patchRemovedState);
-			window.removeEventListener("mailflare:messages-changed", patchRestoredState);
+			window.removeEventListener("kailymail:messages-changed", onMessagesChanged);
+			window.removeEventListener("kailymail:messages-changed", patchReadState);
+			window.removeEventListener("kailymail:messages-changed", patchFieldState);
+			window.removeEventListener("kailymail:messages-changed", patchRemovedState);
+			window.removeEventListener("kailymail:messages-changed", patchRestoredState);
 			unsubscribePending();
 			if (refreshTimer) window.clearTimeout(refreshTimer);
 		};

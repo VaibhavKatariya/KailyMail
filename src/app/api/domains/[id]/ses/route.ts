@@ -9,6 +9,7 @@ import { AwsError } from "@/lib/aws/client";
 import { getDomainForUser } from "@/lib/domains/service";
 import { clearProviderStates, readProviderState, saveProviderState } from "@/lib/domains/provider-state";
 import { sendSystemEmail } from "@/lib/email/system-mail";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 type Params = { params: Promise<{ id: string }> };
 const noStore = { "Cache-Control": "no-store" };
@@ -18,7 +19,8 @@ export async function GET(request: Request, { params }: Params) {
 	const { id } = await params;
 	const env = getEnv();
 	const user = await requireUser(env, request);
-	const domain = await getDomainForUser(env, user.id, id);
+	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	if (!(await getAwsConfig(env))) return NextResponse.json({ credentials: false, ses: null }, { headers: noStore });
 	try {
@@ -35,12 +37,12 @@ export async function POST(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	const domain = await getDomainForUser(env, user.id, id);
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	const body = (await request.json().catch(() => ({}))) as { action?: string };
 	try {
 		if (body.action === "test") {
-			const sent = await sendSystemEmail(env, { to: user.email, subject: "Mailflare test email", text: `This message confirms ${domain.hostname} can send mail through Amazon SES.`, hostname: domain.hostname });
+			const sent = await sendSystemEmail(env, { to: user.email, subject: "KailyMail test email", text: `This message confirms ${domain.hostname} can send mail through Amazon SES.`, hostname: domain.hostname });
 			if (!sent) return NextResponse.json({ error: `Create a mailbox on ${domain.hostname} to send the test from.` }, { status: 400 });
 			return NextResponse.json({ ok: true, to: user.email });
 		}
@@ -48,6 +50,11 @@ export async function POST(request: Request, { params }: Params) {
 		const ses = body.action === "setup" ? await setupSesSending(env, domain) : await getSesSendingView(env, domain);
 		await clearProviderStates(env, domain.id);
 		await saveProviderState(env, domain, "ses-sending-view", ses);
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			action: "domain.update",
+			metadata: { domainId: domain.id, hostname: domain.hostname, provider: "ses", action: body.action },
+		}).catch(() => undefined);
 		return NextResponse.json({ ses }, { headers: noStore });
 	} catch (error) {
 		await clearProviderStates(env, domain.id);

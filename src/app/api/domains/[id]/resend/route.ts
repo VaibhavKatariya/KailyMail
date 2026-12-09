@@ -9,6 +9,7 @@ import { ResendRestrictedKeyError } from "@/lib/email/resend-api";
 import { getResendKeyStatus } from "@/lib/email/outbound-provider";
 import { sendSystemEmail } from "@/lib/email/system-mail";
 import { getResendDomainView, setupResendDomain, verifyResendDomainView } from "@/lib/domains/resend-domain";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -16,7 +17,8 @@ export async function GET(request: Request, { params }: Params) {
 	const { id } = await params;
 	const env = getEnv();
 	const user = await requireUser(env, request);
-	const domain = await getDomainForUser(env, user.id, id);
+	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	if (domain.sendingProvider !== "resend") return NextResponse.json({ error: "Resend is not selected for this domain" }, { status: 400 });
 	const key = await getResendKeyStatus(env);
@@ -36,7 +38,7 @@ export async function POST(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	const domain = await getDomainForUser(env, user.id, id);
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	const body = (await request.json().catch(() => ({}))) as { action?: string };
 	if (body.action !== "setup" && body.action !== "verify" && body.action !== "test") return NextResponse.json({ error: "Unknown action" }, { status: 400 });
@@ -44,7 +46,7 @@ export async function POST(request: Request, { params }: Params) {
 		if (body.action === "test") {
 			const sent = await sendSystemEmail(env, {
 				to: user.email,
-				subject: "Mailflare test email",
+				subject: "KailyMail test email",
 				text: `This message confirms ${domain.hostname} can send mail through Resend.`,
 				hostname: domain.hostname,
 			});
@@ -54,6 +56,11 @@ export async function POST(request: Request, { params }: Params) {
 		const resend = body.action === "setup" ? await setupResendDomain(env, domain) : await verifyResendDomainView(env, domain);
 		await clearProviderStates(env, domain.id);
 		await saveProviderState(env, domain, "resend-sending-view", resend);
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			action: "domain.update",
+			metadata: { domainId: domain.id, hostname: domain.hostname, provider: "resend", action: body.action },
+		}).catch(() => undefined);
 		return NextResponse.json({ resend }, { headers: { "Cache-Control": "no-store" } });
 	} catch (error) {
 		await clearProviderStates(env, domain.id);

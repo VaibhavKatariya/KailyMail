@@ -10,7 +10,8 @@ import { bumpSecurityVersion } from "@/lib/auth/webauthn/grants";
 import { authorizeSecurityChange } from "@/lib/auth/webauthn/authorize";
 import { authError } from "@/lib/http/auth-error";
 import { getEnv } from "@/lib/cloudflare";
-import { getLicenseEntitlements } from "@/lib/licenses/service";
+import { getFeatureEntitlements } from "@/lib/features/config";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import type { UpdateForwardingEmailInput } from "./types";
 import { parseUpdateForwardingEmailRequest } from "./utils";
 
@@ -28,8 +29,8 @@ export async function PATCH(request: Request) {
 		return NextResponse.json({ error: "Invalid request" }, { status: 400 });
 	}
 
-	if (!(await getLicenseEntitlements(env)).canForwardEmail) {
-		return NextResponse.json({ error: "A Pro or Team license is required for email forwarding" }, { status: 403 });
+	if (!getFeatureEntitlements().canForwardEmail) {
+		return NextResponse.json({ error: "Email forwarding is disabled" }, { status: 403 });
 	}
 
 	// A forwarding address receives a copy of all mail: changing it needs a password or step-up proof.
@@ -43,7 +44,15 @@ export async function PATCH(request: Request) {
 		.update(users)
 		.set({ forwardingEmail: input.forwardingEmail })
 		.where(eq(users.id, user.id));
-	if (changed) await bumpSecurityVersion(db, user.id);
+	if (changed) {
+		await bumpSecurityVersion(db, user.id);
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			targetUserId: user.id,
+			action: "settings.update",
+			metadata: { setting: "forwardingEmail", enabled: !!input.forwardingEmail },
+		});
+	}
 
 	return NextResponse.json({ forwardingEmail: input.forwardingEmail });
 }

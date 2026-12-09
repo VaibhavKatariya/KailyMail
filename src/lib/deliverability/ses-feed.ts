@@ -8,7 +8,7 @@ import { getCallerIdentity } from "@/lib/aws/sts";
 import { isPublicHttps } from "@/lib/domains/resend-receiving";
 import type { AwsConfig } from "@/lib/aws/aws-types";
 
-const TOPIC_NAME = "mailflare-feedback";
+const TOPIC_NAME = "kailymail-feedback";
 const NOTIFICATION_TYPES = ["Bounce", "Complaint"] as const;
 
 export type SesFeedState = { region: string; topicArn: string; token: string; endpoint: string; identities: string[] };

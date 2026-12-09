@@ -1,15 +1,15 @@
 # Getting started
 
-Set up your workspace after deploying Mailflare: admin account, domain and first mailbox.
+Set up your workspace after deploying KailyMail: admin account, domain and first mailbox.
 
 ## Prerequisites
 
-- A [deployed Mailflare](../deployment.md#platforms).
+- A [deployed KailyMail](../deployment.md#platforms).
 - A domain that uses Cloudflare DNS.
 
 ## Set up your workspace
 
-1. Open `/setup` on your Mailflare address and create the admin account.
+1. Open `/setup` on your KailyMail address and create the admin account.
 2. On **Connect mail routing**, add your domain.
 3. If asked about existing MX records, read the warning, then decide.
 4. On **Create your first mailbox**, choose the address.

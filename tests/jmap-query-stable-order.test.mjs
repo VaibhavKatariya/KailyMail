@@ -6,13 +6,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = mkdtempSync(join(root, "node_modules", "mailflare-jmap-stable-order-"));
+const outDir = mkdtempSync(join(root, "node_modules", "kailymail-jmap-stable-order-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 // PostgreSQL returns rows with equal sort keys in no fixed order, which SQLite
 // happens to hide, so this runs Email/query on PGlite. The schema picks its
 // dialect when first imported.
-process.env.MAILFLARE_DB_DIALECT = "postgres";
+process.env.KAILYMAIL_DB_DIALECT = "postgres";
 
 await build({
 	stdin: {

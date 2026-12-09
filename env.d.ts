@@ -42,7 +42,7 @@ interface CloudflareEnv {
 	APNS_TEAM_ID?: string;
 	/** The .p8 file contents (PKCS#8 PEM). */
 	APNS_PRIVATE_KEY?: string;
-	/** Origin of a Mailflare push relay (mailflare-relay); lets this server push without APNS_* keys. */
+	/** Origin of a KailyMail push relay (kailymail-relay); lets this server push without APNS_* keys. */
 	APNS_RELAY_URL?: string;
 	/** Spamhaus Data Query Service key; enables ZEN (sending IP) and DBL (domain) checks in spam analysis. */
 	SPAMHAUS_DQS_KEY?: string;
@@ -68,16 +68,13 @@ interface CloudflareEnv {
 	S3_ACCESS_KEY_ID?: string;
 	S3_SECRET_ACCESS_KEY?: string;
 	CF_TOKEN?: string;
-	/** Deployed Worker name Email Routing rules target; defaults to "mailflare". */
+	/** Deployed Worker name Email Routing rules target; defaults to "kailymail". */
 	CF_EMAIL_WORKER_NAME?: string;
 	CF_API_KEY?: string;
 	CF_EMAIL?: string;
 	TURNSTILE_SECRET_KEY?: string;
-	GITHUB_UPDATE_TOKEN?: string;
-	GITHUB_UPDATE_REF?: string;
-	GITHUB_UPDATE_REPO?: string;
 	/** "node" when served by the self-hosted runtime in server/, "vercel" on Vercel; unset on Workers. */
-	MAILFLARE_RUNTIME?: "node" | "vercel";
+	KAILYMAIL_RUNTIME?: "node" | "vercel";
 	/** Shared secret the Cloudflare email relay signs inbound webhooks with (self-hosted only). */
 	INBOUND_WEBHOOK_SECRET?: string;
 	BACKUP_RECOVERY_SECRET?: string;

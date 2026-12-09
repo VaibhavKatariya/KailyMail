@@ -10,9 +10,15 @@ import { hasCloudflareCredentials } from "@/lib/runtime";
  * A parent or child of a hostname shares its Cloudflare zone, including rows stored on the "manual" zone that a
  * zone id comparison cannot see, so both must belong to the same account.
  */
-export async function assertNoRelatedDomain(db: ReturnType<typeof getDb>, userId: string, hostname: string): Promise<void> {
+export async function assertNoRelatedDomain(
+	db: ReturnType<typeof getDb>,
+	userOrOwnerIds: string | string[],
+	hostname: string,
+): Promise<void> {
+	const ownerIds = new Set(Array.isArray(userOrOwnerIds) ? userOrOwnerIds : [userOrOwnerIds]);
 	// Compared here rather than with LIKE: D1 caps a LIKE pattern at 50 bytes, and an installation has few domains.
-	const others = await db.select({ hostname: domains.hostname }).from(domains).where(ne(domains.userId, userId));
+	const all = await db.select({ hostname: domains.hostname, userId: domains.userId }).from(domains);
+	const others = all.filter((row) => !ownerIds.has(row.userId));
 	if (others.some((other) => other.hostname.endsWith(`.${hostname}`) || hostname.endsWith(`.${other.hostname}`))) {
 		throw new Error("A parent domain or subdomain is already registered to another account");
 	}

@@ -6,7 +6,7 @@ import test, { after } from "node:test";
 import { build } from "esbuild";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const temp = mkdtempSync(join(root, "node_modules", "mailflare-list-membership-"));
+const temp = mkdtempSync(join(root, "node_modules", "kailymail-list-membership-"));
 after(() => rmSync(temp, { recursive: true, force: true }));
 
 await build({

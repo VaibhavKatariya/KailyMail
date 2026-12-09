@@ -36,12 +36,27 @@ export function isZoneApex(hostname: string, zoneName: string): boolean {
 	return hostname === zoneName;
 }
 
+export type DomainOwnerCandidate = {
+	id: string;
+	role?: string;
+	isPrimaryAdmin?: boolean;
+	canManageMailboxes?: boolean;
+	canManageDomains?: boolean;
+	canManageUsers?: boolean;
+	createdByUserId: string | null;
+};
+
 /**
- * Owners whose domains a user sees. A mailbox manager sees the creator's domains,
- * but domains they added themselves are recorded under their own id, so both count.
+ * Owners whose domains a user sees. Delegated admins (domain, mailbox, or user
+ * managers) and transferred primary admins see their creator's domains alongside
+ * domains recorded under their own id. Ordinary users see only their own id.
  */
-export function domainListOwnerIds(user: { id: string; canManageMailboxes: boolean; createdByUserId: string | null }): string[] {
-	return user.canManageMailboxes && user.createdByUserId && user.createdByUserId !== user.id
+export function domainListOwnerIds(user: DomainOwnerCandidate): string[] {
+	if (user.role && user.role !== "admin") return [user.id];
+	const canShareCreatorDomains = Boolean(
+		user.canManageDomains || user.canManageMailboxes || user.canManageUsers || user.isPrimaryAdmin,
+	);
+	return canShareCreatorDomains && user.createdByUserId && user.createdByUserId !== user.id
 		? [user.id, user.createdByUserId]
 		: [user.id];
 }

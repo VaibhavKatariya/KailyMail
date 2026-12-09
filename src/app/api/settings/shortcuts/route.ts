@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { requireSessionUser } from "@/lib/api/auth";
 import { getEnv } from "@/lib/cloudflare";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import type { UpdateShortcutsSettingsInput } from "./types";
 import { parseUpdateShortcutsSettingsRequest } from "./utils";
 
@@ -35,6 +36,13 @@ export async function PATCH(request: Request) {
 		.update(users)
 		.set({ keyboardShortcutsEnabled: input.enabled })
 		.where(eq(users.id, auth.user.id));
+
+	await createAuditLog(env, {
+		actorUserId: auth.user.id,
+		targetUserId: auth.user.id,
+		action: "settings.update",
+		metadata: { setting: "shortcuts", enabled: input.enabled },
+	}).catch(() => undefined);
 
 	return NextResponse.json({ enabled: input.enabled });
 }

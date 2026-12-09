@@ -15,7 +15,7 @@ Creating a key that reaches mail or administers the installation asks you to con
 
 ```bash
 curl https://mail.example.com/api/v1/send \
-  -H "Authorization: Bearer $MAILFLARE_API_KEY" \
+  -H "Authorization: Bearer $KAILYMAIL_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "mailboxId": "<mailbox id>",
@@ -79,7 +79,7 @@ Threaded reply:
 
 Resend and SES attach files directly, and use links above 20 MB.
 
-The web composer sends HTML with a plain-text copy. Quotes are wrapped in `<div class="mailflare-quote" data-mailflare-quote="1">`.
+The web composer sends HTML with a plain-text copy. Quotes are wrapped in `<div class="kailymail-quote" data-kailymail-quote="1">`.
 
 ## Search
 
@@ -130,7 +130,7 @@ Adding or removing a domain also changes Cloudflare resources. See [providers](p
 
 Create fields: `{ hostname, enableRouting?, enableSending?, replaceMxRecords?, receivingProvider?, sendingProvider? }`. Providers are `none`, `cloudflare`, `resend` or `ses`. Receiving defaults to `cloudflare`; sending to `cloudflare`, or `none` if `enableSending` is `false`. Cloudflare routing and sending are set up only when chosen.
 
-The hostname must be a zone apex, or a subdomain, that your Cloudflare credentials can access. Creating a mailbox also creates its Cloudflare routing rule to the `mailflare` Worker. DMARC setup creates `v=DMARC1; p=none`. DNS setup fails for manually managed DNS.
+The hostname must be a zone apex, or a subdomain, that your Cloudflare credentials can access. Creating a mailbox also creates its Cloudflare routing rule to the `kailymail` Worker. DMARC setup creates `v=DMARC1; p=none`. DNS setup fails for manually managed DNS.
 
 ### Dashboard routes
 
@@ -332,7 +332,7 @@ An admin can issue a one-time enrollment link on the account page. If you are th
 npm run auth:recovery-link -- admin@example.com https://mail.example.com
 ```
 
-Send the 30-minute link safely. With `DATABASE_URL` it writes to the database. Without it, it prints `wrangler d1 execute DB --remote` commands. For default Docker, run the printed SQL against `mailflare.sqlite` in `DATA_DIR` with `sqlite3` on the host.
+Send the 30-minute link safely. With `DATABASE_URL` it writes to the database. Without it, it prints `wrangler d1 execute DB --remote` commands. For default Docker, run the printed SQL against `kailymail.sqlite` in `DATA_DIR` with `sqlite3` on the host.
 
 ## Inbound provider endpoints
 

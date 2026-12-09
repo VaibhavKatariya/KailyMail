@@ -196,21 +196,21 @@ test("credentials sent over plain HTTP are refused without looking them up", asy
 });
 
 test("Node counts HTTPS behind a trusted proxy or a loopback client as secure", () => {
-	const node = { MAILFLARE_RUNTIME: "node" };
+	const node = { KAILYMAIL_RUNTIME: "node" };
 	const http = (headers) => new Request("http://localhost:3000/dav/", { headers });
 	const previous = process.env.TRUST_PROXY;
 	try {
 		delete process.env.TRUST_PROXY;
-		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "https", "x-mailflare-client-ip": "203.0.113.5" })), false);
-		assert.equal(isSecureAppPasswordTransport(node, http({ "x-mailflare-client-ip": "203.0.113.5" })), false);
-		assert.equal(isSecureAppPasswordTransport(node, http({ "x-mailflare-client-ip": "127.0.0.1" })), true);
-		assert.equal(isSecureAppPasswordTransport(node, http({ "x-mailflare-client-ip": "::1" })), true);
-		assert.equal(isSecureAppPasswordTransport(node, http({ "x-mailflare-client-ip": "::ffff:127.0.0.1" })), true);
+		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "https", "x-kailymail-client-ip": "203.0.113.5" })), false);
+		assert.equal(isSecureAppPasswordTransport(node, http({ "x-kailymail-client-ip": "203.0.113.5" })), false);
+		assert.equal(isSecureAppPasswordTransport(node, http({ "x-kailymail-client-ip": "127.0.0.1" })), true);
+		assert.equal(isSecureAppPasswordTransport(node, http({ "x-kailymail-client-ip": "::1" })), true);
+		assert.equal(isSecureAppPasswordTransport(node, http({ "x-kailymail-client-ip": "::ffff:127.0.0.1" })), true);
 		process.env.TRUST_PROXY = "1";
-		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "https", "x-mailflare-client-ip": "203.0.113.5" })), true);
-		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "http, https", "x-mailflare-client-ip": "203.0.113.5" })), true);
-		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "https, http", "x-mailflare-client-ip": "203.0.113.5" })), false);
-		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "http", "x-mailflare-client-ip": "203.0.113.5" })), false);
+		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "https", "x-kailymail-client-ip": "203.0.113.5" })), true);
+		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "http, https", "x-kailymail-client-ip": "203.0.113.5" })), true);
+		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "https, http", "x-kailymail-client-ip": "203.0.113.5" })), false);
+		assert.equal(isSecureAppPasswordTransport(node, http({ "x-forwarded-proto": "http", "x-kailymail-client-ip": "203.0.113.5" })), false);
 	} finally {
 		if (previous === undefined) delete process.env.TRUST_PROXY;
 		else process.env.TRUST_PROXY = previous;
@@ -219,7 +219,7 @@ test("Node counts HTTPS behind a trusted proxy or a loopback client as secure", 
 
 test("Workers trust the request URL, not a client-set loopback header", () => {
 	assert.equal(isSecureAppPasswordTransport({}, new Request("https://mail.example/dav/")), true);
-	assert.equal(isSecureAppPasswordTransport({}, new Request("http://mail.example/dav/", { headers: { "x-mailflare-client-ip": "127.0.0.1", "x-forwarded-proto": "https" } })), false);
+	assert.equal(isSecureAppPasswordTransport({}, new Request("http://mail.example/dav/", { headers: { "x-kailymail-client-ip": "127.0.0.1", "x-forwarded-proto": "https" } })), false);
 });
 
 test("the per-IP guess limiter runs only for a password this isolate has not verified", async (t) => {
@@ -307,11 +307,11 @@ test("2FA enable, passkey recovery, admin reset, v1 admin reset and password res
 });
 
 test("Node accepts plain HTTP only for a loopback Host from a loopback client", () => {
-	const node = { MAILFLARE_RUNTIME: "node" };
+	const node = { KAILYMAIL_RUNTIME: "node" };
 	const previous = process.env.TRUST_PROXY;
 	delete process.env.TRUST_PROXY;
 	try {
-		const req = (host, ip) => new Request("http://app.internal:3000/dav/", { headers: { host, "x-mailflare-client-ip": ip } });
+		const req = (host, ip) => new Request("http://app.internal:3000/dav/", { headers: { host, "x-kailymail-client-ip": ip } });
 		for (const host of ["localhost:3000", "localhost", "127.0.0.1:3000", "[::1]:3000"]) assert.equal(isSecureAppPasswordTransport(node, req(host, "127.0.0.1")), true, host);
 		// A reverse proxy on the same machine without TRUST_PROXY: loopback peer, public Host.
 		assert.equal(isSecureAppPasswordTransport(node, req("mail.example.com", "127.0.0.1")), false);
@@ -362,10 +362,10 @@ test("JMAP Basic still works over plain HTTP, is rate limited, and Bearer is una
 	let allow = true;
 	const calls = [];
 	const limiter = { limit: async ({ key }) => { calls.push(key); return { success: allow }; } };
-	const { database, env } = await fixture(t, { MAILFLARE_RUNTIME: "node", DEVICE_LOGIN_RATE_LIMIT: limiter });
+	const { database, env } = await fixture(t, { KAILYMAIL_RUNTIME: "node", DEVICE_LOGIN_RATE_LIMIT: limiter });
 	nodeEnv = env;
 	const old = await addKey(database, { id: "old", kind: "legacy", scopes: ["send", "jmap"] });
-	const plain = (auth) => ({ Authorization: auth, host: "mail.example.com", "x-mailflare-client-ip": "203.0.113.5" });
+	const plain = (auth) => ({ Authorization: auth, host: "mail.example.com", "x-kailymail-client-ip": "203.0.113.5" });
 	// Plain HTTP Basic keeps working for existing clients (Docker/LAN), as before app passwords.
 	const plainHttp = await jmapGet(plain(basic(old.fullKey)), "http://mail.example.com/jmap/session");
 	assert.equal(plainHttp.status, 200);

@@ -20,6 +20,7 @@ import { getResendDomainStatus, removeResendConfig } from "@/lib/domains/resend-
 import { setupDomainDnsRecord } from "@/lib/domains/dns-setup";
 import { MxConflictError } from "@/lib/domains/receiving-dns";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -36,7 +37,7 @@ export async function PUT(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	let domain = await getDomainForUser(env, user.id, id);
+	let domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	const parsed = schema.safeParse(await request.json().catch(() => null));
 	if (!parsed.success) return NextResponse.json({ error: "Unknown sending provider" }, { status: 400 });
@@ -68,7 +69,12 @@ export async function PUT(request: Request, { params }: Params) {
 			warning = error instanceof Error ? error.message : "Could not enable Cloudflare sending";
 		}
 	}
-	const updated = await getDomainForUser(env, user.id, id);
+	const updated = await getDomainForUser(env, user, id);
+	await createAuditLog(env, {
+		actorUserId: user.id,
+		action: "domain.update",
+		metadata: { domainId: domain.id, hostname: domain.hostname, sendingProvider: provider },
+	}).catch(() => undefined);
 	return NextResponse.json({ domain: updated, warning }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -77,7 +83,8 @@ export async function GET(request: Request, { params }: Params) {
 	const { id } = await params;
 	const env = getEnv();
 	const user = await requireUser(env, request);
-	const domain = await getDomainForUser(env, user.id, id);
+	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	const [cloudflare, resendStatus, ses] = await Promise.all([
 		findCloudflareSending(env, domain),
@@ -103,7 +110,7 @@ export async function DELETE(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	const domain = await getDomainForUser(env, user.id, id);
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	const parsed = removeSchema.safeParse(await request.json().catch(() => null));
 	if (!parsed.success) return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
@@ -114,6 +121,11 @@ export async function DELETE(request: Request, { params }: Params) {
 		if (parsed.data.target === "cloudflare") await removeCloudflareSending(env, domain);
 		else if (parsed.data.target === "resend") await removeResendConfig(env, domain);
 		else await removeSesSending(env, domain);
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			action: "domain.update",
+			metadata: { domainId: domain.id, hostname: domain.hostname, removedSendingProvider: parsed.data.target },
+		}).catch(() => undefined);
 		return NextResponse.json({ ok: true });
 	} catch (error) {
 		return NextResponse.json({ error: error instanceof Error ? error.message : "Could not remove configuration" }, { status: 502 });

@@ -4,6 +4,6 @@
  * Elsewhere this is the platform's `fetch`. Redirects are never followed by the installed version.
  */
 export function publicFetch(input: string | URL, init?: RequestInit): Promise<Response> {
-	const guarded = (globalThis as { __mailflarePublicFetch?: typeof publicFetch }).__mailflarePublicFetch;
+	const guarded = (globalThis as { __kailymailPublicFetch?: typeof publicFetch }).__kailymailPublicFetch;
 	return guarded ? guarded(input, init) : fetch(input, init);
 }

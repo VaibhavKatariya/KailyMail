@@ -46,12 +46,13 @@ async function fixture(t) {
 	database.db.prepare(`INSERT INTO users
 		(id, email, password_hash, name, role, is_primary_admin, can_manage_users, can_manage_mailboxes, totp_secret, totp_enabled, require_second_factor, created_at)
 		VALUES ('alice', 'alice@one.test', 'hash', 'Alice', 'user', 0, 0, 0, ?, 1, 1, 1)`).run(secret);
-	const env = { DB: database, MAILFLARE_RUNTIME: "node", APP_URL: "https://mail.test" };
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	const env = { DB: database, KAILYMAIL_RUNTIME: "node", APP_URL: "https://mail.test" };
+	globalThis.__kailymailNodeEnv = env;
+	t.after(() => { delete globalThis.__kailymailNodeEnv; });
 	const counter = totpCounter();
 	const valid = new Set(await Promise.all([counter - 1, counter, counter + 1].map((step) => hotp(secret, step))));
 	const goodCode = await hotp(secret, counter);
+	const nextGoodCode = await hotp(secret, counter + 1);
 	const wrongCode = ["000000", "111111", "222222", "333333"].find((code) => !valid.has(code));
 	const post = (path, body) => new Request(`https://mail.test${path}`, {
 		method: "POST",
@@ -59,7 +60,9 @@ async function fixture(t) {
 		body: JSON.stringify(body),
 	});
 	return {
+		raw: database.db,
 		goodCode,
+		nextGoodCode,
 		wrongCode,
 		challenge: () => createLoginChallenge(env, "alice"),
 		verify: (challengeToken, code) => mfaVerify.POST(post("/api/auth/mfa/verify", { challengeToken, code })),
@@ -67,11 +70,24 @@ async function fixture(t) {
 	};
 }
 
-test("a correct code still signs in after a few wrong ones", async t => {
+test("a correct code still signs in after a few wrong ones and resets the append-only window", async t => {
 	const f = await fixture(t);
 	const challenge = await f.challenge();
 	for (let index = 0; index < 4; index++) assert.equal((await f.verify(challenge, f.wrongCode)).status, 401);
 	assert.equal((await f.verify(challenge, f.goodCode)).status, 200);
+
+	const actions = f.raw.prepare("SELECT action FROM audit_logs WHERE target_user_id = 'alice' ORDER BY created_at ASC").all().map((row) => row.action);
+	assert.equal(actions.filter((action) => action === "auth.second_factor_failed").length, 4);
+	assert.equal(actions.filter((action) => action === "auth.second_factor_verified").length, 1);
+
+	// After a successful verification, the account gets a fresh 5-attempt budget without deleting prior audit logs.
+	const nextChallenge = await f.challenge();
+	for (let index = 0; index < 4; index++) assert.equal((await f.verify(nextChallenge, f.wrongCode)).status, 401);
+	assert.equal((await f.verify(nextChallenge, f.nextGoodCode)).status, 200);
+	assert.equal(
+		f.raw.prepare("SELECT count(*) AS count FROM audit_logs WHERE target_user_id = 'alice' AND action = 'auth.second_factor_failed'").get().count,
+		8,
+	);
 });
 
 test("wrong codes are limited per account, across challenges and both sign-in routes", async t => {
@@ -89,4 +105,13 @@ test("parallel guesses cannot outrun the per-account limit", async t => {
 	const checked = statuses.filter((status) => status === 401).length;
 	assert.ok(checked >= 1 && checked <= 5, `${checked} codes were checked`);
 	assert.equal(checked + statuses.filter((status) => status === 429).length, 12);
+});
+
+test("standalone auth.second_factor_failed audit rows count toward the 5-attempt cap", async t => {
+	const f = await fixture(t);
+	const now = Math.floor(Date.now() / 1000);
+	for (let index = 0; index < 5; index++) {
+		f.raw.prepare("INSERT INTO audit_logs (id, target_user_id, action, created_at) VALUES (?, 'alice', 'auth.second_factor_failed', ?)").run(`aud_seed_${index}`, now);
+	}
+	assert.equal((await f.verify(await f.challenge(), f.goodCode)).status, 429);
 });

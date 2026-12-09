@@ -5,7 +5,7 @@ import { loadApp } from "./helpers/real-db.mjs";
 // The real `approve_send` handler and the real approval service against a real database; only the MCP
 // transport is replaced, so what the caller sees (isError and the payload) is what the tool returns.
 
-const { app, newDatabase } = await loadApp("mcp-approve-send", `export { createMailflareMcpHandler } from "./src/lib/mcp/server.ts"; export { requestAgentSend } from "./src/lib/agent/approvals/utils.ts";`, { mocks: {
+const { app, newDatabase } = await loadApp("mcp-approve-send", `export { createKailyMailMcpHandler } from "./src/lib/mcp/server.ts"; export { requestAgentSend } from "./src/lib/agent/approvals/utils.ts";`, { mocks: {
 	"@modelcontextprotocol/server": `
 		export class McpServer { constructor() { this.tools = new Map(); } registerTool(name, config, handler) { this.tools.set(name, handler); } }
 		export const createMcpHandler = (factory) => factory();
@@ -38,7 +38,7 @@ async function setUp(t, seedSql = seed) {
 	const deliveries = [];
 	env.OUTBOUND_QUEUE = { send: (message) => deliveries.push(message) };
 	const call = async (principalValue, approvalId) => {
-		const server = app.createMailflareMcpHandler(env, principalValue, "https://mailflare.test", "");
+		const server = app.createKailyMailMcpHandler(env, principalValue, "https://kailymail.test", "");
 		const result = await server.tools.get("approve_send")({ mailboxId: "mb-owner", approvalId });
 		return { isError: !!result.isError, data: JSON.parse(result.content[0].text) };
 	};
@@ -147,7 +147,7 @@ test("MySQL refuses approve_send, and the same approval still works on SQLite", 
 		DB: { config: { dialect: "mysql" }, createDrizzle: () => { drizzleCalls += 1; return app.getDb({ DB: env.DB }); } },
 		OUTBOUND_QUEUE: { send: () => { throw new Error("no delivery expected"); } },
 	};
-	const server = app.createMailflareMcpHandler(mysqlEnv, principal(), "https://mailflare.test", "");
+	const server = app.createKailyMailMcpHandler(mysqlEnv, principal(), "https://kailymail.test", "");
 	const refusal = await server.tools.get("approve_send")({ mailboxId: "mb-owner", approvalId: "ap-mine" });
 	const data = JSON.parse(refusal.content[0].text);
 	assert.equal(refusal.isError, true);

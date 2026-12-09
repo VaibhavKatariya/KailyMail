@@ -25,12 +25,12 @@ export function createNodeRuntime(): NodeRuntime {
 	mkdirSync(join(dataDir, "blobs"), { recursive: true });
 
 	// DATABASE_URL moves the data to PostgreSQL, MySQL or libSQL; otherwise it lives in a local SQLite file.
-	const database = getDatabaseConfig({}).driver === "d1" ? openSqliteDatabase(join(dataDir, "mailflare.sqlite")) : undefined;
+	const database = getDatabaseConfig({}).driver === "d1" ? openSqliteDatabase(join(dataDir, "kailymail.sqlite")) : undefined;
 	const bucket = openFileBucket(join(dataDir, "blobs"));
 	const mailer = openMailer(mailerConfigFromEnv());
-	const inboundQueue = openQueue("mailflare-inbound");
-	const outboundQueue = openQueue("mailflare-outbound");
-	const agentQueue = openQueue("mailflare-agent");
+	const inboundQueue = openQueue("kailymail-inbound");
+	const outboundQueue = openQueue("kailymail-outbound");
+	const agentQueue = openQueue("kailymail-agent");
 	const realtime = new RealtimeHubRegistry();
 	const publicDir = resolve(optional("PUBLIC_DIR") ?? "./public");
 
@@ -66,11 +66,8 @@ export function createNodeRuntime(): NodeRuntime {
 		CF_EMAIL: optional("CF_EMAIL"),
 		CF_EMAIL_WORKER_NAME: optional("CF_EMAIL_WORKER_NAME"),
 		TURNSTILE_SECRET_KEY: optional("TURNSTILE_SECRET_KEY"),
-		GITHUB_UPDATE_TOKEN: optional("GITHUB_UPDATE_TOKEN"),
-		GITHUB_UPDATE_REF: optional("GITHUB_UPDATE_REF"),
-		GITHUB_UPDATE_REPO: optional("GITHUB_UPDATE_REPO"),
 		// Marks the runtime for the few places that must behave differently.
-		MAILFLARE_RUNTIME: "node",
+		KAILYMAIL_RUNTIME: "node",
 		APP_URL: optional("APP_URL")?.replace(/\/$/, ""),
 		// Whether a reverse proxy sits in front: its x-forwarded-proto is then trusted (server/index.ts).
 		TRUST_PROXY: optional("TRUST_PROXY"),

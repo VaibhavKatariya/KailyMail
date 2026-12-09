@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-header-fallback-test-"));
+const directory = mkdtempSync(join(root, "node_modules", "kailymail-header-fallback-test-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 
 // Intake is replaced by a recorder, so the tests see exactly which header map reaches it.
@@ -50,8 +50,8 @@ const raw = () => new TextEncoder().encode(message).buffer;
 
 async function relay(headerMap) {
 	const body = raw();
-	const headers = { "x-mailflare-from": "news@x.test", "x-mailflare-to": "me@one.test", "x-mailflare-signature": await m.signInbound("secret", body, "news@x.test", "me@one.test") };
-	if (headerMap !== undefined) headers["x-mailflare-headers"] = headerMap;
+	const headers = { "x-kailymail-from": "news@x.test", "x-kailymail-to": "me@one.test", "x-kailymail-signature": await m.signInbound("secret", body, "news@x.test", "me@one.test") };
+	if (headerMap !== undefined) headers["x-kailymail-headers"] = headerMap;
 	globalThis.__intakeInput = null;
 	const response = await m.route.POST(new Request("https://mail.test/api/inbound", { method: "POST", headers, body }));
 	assert.equal(response.status, 200);

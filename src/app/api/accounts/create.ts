@@ -10,24 +10,26 @@ import type { CfEmailRoutingRuleChange } from "@/lib/cloudflare-api.types";
 import { normalizeRecipientLocalPart } from "@/lib/email/recipient-address";
 import { newId } from "@/lib/ids";
 import { isReportAddressReserved } from "@/lib/deliverability/report-address";
-import { getAccountSeatError } from "@/lib/licenses/seats";
 import { ensureMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import type { CreateUserAccountInput } from "./types";
-import { accountListItemFromUser, domainOwnerIdsForAdmin, getDomainForAdmin } from "./utils";
+import { accountListItemFromUser, getDomainForAdmin, getTeamDomainOwnerIdsForAdmin } from "./utils";
 
 type AccountAdminActor = {
 	id: string;
+	role?: "admin" | "user";
+	isPrimaryAdmin?: boolean;
 	canManageMailboxes: boolean;
+	canManageDomains?: boolean;
+	canManageUsers?: boolean;
 	createdByUserId: string | null;
 };
 
 /** Shared by dashboard and admin API/MCP account creation. */
 export async function createAccountResponse(env: CloudflareEnv, actor: AccountAdminActor, input: CreateUserAccountInput) {
-	const seatError = await getAccountSeatError(env);
-	if (seatError) return NextResponse.json({ error: seatError }, { status: 403 });
 	const db = getDb(env);
 	const adminUserId = actor.id;
-	const domainOwnerIds = domainOwnerIdsForAdmin(actor);
+	const domainOwnerIds = await getTeamDomainOwnerIdsForAdmin(db, actor);
 	const primaryDomain = await getDomainForAdmin(db, actor, input.domainId);
 	if (!primaryDomain) return NextResponse.json({ error: "Domain not found" }, { status: 404 });
 	const username = input.username.toLowerCase().trim();
@@ -87,6 +89,13 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 		inserted = true;
 		await ensureBookingUsername(env, userId, email);
 		await ensureMailboxDomainRouting(env, db, mailbox, changes);
+		await createAuditLog(env, {
+			actorUserId: adminUserId,
+			targetUserId: userId,
+			mailboxId,
+			action: "account.create",
+			metadata: { email, role: input.role },
+		});
 		return NextResponse.json({ account: accountListItemFromUser(accounts[0]) }, { status: 201 });
 	} catch (error) {
 		const cleanup = await Promise.allSettled([

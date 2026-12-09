@@ -11,6 +11,7 @@ import type {
 import type {
 	AccountSettingsResponse,
 	ChangePasswordResponse,
+	ForwardingEmailResponse,
 	MfaEnrollmentResponse,
 	MfaRecoveryCodesResponse,
 } from "./types";
@@ -52,6 +53,21 @@ export async function loadAccountSettings(): Promise<Required<AccountSettingsRes
 	}
 
 	return data.user;
+}
+
+export async function updateForwardingEmail(forwardingEmail: string, stepUpToken?: string): Promise<string> {
+	const res = await authFetch("/api/settings/forwarding", {
+		method: "PATCH",
+		// With a proof attached, a 401 means the proof was refused, not that the session ended.
+		redirectOnUnauthorized: !stepUpToken,
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ forwardingEmail, stepUpToken }),
+	});
+	const data = (await res.json()) as ForwardingEmailResponse;
+	if (!res.ok) {
+		throw requestError(data, "Failed to update forwarding email");
+	}
+	return data.forwardingEmail ?? "";
 }
 
 export async function updateMailboxSignature(mailboxId: string, signature: string): Promise<string> {

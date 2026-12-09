@@ -10,7 +10,7 @@ import { build } from "esbuild";
 // match it as well, not only the envelope sender (often a bounce address).
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-forward-sender-test-"));
+const directory = mkdtempSync(join(root, "node_modules", "kailymail-forward-sender-test-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -62,9 +62,9 @@ async function fixture(t, rule) {
 		"rule", rule.folderId ?? null, rule.value, rule.field ?? "email", rule.operator ?? "exact",
 		rule.value, rule.action ?? "forward", rule.action && rule.action !== "forward" ? null : "elsewhere@other.test",
 	);
-	const env = { DB: database, MAILFLARE_RUNTIME: "node" };
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	const env = { DB: database, KAILYMAIL_RUNTIME: "node" };
+	globalThis.__kailymailNodeEnv = env;
+	t.after(() => { delete globalThis.__kailymailNodeEnv; });
 	return getDb(env);
 }
 

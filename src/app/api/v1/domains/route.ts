@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/cloudflare";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
 import { addDomainSchema } from "@/lib/validators";
-import { addDomainForUser, listUserDomains } from "@/lib/domains/service";
-import { domainListOwnerIds } from "@/lib/domains/utils";
+import { addDomainForUser, listUserDomains, resolveDomainOwnerIds } from "@/lib/domains/service";
+import { canManageDomains } from "@/lib/auth/admin";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { getDomainDnsView, summariseDomainDns } from "@/lib/domains/dns-view";
 import { getDomainProvisioningError } from "@/lib/domains/errors";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
@@ -15,8 +16,12 @@ export async function GET(request: Request) {
 	if (!auth) {
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 	}
+	if (!canManageDomains(auth.user)) {
+		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	}
 
-	const domains = await listUserDomains(env, domainListOwnerIds(auth.user));
+	const ownerIds = await resolveDomainOwnerIds(env, auth.user);
+	const domains = await listUserDomains(env, ownerIds);
 	const results = await Promise.allSettled(
 		domains.map((domain) => summariseDomainDns(env, domain)),
 	);
@@ -38,6 +43,9 @@ export async function POST(request: Request) {
 	if (!auth) {
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 	}
+	if (!canManageDomains(auth.user)) {
+		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	}
 
 	const parsed = addDomainSchema.safeParse(await request.json().catch(() => null));
 	if (!parsed.success) {
@@ -58,6 +66,16 @@ export async function POST(request: Request) {
 		} catch (error) {
 			console.warn("v1 addDomain: failed to read DNS after provisioning", error);
 		}
+		await createAuditLog(env, {
+			actorUserId: auth.userId,
+			action: "domain.create",
+			metadata: {
+				domainId: result.domain.id,
+				hostname: result.domain.hostname,
+				receivingProvider: result.domain.receivingProvider,
+				sendingProvider: result.domain.sendingProvider,
+			},
+		}).catch(() => undefined);
 		return NextResponse.json({ ...result, dns });
 	} catch (err) {
 		const blocked = await mtaStsBlockedResponse(err);

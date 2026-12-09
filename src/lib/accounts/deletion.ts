@@ -6,7 +6,7 @@ import type { SessionUser } from "@/lib/auth/types";
 import { deleteDriveItems } from "@/lib/drive/access";
 import { driveObjectKey } from "@/lib/drive/utils";
 import { newId } from "@/lib/ids";
-import { getAccountSeatError } from "@/lib/licenses/seats";
+import { createAuditLog, createAuditLogs } from "@/lib/mailboxes/audit";
 import { removeMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
 import { avatarKeyFor } from "@/app/api/profile/avatar/utils";
 import { getAccountPurgeCutoff } from "./deletion-utils";
@@ -76,6 +76,12 @@ export async function deleteAccounts(env: CloudflareEnv, actor: SessionUser, inp
 		await db.update(users).set({ deletedAt: now, disabled: true }).where(inArray(users.id, group));
 		await db.delete(sessions).where(inArray(sessions.userId, group));
 	}
+	await createAuditLogs(env, targets.map((target) => ({
+		actorUserId: actor.id,
+		targetUserId: target.id,
+		action: "account.delete",
+		metadata: { email: target.email, transferToId },
+	})));
 	return { ok: true, deleted: ids.length };
 }
 
@@ -86,9 +92,13 @@ export async function restoreAccount(env: CloudflareEnv, actor: SessionUser, id:
 	if (!target) return { ok: false, status: 404, error: "Account not found" };
 	if (!target.deletedAt) return { ok: false, status: 409, error: "Account is not deleted" };
 	if (!isPrimaryAdmin(actor) && target.role === "admin") return { ok: false, status: 403, error: "Only the primary admin can manage admin accounts" };
-	const seatError = await getAccountSeatError(env);
-	if (seatError) return { ok: false, status: 403, error: seatError };
 	await db.update(users).set({ deletedAt: null, disabled: false }).where(eq(users.id, id));
+	await createAuditLog(env, {
+		actorUserId: actor.id,
+		targetUserId: target.id,
+		action: "account.restore",
+		metadata: { email: target.email },
+	});
 	return { ok: true, deleted: 0 };
 }
 

@@ -3,13 +3,12 @@
 ## Reporting a vulnerability
 
 Please don't report security vulnerabilities in public issues or pull requests. Report
-them privately on GitHub instead: open the **Security** tab and choose
-**Report a vulnerability**, or go to
-<https://github.com/hieunc229/mailflare/security/advisories/new>.
+them privately through your repository's **Security** tab (**Report a vulnerability**)
+or directly to the maintainers.
 
 Include as much of this as you can:
 
-* the Mailflare version (from `package.json`) or the commit you tested
+* the KailyMail version (from `package.json`) or the commit you tested
 * how it is deployed: Cloudflare Workers, Node.js or Docker
 * steps to reproduce, or a proof of concept
 * what an attacker can do with it, and what they need first (a mailbox account, an API
@@ -20,10 +19,9 @@ be published with credit to you, unless you'd rather stay anonymous.
 
 ## Supported versions
 
-Mailflare is self-hosted and released from `main`. Security fixes only go into the latest
-version, so keep your installation up to date with **Update Mailflare** in the admin
-dashboard or by redeploying. See
-[Updating Mailflare](https://github.com/hieunc229/mailflare/blob/main/docs/deployment.md#updating-mailflare).
+KailyMail is self-hosted and released from `main`. Security fixes only go into the latest
+version, so keep your installation up to date by pulling the latest changes or image and
+redeploying. See [Updating and rolling back KailyMail](../docs/deployment.md#updating-and-rolling-back-kailymail).
 
 ## Scope
 
@@ -36,5 +34,5 @@ Out of scope:
   the provider
 * spam or phishing that reaches an inbox without exploiting a bug; open a normal issue
 * behaviour documented as a design choice in
-  [Security notes for inbound mail](https://github.com/hieunc229/mailflare/blob/main/docs/security.md),
+  [Security notes for inbound mail](../docs/security.md),
   such as attachments not being scanned by an antivirus engine

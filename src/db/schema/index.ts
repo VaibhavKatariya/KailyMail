@@ -705,7 +705,7 @@ export const domainDeliverability = sqliteTable("domain_deliverability", {
 	alertEmail: bool("alert_email").notNull().default(false),
 	lastReportAt: timestamp("last_report_at"),
 	updatedAt: timestamp("updated_at").notNull().$defaultFn(() => new Date()),
-	/** The `_dmarc` record text Mailflare created because none existed, so turning reports off can remove it again (only while it is unchanged). */
+	/** The `_dmarc` record text KailyMail created because none existed, so turning reports off can remove it again (only while it is unchanged). */
 	dmarcCreatedRecord: text("dmarc_created_record"),
 	/** TLS-RPT reporting (`_smtp._tls`) shares the DMARC report address, so it needs `reportsEnabled`. */
 	tlsRptEnabled: bool("tls_rpt_enabled").notNull().default(false),
@@ -1092,7 +1092,7 @@ export const davCollections = sqliteTable(
 		color: text("color"),
 		description: text("description"),
 		sortOrder: integer("sort_order"),
-		/** JSON object of properties a client stored that Mailflare does not model, capped at 16 KiB by the writer. */
+		/** JSON object of properties a client stored that KailyMail does not model, capped at 16 KiB by the writer. */
 		deadProps: text("dead_props").notNull().default("{}"),
 		/** Address book only: when the user's manual contacts were copied in as cards. */
 		seededAt: timestamp("seeded_at"),
@@ -1580,14 +1580,14 @@ export const backupSettings = sqliteTable("backup_settings", {
 
 export const appSettings = sqliteTable("app_settings", {
 	id: text("id").primaryKey(),
-	appName: text("app_name").notNull().default("Mailflare"),
+	appName: text("app_name").notNull().default("KailyMail"),
 	outboundAttachmentMaxMb: integer("outbound_attachment_max_mb").notNull().default(25),
 	/** Per-user Drive storage cap in bytes; null means unlimited. */
 	driveStorageLimitBytes: integer("drive_storage_limit_bytes"),
 	resendApiKey: text("resend_api_key"),
 	/** JSON: AWS access key, secret and region (see src/lib/aws/config.ts). */
 	awsConfig: text("aws_config"),
-	/** JSON: the shared SES inbound resources Mailflare created (bucket, topic, rule set, webhook token). */
+	/** JSON: the shared SES inbound resources KailyMail created (bucket, topic, rule set, webhook token). */
 	sesReceiving: text("ses_receiving"),
 	resendWebhookId: text("resend_webhook_id"),
 	resendWebhookSecret: text("resend_webhook_secret"),
@@ -1635,7 +1635,7 @@ export const licenseSettings = sqliteTable("license_settings", {
 		.notNull()
 		.default("inactive"),
 	features: text("features").notNull().default("[]"),
-	// Account seats from Paymug's seatLimit; null is unlimited. Rows predating seats keep one.
+	// Legacy unused commercial licensing table kept for schema/backup table continuity; KailyMail uses centralized feature configuration.
 	seatLimit: integer("seat_limit").default(1),
 	activatedAt: timestamp("activated_at"),
 	validatedAt: timestamp("validated_at"),

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/cloudflare";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
+import { canManageDomains } from "@/lib/auth/admin";
 import { getDomainForUser } from "@/lib/domains/service";
 import { getDomainDnsView } from "@/lib/domains/dns-view";
 
@@ -12,9 +13,12 @@ export async function GET(request: Request, { params }: Params) {
 	if (!auth) {
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 	}
+	if (!canManageDomains(auth.user)) {
+		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	}
 
 	const { id } = await params;
-	const domain = await getDomainForUser(env, auth.userId, id);
+	const domain = await getDomainForUser(env, auth.user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
 	try {

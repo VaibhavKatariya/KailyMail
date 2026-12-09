@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
-import { mailboxes, users } from "@/db/schema";
+import { domains, mailboxes, users } from "@/db/schema";
 import { adminApiKeyRevocations } from "@/lib/api/admin-key-revocation";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
@@ -10,6 +10,7 @@ import { authorizeSecurityChange } from "@/lib/auth/webauthn/authorize";
 import { bumpSecurityVersion } from "@/lib/auth/webauthn/grants";
 import { authError } from "@/lib/http/auth-error";
 import { readJsonBody } from "@/lib/http/request";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { requireTeamAdmin } from "../../utils";
 import type { AccountRouteParams } from "../types";
 import { selectAccountById } from "../utils";
@@ -53,16 +54,29 @@ export async function POST(request: Request, { params }: AccountRouteParams) {
 	))) {
 		return authError("verification_required", 401);
 	}
-	// One atomic switch: the old owner steps down exactly as the new one steps up, and the admin API
-	// keys they minted as primary admin stop working with the role.
+	// One atomic switch: the old owner steps down exactly as the new one steps up, team
+	// ownership (createdByUserId and the outgoing primary's domains) transfers with the
+	// role, and the admin API keys minted as primary admin stop working with it.
 	const revocations = await adminApiKeyRevocations(db, actor.id);
 	await db.batch([
-		db.update(users).set({ isPrimaryAdmin: false }).where(eq(users.id, actor.id)),
-		db.update(users).set({ isPrimaryAdmin: true, role: "admin" }).where(eq(users.id, target.id)),
+		db.update(users).set({ isPrimaryAdmin: false, createdByUserId: target.id }).where(eq(users.id, actor.id)),
+		db.update(users).set({ isPrimaryAdmin: true, role: "admin", createdByUserId: null }).where(eq(users.id, target.id)),
+		db.update(users).set({ createdByUserId: target.id }).where(and(eq(users.createdByUserId, actor.id), ne(users.id, target.id))),
+		db.update(domains).set({ userId: target.id }).where(eq(domains.userId, actor.id)),
 		...revocations,
 	]);
 	// Proofs and recovery links issued under the old roles stop working with them.
 	await bumpSecurityVersion(db, actor.id);
 	await bumpSecurityVersion(db, target.id);
+	await createAuditLog(access.env, {
+		actorUserId: actor.id,
+		targetUserId: target.id,
+		action: "account.primary_transferred",
+		metadata: {
+			previousPrimaryEmail: actor.email,
+			newPrimaryEmail: target.email,
+			ipAddress: request.headers.get("cf-connecting-ip") ?? "unknown",
+		},
+	});
 	return NextResponse.json({ ok: true });
 }

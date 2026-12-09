@@ -8,10 +8,11 @@ import { deviceLoginSchema } from "@/lib/validators";
 import { allowDeviceLoginAttempt } from "@/lib/auth/rate-limit";
 import { readJsonBody } from "@/lib/http/request";
 import { RequestBodyTooLargeError } from "@/lib/http/errors";
-import { recordAuthActivity } from "@/lib/auth/activity";
+import { getAuthActivityMetadata, recordAuthActivity } from "@/lib/auth/activity";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { consumeLoginChallenge, createLoginChallenge, getLoginChallengeUserId } from "@/lib/auth/login-challenge";
 import { verifySecondFactor } from "@/lib/auth/mfa";
-import { clearSecondFactorAttempt, reserveSecondFactorAttempt } from "@/lib/auth/second-factor-attempts";
+import { recordSecondFactorFailed, recordSecondFactorVerified, reserveSecondFactorAttempt } from "@/lib/auth/second-factor-attempts";
 import { countUnusedRecoveryCodes } from "@/lib/auth/recovery-codes";
 import { createDeviceKey, revokeDeviceKey } from "@/lib/auth/device-keys";
 import { authenticateApiRequest } from "@/lib/api/key-auth";
@@ -44,8 +45,24 @@ export async function POST(request: Request) {
 	let userId: string;
 	if ("password" in parsed.data) {
 		const [user] = await db.select().from(users).where(eq(users.email, parsed.data.email)).limit(1);
-		if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) return json({ error: "Invalid credentials" }, 401);
-		if (user.disabled || user.deletedAt) return json({ error: "Account disabled" }, 403);
+		if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
+			await createAuditLog(env, {
+				actorUserId: user?.id ?? null,
+				targetUserId: user?.id ?? null,
+				action: "auth.failed",
+				metadata: { ...getAuthActivityMetadata(request), email: parsed.data.email, reason: "invalid_credentials", route: "device" },
+			}).catch(() => undefined);
+			return json({ error: "Invalid credentials" }, 401);
+		}
+		if (user.disabled || user.deletedAt) {
+			await createAuditLog(env, {
+				actorUserId: user.id,
+				targetUserId: user.id,
+				action: "auth.failed",
+				metadata: { ...getAuthActivityMetadata(request), email: parsed.data.email, reason: "account_disabled", route: "device" },
+			}).catch(() => undefined);
+			return json({ error: "Account disabled" }, 403);
+		}
 		if (user.requireSecondFactor) {
 			// The app can only finish with TOTP or a recovery code. Without one of
 			// those, point the user at an app password rather than issuing a key
@@ -64,11 +81,14 @@ export async function POST(request: Request) {
 		if (!user || user.disabled || user.deletedAt) return json({ error: "Account disabled" }, 403);
 		const attempt = await reserveSecondFactorAttempt(env, user.id, request);
 		if (!attempt) return json({ error: "Too many wrong codes. Try again later." }, 429, { "Retry-After": "900" });
-		if (!(await verifySecondFactor(env, user, parsed.data.code))) return json({ error: "That code did not match" }, 401);
-		await clearSecondFactorAttempt(env, attempt);
+		if (!(await verifySecondFactor(env, user, parsed.data.code))) {
+			await recordSecondFactorFailed(env, user.id, request, attempt);
+			return json({ error: "That code did not match" }, 401);
+		}
 		if (!(await consumeLoginChallenge(env, parsed.data.challengeToken))) {
 			return json({ error: "This sign-in attempt has expired. Start again." }, 401);
 		}
+		await recordSecondFactorVerified(env, user.id, request, attempt);
 		userId = user.id;
 	}
 
@@ -85,5 +105,6 @@ export async function DELETE(request: Request) {
 	const auth = await authenticateApiRequest(env, request);
 	if (!auth || auth.keyKind !== "device") return json({ error: "Unauthorized" }, 401);
 	await revokeDeviceKey(env, auth.userId, auth.keyId);
+	await recordAuthActivity(env, { action: "auth.device_logout", userId: auth.userId, request });
 	return json({ ok: true });
 }

@@ -1,7 +1,6 @@
 import { timingSafeEqualText } from "@/lib/api-keys";
 import { getEnv } from "@/lib/cloudflare";
 import { isVercelRuntime } from "@/lib/runtime";
-import { autoUpdateJob } from "@/lib/scheduled/auto-update-job";
 import { dailyJobs, frequentJobs, runScheduledJob } from "@/lib/scheduled/jobs";
 import type { VercelQueues } from "../../../../../../server/runtime/vercel-queue";
 
@@ -10,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const SCHEDULES = {
-	frequent: (env: CloudflareEnv, now: Date) => [...frequentJobs(env, now), autoUpdateJob(env)],
+	frequent: frequentJobs,
 	daily: dailyJobs,
 };
 

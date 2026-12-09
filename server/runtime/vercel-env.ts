@@ -74,12 +74,12 @@ export function vercelConfigProblems(input: Vars): string[] {
 export function createVercelEnv(input: Vars = process.env): CloudflareEnv {
 	const vars = withTursoVars(input);
 	const problems = vercelConfigProblems(vars);
-	if (problems.length) throw new Error(`Mailflare cannot run on Vercel yet (docs/deploy-vercel.md):\n- ${problems.join("\n- ")}`);
+	if (problems.length) throw new Error(`KailyMail cannot run on Vercel yet (docs/deploy-vercel.md):\n- ${problems.join("\n- ")}`);
 	const appUrl = vercelAppUrl(vars)!;
 	// Vercel Queues and database counters by default; QStash and Upstash when their variables are set.
 	const qstash = readQStashConfig(vars);
 	const upstash = readUpstashConfig(vars);
-	const databaseVars = { DATABASE_URL: vars.DATABASE_URL, DATABASE_DRIVER: vars.DATABASE_DRIVER, DATABASE_AUTH_TOKEN: vars.DATABASE_AUTH_TOKEN, MAILFLARE_RUNTIME: "vercel" };
+	const databaseVars = { DATABASE_URL: vars.DATABASE_URL, DATABASE_DRIVER: vars.DATABASE_DRIVER, DATABASE_AUTH_TOKEN: vars.DATABASE_AUTH_TOKEN, KAILYMAIL_RUNTIME: "vercel" };
 	const databaseEnv = databaseVars as unknown as CloudflareEnv;
 	const store: RateLimitStore = { db: () => withDatabase(databaseEnv).DB, dialect: resolveDatabaseConfig(databaseVars).dialect };
 	const rateLimit = (name: string, limit: number, period: number) =>
@@ -90,7 +90,7 @@ export function createVercelEnv(input: Vars = process.env): CloudflareEnv {
 	const queue = (name: QueueName) => (qstash ? openQStashQueue(name, qstash, appUrl) : openVercelQueue(name));
 	return {
 		...vars,
-		MAILFLARE_RUNTIME: "vercel",
+		KAILYMAIL_RUNTIME: "vercel",
 		APP_URL: appUrl,
 		DB: undefined,
 		BUCKET: blob,

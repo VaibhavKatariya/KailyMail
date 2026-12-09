@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { calendarEvents, users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/cookies";
 import { getEnv } from "@/lib/cloudflare";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { parseTimeZoneUpdate } from "./utils";
 import { getRequestTimeZone } from "@/lib/time/utils";
@@ -24,5 +25,11 @@ export async function PATCH(request: Request) {
 		ne(calendarEvents.repeat, "none"),
 	));
 	await db.update(users).set({ timeZone: input.timeZone }).where(eq(users.id, user.id));
+	await createAuditLog(env, {
+		actorUserId: user.id,
+		targetUserId: user.id,
+		action: "settings.update",
+		metadata: { setting: "time_zone", timeZone: input.timeZone },
+	}).catch(() => undefined);
 	return NextResponse.json({ timeZone: input.timeZone });
 }

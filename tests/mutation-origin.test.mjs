@@ -41,8 +41,8 @@ test("reads and bearer-token requests are unaffected", async () => {
 // On the Node server Next builds request.url from the bind address, so the expected origin comes from
 // APP_URL, or from Host plus a trusted x-forwarded-proto, never from request.url.
 const node = (env, run) => {
-	globalThis.__mailflareNodeEnv = { MAILFLARE_RUNTIME: "node", ...env };
-	try { return run(); } finally { delete globalThis.__mailflareNodeEnv; }
+	globalThis.__kailymailNodeEnv = { KAILYMAIL_RUNTIME: "node", ...env };
+	try { return run(); } finally { delete globalThis.__kailymailNodeEnv; }
 };
 const nodeCall = (env, headers, method = "POST") => node(env, () => app.getCurrentUser({}, new Request("http://0.0.0.0:3000/api/x", { method, headers })));
 
@@ -187,7 +187,7 @@ test("every cookie-authenticated mutation handler resolves its user through the 
 });
 
 test("the admin wrapper counted as a guarded resolver really calls requireUser, and the weak same-origin helper is gone", () => {
-	assert.match(readFileSync(join(api, "admin", "update", "utils.ts"), "utf8"), /export async function authorizeAdminRequest[\s\S]*?requireUser\(env, request\)/);
+	assert.match(readFileSync(join(api, "admin", "migrations", "utils.ts"), "utf8"), /export async function authorizeAdminRequest[\s\S]*?requireUser\(env, request\)/);
 	assert.doesNotMatch(readFileSync(join(root, "src", "lib", "auth", "accounts.ts"), "utf8"), /isSameOrigin\b/);
 	for (const file of walk(api)) assert.doesNotMatch(readFileSync(file, "utf8"), /headers\.get\("Origin"\)\s*!==\s*new URL\(request\.url\)\.origin/, `${file} compares Origin to request.url itself`);
 });

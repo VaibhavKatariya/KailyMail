@@ -13,6 +13,7 @@ import { setupDomainDnsRecord } from "@/lib/domains/dns-setup";
 import { MxConflictError } from "@/lib/domains/receiving-dns";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -24,7 +25,7 @@ export async function POST(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	let domain = await getDomainForUser(env, user.id, id);
+	let domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
 	const body = (await request.json().catch(() => ({}))) as { record?: string; replaceMx?: boolean };
@@ -44,6 +45,11 @@ export async function POST(request: Request, { params }: Params) {
 			.from(domains)
 			.where(eq(domains.id, domain.id))
 			.limit(1);
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			action: "domain.update",
+			metadata: { domainId: domain.id, hostname: domain.hostname, dnsRecord: record, replaceMx: body.replaceMx === true },
+		}).catch(() => undefined);
 		return NextResponse.json({
 			domain: { ...(updated ?? domain), sendingEnabled: dns.sendingEnabled },
 			dns,

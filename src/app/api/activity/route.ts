@@ -1,36 +1,22 @@
-import { desc, inArray, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { getDb } from "@/db";
-import { auditLogs, users } from "@/db/schema";
-import { assertPrimaryAdmin } from "@/lib/auth/admin";
-import { requireUser } from "@/lib/auth/cookies";
+import { requireSessionUser } from "@/lib/api/auth";
 import { getEnv } from "@/lib/cloudflare";
-import { parseLimit } from "@/lib/api/query-params";
+import { canReadAuditLogs, queryAuditLogs } from "@/lib/mailboxes/audit";
 
 export async function GET(request: Request) {
 	const env = getEnv();
-	const admin = await requireUser(env, request);
-	try {
-		assertPrimaryAdmin(admin);
-	} catch {
+	const auth = await requireSessionUser(env, request);
+	if (auth.error) return auth.error;
+	if (!canReadAuditLogs(auth.user)) {
 		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	}
 
-	const url = new URL(request.url);
-	const limit = parseLimit(url.searchParams.get("limit"), 100, 200);
-	const rows = await getDb(env)
-		.select({
-			id: auditLogs.id,
-			action: auditLogs.action,
-			metadata: auditLogs.metadata,
-			createdAt: auditLogs.createdAt,
-			actorEmail: users.email,
-		})
-		.from(auditLogs)
-		.leftJoin(users, eq(users.id, auditLogs.actorUserId))
-		.where(inArray(auditLogs.action, ["auth.login", "auth.logout"]))
-		.orderBy(desc(auditLogs.createdAt))
-		.limit(limit);
-
-	return NextResponse.json({ activities: rows });
+	const result = await queryAuditLogs(env, auth.user, new URL(request.url));
+	return NextResponse.json({
+		activities: result.items,
+		nextCursor: result.nextCursor,
+		hasMore: result.hasMore,
+		limit: result.limit,
+		offset: result.offset,
+	});
 }

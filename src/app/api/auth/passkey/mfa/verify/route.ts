@@ -14,7 +14,8 @@ import {
 } from "@/lib/auth/webauthn/challenges";
 import { isAuthenticationResponseJSON, verifyPasskeyAuthentication } from "@/lib/auth/webauthn/service";
 import { completeLogin } from "@/lib/auth/login-response";
-import { recordAuthActivity } from "@/lib/auth/activity";
+import { getAuthActivityMetadata, recordAuthActivity } from "@/lib/auth/activity";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { authError } from "@/lib/http/auth-error";
 import { PasskeyVerificationError } from "@/lib/auth/webauthn/errors";
 
@@ -59,10 +60,18 @@ export async function POST(request: Request) {
 		}
 		const response = await completeLogin(env, request, user.id, { activity: "auth.passkey_verified", body: { method: "passkey" } });
 		await recordAuthActivity(env, { action: "auth.mfa_verified", userId: user.id, request });
+		await recordAuthActivity(env, { action: "auth.second_factor_verified", userId: user.id, request });
 		removeCeremonyCookie(response.headers, request, challenge.binding);
 		return response;
 	} catch (error) {
-		const response = authError(error instanceof PasskeyVerificationError ? error.code : "passkey_invalid", 401);
+		const code = error instanceof PasskeyVerificationError ? error.code : "passkey_invalid";
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			targetUserId: user.id,
+			action: "auth.second_factor_failed",
+			metadata: { ...getAuthActivityMetadata(request), method: "passkey", reason: code },
+		}).catch(() => undefined);
+		const response = authError(code, 401);
 		removeCeremonyCookie(response.headers, request, challenge.binding);
 		return response;
 	}

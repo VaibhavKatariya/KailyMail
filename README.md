@@ -1,14 +1,9 @@
-<img src="public/icon-192.png" alt="Mailflare" width="96" />
+<img src="public/icon-192.png" alt="KailyMail" width="96" />
 
 
-# Mailflare
+# KailyMail
 
 A self-hosted alternative to Google Workspace: **custom domain email**, **calendar, Drive, booking** and **built-in AI agents**. For people and teams who want their own mail on Cloudflare, Docker or Vercel.
-
-**Don't want to manage a deployment?** Try [Mailflare Cloud](https://mailflare.co?ref=github), with high-deliverability email.
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/hieunc229/mailflare) 
-<a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhieunc229%2Fmailflare&amp;env=CRON_SECRET&amp;envDescription=See%20docs%2Fdeploy-vercel.md&amp;envLink=https%3A%2F%2Fgithub.com%2Fhieunc229%2Fmailflare%2Fblob%2Fmain%2Fdocs%2Fdeploy-vercel.md" rel="nofollow"><img src="https://camo.githubusercontent.com/ff0e5692ba93a62d065d9523e5a7e15ed5e2e15a2866758b3276a4f7b77eaac6/68747470733a2f2f76657263656c2e636f6d2f627574746f6e" alt="Deploy with Vercel" data-canonical-src="https://vercel.com/button" style="max-width: 100%;height: 39px;"></a>
 
 ## Screenshots
 
@@ -41,7 +36,7 @@ A self-hosted alternative to Google Workspace: **custom domain email**, **calend
 | File storage | Cloudflare R2, Backblaze B2 or AWS S3. |
 | Hosting | Cloudflare Workers, one Docker container, or Vercel. |
 
-Mailflare supports 34 languages: English, Português (Brasil), Português (Portugal), Español, Français, Deutsch, Italiano, Nederlands, Polski, Українська, Русский, Türkçe, 中文（简体）, 日本語, 한국어, Bahasa Indonesia, Bahasa Melayu, Tiếng Việt, ไทย, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, සිංහල, Kiswahili, Hausa, plus العربية, اردو and فارسی (right-to-left).
+KailyMail supports 34 languages: English, Português (Brasil), Português (Portugal), Español, Français, Deutsch, Italiano, Nederlands, Polski, Українська, Русский, Türkçe, 中文（简体）, 日本語, 한국어, Bahasa Indonesia, Bahasa Melayu, Tiếng Việt, ไทย, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, සිංහල, Kiswahili, Hausa, plus العربية, اردو and فارسی (right-to-left).
 
 ## Cost
 
@@ -61,17 +56,18 @@ New Amazon SES accounts start in a sandbox. Ask AWS for production access to lif
 You need:
 
 - A Cloudflare account with your domain on it.
-- A [Cloudflare API token](https://github.com/hieunc229/mailflare/issues/24#issuecomment-5523686105) for `CF_TOKEN` (**required**) with these permissions:
+- A Cloudflare API token for `CF_TOKEN` (**required**) with these permissions:
   - All accounts: Email Sending:Edit, DNS Settings:Edit, Email Routing Addresses:Edit
   - All zones: DNS Settings:Edit, Email Routing Rules:Edit, Zone Settings:Edit, DNS:Edit
 
 Steps:
 
-1. Click **Deploy to Cloudflare** above. Keep the app name `mailflare`, or the app breaks.
-2. Add your `CF_TOKEN` when asked.
-3. Open the app at `/setup` and create your admin account.
-4. Add a domain from the same Cloudflare account.
-5. Create your first mailbox and send it a test message.
+1. Clone this repository and inspect `wrangler.jsonc` (keep the Worker name `kailymail` unless you also update `WORKER_SELF_REFERENCE` and `CF_EMAIL_WORKER_NAME`).
+2. Create the D1 database (`kailymail-db`), R2 bucket (`kailymail-storage`), and queues (`kailymail-inbound`, `kailymail-outbound`, `kailymail-agent`), then run `npm install && npm run deploy`.
+3. Add your `CF_TOKEN` as a Worker secret (`npx wrangler secret put CF_TOKEN`).
+4. Open the app at `/setup` and create your admin account.
+5. Add a domain from the same Cloudflare account.
+6. Create your first mailbox and send it a test message.
 
 Details: [Cloudflare guide](docs/deploy-cloudflare.md). Problems: [troubleshooting](docs/troubleshooting.md).
 
@@ -80,7 +76,6 @@ Details: [Cloudflare guide](docs/deploy-cloudflare.md). Problems: [troubleshooti
 Runs as one container on any server, with SQLite and local files.
 
 ```bash
-git clone https://github.com/hieunc229/mailflare && cd mailflare
 cp .env.docker.example .env.docker
 docker compose up -d --build
 ```
@@ -91,7 +86,7 @@ Next: [self-hosting guide](docs/deploy-docker.md).
 
 ## Deploy to Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhieunc229%2Fmailflare&env=CRON_SECRET&envDescription=See%20docs%2Fdeploy-vercel.md&envLink=https%3A%2F%2Fgithub.com%2Fhieunc229%2Fmailflare%2Fblob%2Fmain%2Fdocs%2Fdeploy-vercel.md)
+See [Vercel guide](docs/deploy-vercel.md) to deploy your repository with `CRON_SECRET` configured.
 
 | Need | Options |
 | --- | --- |
@@ -109,15 +104,15 @@ Next: [Vercel guide](docs/deploy-vercel.md).
 Paste this into an AI agent that has terminal access (Claude Code, Codex, Cursor and similar):
 
 ```text
-Install Mailflare for me from https://github.com/hieunc229/mailflare on my Cloudflare account.
+Install KailyMail for me on my Cloudflare account from this checkout.
 
 1. Read README.md, docs/deploy-cloudflare.md and wrangler.jsonc first.
 2. Ask me for my Cloudflare account ID and two API tokens, using a secret input:
    a deploy token (for Wrangler) and a runtime token (the Worker secret CF_TOKEN).
    Never print them, commit them, or pass them as command arguments.
-3. Keep the Worker name exactly "mailflare". Create or reuse the D1 database
-   "mailflare", the R2 bucket "mailflare-raw", and the queues "mailflare-inbound",
-   "mailflare-outbound" and "mailflare-agent".
+3. Keep the Worker name exactly "kailymail". Create or reuse the D1 database
+   "kailymail-db", the R2 bucket "kailymail-storage", and the queues "kailymail-inbound",
+   "kailymail-outbound" and "kailymail-agent".
 4. Install dependencies, run `npm run deploy`, and set CF_TOKEN as a Worker secret.
    Do not run remote database migrations yourself. The /setup page does that.
 5. Give me the app URL and anything I still need to do. I will open /setup, create
@@ -148,7 +143,7 @@ A schema change needs a migration for each database type. See [migrations](docs/
 
 ## Documentation
 
-### Using Mailflare
+### Using KailyMail
 
 - [Getting started](docs/usage/getting-started.md)
 - [Writing and sending email](docs/usage/email.md)
@@ -185,6 +180,9 @@ A schema change needs a migration for each database type. See [migrations](docs/
 - [API and integrations](docs/api.md)
 - [Interface languages](docs/localization.md)
 
-## License
+## License & Attribution
 
-See [LICENSE](LICENSE).
+KailyMail is free software licensed under the **GNU Affero General Public License v3.0 (GNU AGPL-3.0)**. See [LICENSE](LICENSE).
+
+**Notice of Modification (GNU AGPL-3.0 §5(a) & §13):**
+KailyMail is a modified derivative work based on **kailymail** (Copyright © 2026 Hieu Nguyen, upstream: <https://github.com/VaibhavKatariya/kailymail>), modified and rebranded for KailyMail with self-hosted feature availability enabled and upstream auto-update/licensing/sponsor elements removed. In accordance with GNU AGPL-3.0 §13, the complete corresponding source code of this modified version is made available from the repository hosting this deployment.

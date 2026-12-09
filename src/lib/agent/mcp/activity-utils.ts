@@ -1,4 +1,4 @@
-/** "Paymug · list_orders", shown beside an MCP step in the chat. Only names, never arguments or secrets. */
+/** "Example · list_orders", shown beside an MCP step in the chat. Only names, never arguments or secrets. */
 export function mcpCallDetail(toolName: string | null | undefined, value: unknown): string | undefined {
 	if (!toolName?.startsWith("mcp_") || !value || typeof value !== "object") return undefined;
 	const { server, tool } = value as { server?: unknown; tool?: unknown };

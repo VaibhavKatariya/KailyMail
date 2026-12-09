@@ -2,8 +2,8 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "mailflare-conversation-view";
-const CHANGE_EVENT = "mailflare:conversation-view-changed";
+const STORAGE_KEY = "kailymail-conversation-view";
+const CHANGE_EVENT = "kailymail:conversation-view-changed";
 
 function readStored(): boolean {
 	try {

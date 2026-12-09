@@ -12,6 +12,7 @@ import { MxConflictError } from "@/lib/domains/receiving-dns";
 import { getResendReceivingView } from "@/lib/domains/resend-receiving";
 import { clearProviderStates, readProviderState } from "@/lib/domains/provider-state";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 type Params = { params: Promise<{ id: string; provider: string }> };
 const noStore = { "Cache-Control": "no-store" };
@@ -24,7 +25,8 @@ export async function GET(request: Request, { params }: Params) {
 	const { id, provider: rawProvider } = await params;
 	const env = getEnv();
 	const user = await requireUser(env, request);
-	const domain = await getDomainForUser(env, user.id, id);
+	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	const provider = providerSchema.safeParse(rawProvider);
 	if (!provider.success || provider.data === "cloudflare") return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
@@ -47,13 +49,18 @@ export async function POST(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	const domain = await getDomainForUser(env, user.id, id);
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	const provider = providerSchema.safeParse(rawProvider);
 	if (!provider.success) return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
 	const body = (await request.json().catch(() => ({}))) as { replaceMx?: boolean };
 	try {
 		await setupReceiving(env, domain, provider.data, originOf(env, request), { replaceMx: body.replaceMx === true });
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			action: "domain.update",
+			metadata: { domainId: domain.id, hostname: domain.hostname, receivingProviderSetup: provider.data, replaceMx: body.replaceMx === true },
+		}).catch(() => undefined);
 		return NextResponse.json({ ok: true }, { headers: noStore });
 	} catch (error) {
 		const blocked = await mtaStsBlockedResponse(error);

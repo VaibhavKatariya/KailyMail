@@ -9,6 +9,8 @@ import { requireSecondFactorSchema } from "@/lib/validators";
 import { getSessionTokenFromRequestHeaders, revokeAllUserKeys } from "@/lib/auth/session";
 import { bumpSecurityVersion, consumeStepUpGrant } from "@/lib/auth/webauthn/grants";
 import { authError } from "@/lib/http/auth-error";
+import { getAuthActivityMetadata } from "@/lib/auth/activity";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 /** Controls whether a password sign-in needs a passkey or a code. Passkeys themselves never do. */
 export async function POST(request: Request) {
@@ -58,5 +60,11 @@ export async function POST(request: Request) {
 	if (!enabled.length) return authError("last_method", 409);
 	await bumpSecurityVersion(db, auth.user.id);
 	await revokeAllUserKeys(env, auth.user.id);
+	await createAuditLog(env, {
+		actorUserId: auth.user.id,
+		targetUserId: auth.user.id,
+		action: "auth.second_factor_toggled",
+		metadata: { ...getAuthActivityMetadata(request), enabled: parsed.data.enabled },
+	}).catch(() => undefined);
 	return NextResponse.json({ ok: true, requireSecondFactor: parsed.data.enabled });
 }

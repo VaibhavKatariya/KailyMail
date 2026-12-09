@@ -88,14 +88,14 @@ export function useMessageThread(messageId: string, threadId: string | null | un
 		const unsubscribePending = subscribePendingOverlay(() => {
 			setMessages((current) => applyPendingToMessages(current));
 		});
-		window.addEventListener("mailflare:messages-changed", scheduleLoad);
-		window.addEventListener("mailflare:messages-changed", patchReadState);
-		window.addEventListener("mailflare:messages-changed", patchFieldState);
+		window.addEventListener("kailymail:messages-changed", scheduleLoad);
+		window.addEventListener("kailymail:messages-changed", patchReadState);
+		window.addEventListener("kailymail:messages-changed", patchFieldState);
 		return () => {
 			cancelled = true;
-			window.removeEventListener("mailflare:messages-changed", scheduleLoad);
-			window.removeEventListener("mailflare:messages-changed", patchReadState);
-			window.removeEventListener("mailflare:messages-changed", patchFieldState);
+			window.removeEventListener("kailymail:messages-changed", scheduleLoad);
+			window.removeEventListener("kailymail:messages-changed", patchReadState);
+			window.removeEventListener("kailymail:messages-changed", patchFieldState);
 			unsubscribePending();
 			if (refreshTimer) window.clearTimeout(refreshTimer);
 		};
