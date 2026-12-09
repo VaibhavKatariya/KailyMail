@@ -1,5 +1,6 @@
 import { eq, and, ne, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
+import * as schema from "@/db/schema";
 import { domains, mailboxes } from "@/db/schema";
 import { ensureMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
 import { newId } from "@/lib/ids";
@@ -22,7 +23,7 @@ import type { DomainProvisioningChanges } from "@/lib/domains/types";
 import { findSendingSubdomain } from "@/lib/domains/sending-status";
 import { preflightDomain } from "@/lib/domains/preflight";
 import { assertNoRelatedDomain } from "@/lib/domains/adopt-zone";
-import { normalizeHostname } from "@/lib/domains/utils";
+import { domainListOwnerIds, normalizeHostname, type DomainOwnerCandidate } from "@/lib/domains/utils";
 import { hasCloudflareCredentials } from "@/lib/runtime";
 import { createAuditLog } from "@/lib/mailboxes/audit";
 import { assertDomainRemovable, assertMxChangeAllowed, ForceDeleteConfirmError, forceCleanupMtaSts, type ForceCleanup, republishMtaStsAfterMxChange } from "@/lib/deliverability/mta-sts-guard";
@@ -36,6 +37,65 @@ export type DomainDnsView = {
 	/** The matching sending subdomain, when the zone has the domain added for sending. */
 	sendingSubdomain?: { name: string; tag: string };
 };
+
+export async function resolveDomainOwnerIds(
+	env: CloudflareEnv,
+	userOrId: string | DomainOwnerCandidate,
+): Promise<string[]> {
+	const db = getDb(env);
+	const usersTable = schema.users;
+	let user: DomainOwnerCandidate | undefined;
+	if (typeof userOrId === "string") {
+		if (!usersTable) return [userOrId];
+		const [row] = await db
+			.select({
+				id: usersTable.id,
+				role: usersTable.role,
+				isPrimaryAdmin: usersTable.isPrimaryAdmin,
+				canManageMailboxes: usersTable.canManageMailboxes,
+				canManageDomains: usersTable.canManageDomains,
+				canManageUsers: usersTable.canManageUsers,
+				createdByUserId: usersTable.createdByUserId,
+			})
+			.from(usersTable)
+			.where(eq(usersTable.id, userOrId))
+			.limit(1);
+		if (!row) return [userOrId];
+		user = row;
+	} else {
+		user = userOrId;
+	}
+
+	const ownerIds = new Set(domainListOwnerIds(user));
+	if (user.role && user.role !== "admin") return [...ownerIds];
+	const canShareTeamDomains = Boolean(
+		user.isPrimaryAdmin || user.canManageDomains || user.canManageMailboxes || user.canManageUsers,
+	);
+	if (!canShareTeamDomains || !usersTable) return [...ownerIds];
+
+	const roots = new Set<string>([user.id]);
+	if (user.createdByUserId && user.createdByUserId !== user.id) {
+		roots.add(user.createdByUserId);
+		const [creator] = await db
+			.select({ createdByUserId: usersTable.createdByUserId })
+			.from(usersTable)
+			.where(eq(usersTable.id, user.createdByUserId))
+			.limit(1);
+		if (creator?.createdByUserId) {
+			roots.add(creator.createdByUserId);
+			ownerIds.add(creator.createdByUserId);
+		}
+	}
+
+	const teamAdmins = await db
+		.select({ id: usersTable.id })
+		.from(usersTable)
+		.where(and(eq(usersTable.role, "admin"), inArray(usersTable.createdByUserId, [...roots])));
+	for (const admin of teamAdmins) {
+		ownerIds.add(admin.id);
+	}
+	return [...ownerIds];
+}
 
 export async function listUserDomains(env: CloudflareEnv, userIds: string | string[]) {
 	const db = getDb(env);
@@ -54,21 +114,19 @@ export async function addDomainForUser(
 	changes: DomainProvisioningChanges;
 }> {
 	const db = getDb(env);
+	const ownerIds = await resolveDomainOwnerIds(env, userId);
 	const normalizedHostname = normalizeHostname(hostname);
 	const [claimedHostname] = await db.select({ id: domains.id, userId: domains.userId }).from(domains).where(eq(domains.hostname, normalizedHostname)).limit(1);
-	if (claimedHostname && claimedHostname.userId !== userId) {
+	if (claimedHostname && !ownerIds.includes(claimedHostname.userId)) {
 		throw new Error("Domain is already registered");
 	}
 	// A re-add provisions the zone again (MX records, Email Routing, receiving provider), so it is an MX change like any other.
 	if (claimedHostname) await assertMxChangeAllowed(env, claimedHostname);
-	else await assertNoRelatedDomain(db, userId, normalizedHostname);
+	else await assertNoRelatedDomain(db, ownerIds, normalizedHostname);
 	if (!options?.skipDns && hasCloudflareCredentials(env)) {
 		const { zone } = await preflightDomain(env, normalizedHostname);
-		const [claimedZone] = await db.select({ userId: domains.userId }).from(domains).where(and(
-			eq(domains.zoneId, zone.id),
-			ne(domains.userId, userId),
-		)).limit(1);
-		if (claimedZone) {
+		const zoneOwners = await db.select({ userId: domains.userId }).from(domains).where(eq(domains.zoneId, zone.id));
+		if (zoneOwners.some((row) => !ownerIds.includes(row.userId))) {
 			throw new Error("Cloudflare zone is already registered to another account");
 		}
 	}
@@ -91,14 +149,14 @@ export async function addDomainForUser(
 
 	try {
 		const [existing] = await db.select().from(domains).where(eq(domains.hostname, provisioned.hostname)).limit(1);
-		if (existing && existing.userId !== userId) {
+		if (existing && !ownerIds.includes(existing.userId)) {
 			throw new Error("Domain is already registered");
 		}
 
 		const domainId = existing?.id ?? newId("dom");
 		const values = {
 			id: domainId,
-			userId,
+			userId: existing?.userId ?? userId,
 			hostname: provisioned.hostname,
 			zoneId: provisioned.zone.id,
 			status: !skipDns && (provisioned.routingEnabled || provisioned.sendingEnabled || receivingProvider !== "cloudflare") ? ("active" as const) : ("pending" as const),
@@ -123,7 +181,7 @@ export async function addDomainForUser(
 			.select({ id: mailboxes.id, domainId: mailboxes.domainId, localPart: mailboxes.localPart, useAllDomains: mailboxes.useAllDomains })
 			.from(mailboxes)
 			.innerJoin(domains, eq(mailboxes.domainId, domains.id))
-			.where(and(eq(domains.userId, userId), eq(mailboxes.useAllDomains, true)));
+			.where(and(ownerIds.length === 1 ? eq(domains.userId, ownerIds[0]) : inArray(domains.userId, ownerIds), eq(mailboxes.useAllDomains, true)));
 		const ruleCache: EmailRoutingRuleCache = new Map();
 		const routingResults = await Promise.allSettled(
 			aliasMailboxes.map((mailbox) => ensureMailboxDomainRouting(env, db, mailbox, undefined, ruleCache)),
@@ -174,7 +232,7 @@ export async function getDomainDns(
 ): Promise<DomainDnsView> {
 	if (isManualZone(domain.zoneId)) return getManualDomainDns(env, domain.hostname);
 	// Read the zone's actual sending state rather than trusting `sendingRequested`,
-	// which goes stale when sending is enabled outside Mailflare (or when the row
+	// which goes stale when sending is enabled outside KailyMail (or when the row
 	// was written before the subdomain existed). A missing Email Sending permission
 	// must not take down the routing/DNS view, so a failed list degrades to none.
 	const [routingDns, routingSettings, sendingSubdomains] = await Promise.all([
@@ -217,11 +275,7 @@ export async function removeDomainForUser(
 	force?: { confirm: unknown },
 ): Promise<ForceCleanup> {
 	const db = getDb(env);
-	const [domain] = await db
-		.select()
-		.from(domains)
-		.where(and(eq(domains.id, domainId), eq(domains.userId, userId)))
-		.limit(1);
+	const domain = await getDomainForUser(env, userId, domainId);
 	if (!domain) throw new Error("Domain not found");
 	let cleanup: ForceCleanup = { leftovers: [], cachedUntil: null };
 	if (force) {
@@ -263,15 +317,27 @@ export async function removeDomainForUser(
 	}
 
 	await db.delete(domains).where(eq(domains.id, domainId));
+	if (!force) {
+		await createAuditLog(env, {
+			actorUserId: userId,
+			action: "domain.delete",
+			metadata: { domainId: domain.id, hostname: domain.hostname },
+		}).catch(() => undefined);
+	}
 	return cleanup;
 }
 
-export async function getDomainForUser(env: CloudflareEnv, userId: string, domainId: string) {
+export async function getDomainForUser(
+	env: CloudflareEnv,
+	userOrId: string | DomainOwnerCandidate,
+	domainId: string,
+) {
 	const db = getDb(env);
+	const ownerIds = await resolveDomainOwnerIds(env, userOrId);
 	const [domain] = await db
 		.select()
 		.from(domains)
-		.where(and(eq(domains.id, domainId), eq(domains.userId, userId)))
+		.where(and(eq(domains.id, domainId), ownerIds.length === 1 ? eq(domains.userId, ownerIds[0]) : inArray(domains.userId, ownerIds)))
 		.limit(1);
 	return domain ?? null;
 }

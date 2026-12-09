@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { contacts, users } from "@/db/schema";
 import { requireSessionUser } from "@/lib/api/auth";
 import { getEnv } from "@/lib/cloudflare";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { getContactId } from "@/lib/contacts/utils";
 import { trustRemoteContentSenderSchema, updateRemoteContentSettingsSchema } from "@/lib/validators";
 
@@ -39,6 +40,12 @@ export async function PATCH(request: Request) {
 	}
 
 	await getDb(env).update(users).set({ remoteContentMode: mode }).where(eq(users.id, auth.user.id));
+	await createAuditLog(env, {
+		actorUserId: auth.user.id,
+		targetUserId: auth.user.id,
+		action: "settings.update",
+		metadata: { setting: "remote_content", mode },
+	}).catch(() => undefined);
 	return NextResponse.json({ mode });
 }
 
@@ -59,5 +66,11 @@ export async function POST(request: Request) {
 		.insert(contacts)
 		.values({ id: getContactId(auth.user.id, sender), userId: auth.user.id, email: sender, source: "inbound", remoteContentAllowed: true })
 		.onConflictDoUpdate({ target: [contacts.userId, contacts.email], set: { remoteContentAllowed: true } });
+	await createAuditLog(env, {
+		actorUserId: auth.user.id,
+		targetUserId: auth.user.id,
+		action: "settings.update",
+		metadata: { setting: "remote_content_trusted_sender", sender },
+	}).catch(() => undefined);
 	return NextResponse.json({ senderAllowed: true });
 }

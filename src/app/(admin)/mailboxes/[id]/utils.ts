@@ -1,6 +1,23 @@
 import { authFetch } from "@/lib/auth/client";
 import { clearMailboxesCache } from "@/components/mailbox-provider-utils";
-import type { MailboxAliasesResponse, MailboxDetail, MailboxDetailResponse, SharedInboxAccessResponse } from "./types";
+import type {
+	MailboxAliasesResponse,
+	MailboxDetail,
+	MailboxDetailResponse,
+	SharedInboxAccessResponse,
+	SharedInboxPermission,
+} from "./types";
+
+export const SHARED_INBOX_PERMISSIONS: ReadonlyArray<{
+	value: SharedInboxPermission;
+	label: string;
+	hint: string;
+}> = [
+	{ value: "read_only", label: "Read only", hint: "View mail and mark messages read or unread." },
+	{ value: "send_on_behalf", label: "Send on behalf", hint: "Read mail, manage drafts, and send on behalf of this inbox." },
+	{ value: "send_as", label: "Send as", hint: "Send directly as this inbox address without an on-behalf header." },
+	{ value: "full_access", label: "Full access", hint: "Read, send as, move or delete mail, and manage folders and aliases." },
+];
 
 export function getMailboxAddress(mailbox: Pick<MailboxDetail, "localPart" | "hostname">): string {
 	return `${mailbox.localPart}@${mailbox.hostname}`;
@@ -43,14 +60,32 @@ export async function fetchSharedInboxAccess(id: string): Promise<SharedInboxAcc
 	return json;
 }
 
-export async function grantSharedInboxAccess(id: string, userId: string): Promise<void> {
+export async function grantSharedInboxAccess(
+	id: string,
+	userId: string,
+	permission: SharedInboxPermission = "read_only",
+): Promise<void> {
 	const res = await authFetch(`/api/mailboxes/${id}/access`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ userId, permission: "full_access" }),
+		body: JSON.stringify({ userId, permission }),
 	});
 	const json = (await res.json()) as { error?: string };
 	if (!res.ok) throw new Error(json.error ?? "Failed to add account");
+}
+
+export async function updateSharedInboxAccess(
+	id: string,
+	userId: string,
+	permission: SharedInboxPermission,
+): Promise<void> {
+	const res = await authFetch(`/api/mailboxes/${id}/access`, {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ userId, permission }),
+	});
+	const json = (await res.json()) as { error?: string };
+	if (!res.ok) throw new Error(json.error ?? "Failed to update member permission");
 }
 
 export async function revokeSharedInboxAccess(id: string, userId: string): Promise<void> {

@@ -11,7 +11,7 @@ import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { PoweredBy } from "@/components/sidebar-footer";
+import { AppAttribution } from "@/components/sidebar-footer";
 import { useSidebar } from "@/components/sidebar-state";
 import { authFetch } from "@/lib/auth/client";
 import { formatDriveSize } from "@/lib/drive/utils";
@@ -21,7 +21,7 @@ import { canDropDrive, driveDropHandlers } from "./drive-drag";
 import type { DriveDropTarget } from "./drive-drag";
 
 const itemClass = "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-neutral-700 outline-none data-[highlighted]:bg-neutral-100";
-const FOLDERS_OPEN_KEY = "mailflare-drive-folders-open";
+const FOLDERS_OPEN_KEY = "kailymail-drive-folders-open";
 
 type FolderNode = { id: string; name: string; parentId: string | null };
 
@@ -190,7 +190,7 @@ export function DriveNav({ onNavigate }: { onNavigate?: () => void }) {
 							</div>
 						) : <p className="mb-2 text-xs text-neutral-600">{t("drive.storageUsed", { size: formatDriveSize(storage.used) })}</p>
 					)}
-					<PoweredBy className="" />
+					<AppAttribution className="" />
 				</div>
 			)}
 			<Dialog open={creating} onOpenChange={(open) => { if (!saving) setCreating(open); }}>

@@ -40,3 +40,24 @@ test("an account without mailbox management sees only its own domains", () => {
 test("an account nobody created sees only its own domains", () => {
 	assert.deepEqual(domainListOwnerIds({ id: "usr_admin", canManageMailboxes: true, createdByUserId: null }), ["usr_admin"]);
 });
+
+test("a delegated domain admin sees their own domains and their creator's", () => {
+	assert.deepEqual(
+		domainListOwnerIds({ id: "usr_domain_mgr", role: "admin", canManageDomains: true, canManageMailboxes: false, createdByUserId: "usr_creator" }),
+		["usr_domain_mgr", "usr_creator"],
+	);
+});
+
+test("a transferred primary admin sees domains created by the previous owner", () => {
+	assert.deepEqual(
+		domainListOwnerIds({ id: "usr_new_primary", role: "admin", isPrimaryAdmin: true, createdByUserId: "usr_old_primary" }),
+		["usr_new_primary", "usr_old_primary"],
+	);
+});
+
+test("an ordinary user never sees creator domains even with stale capability flags", () => {
+	assert.deepEqual(
+		domainListOwnerIds({ id: "usr_plain", role: "user", canManageDomains: true, canManageMailboxes: true, createdByUserId: "usr_creator" }),
+		["usr_plain"],
+	);
+});

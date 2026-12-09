@@ -1,28 +1,44 @@
 import { NextResponse } from "next/server";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { getEnv } from "@/lib/cloudflare";
 import { getDb } from "@/db";
 import { mailboxes, users } from "@/db/schema";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
+import { canManageUserAccount } from "@/lib/auth/admin";
 import { updateMailboxSchema } from "@/lib/validators";
 import { getMailboxUpdateValues } from "@/app/api/mailboxes/[id]/utils";
 import { ensureMailboxDomainRouting, removeMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { getProtectedMailboxId, PRIMARY_MAILBOX_DELETE_ERROR } from "@/lib/mailboxes/primary-mailbox";
 import type { AdminMailboxRouteParams } from "./types";
 
 async function managedMailbox(request: Request, id: string) {
 	const env = getEnv();
 	const auth = await authenticateAdminApiKey(env, request, "mailboxes");
-	if (!auth) return { env, mailbox: null, error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-	const [mailbox] = await getDb(env).select({
+	if (!auth) return { env, auth: null, mailbox: null, error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+	const [row] = await getDb(env).select({
 		id: mailboxes.id, userId: mailboxes.userId, domainId: mailboxes.domainId,
 		localPart: mailboxes.localPart, displayName: mailboxes.displayName,
 		type: mailboxes.type, disabled: mailboxes.disabled,
 		useAllDomains: mailboxes.useAllDomains, createdAt: mailboxes.createdAt,
+		ownerRole: users.role, ownerIsPrimaryAdmin: users.isPrimaryAdmin,
 	}).from(mailboxes).innerJoin(users, eq(mailboxes.userId, users.id))
-		.where(and(eq(mailboxes.id, id), or(eq(users.id, auth.userId), eq(users.createdByUserId, auth.userId)))).limit(1);
-	if (!mailbox) return { env, mailbox: null, error: NextResponse.json({ error: "Mailbox not found" }, { status: 404 }) };
-	return { env, mailbox, error: null };
+		.where(and(eq(mailboxes.id, id), isNull(users.deletedAt))).limit(1);
+	if (!row || (row.userId !== auth.userId && !canManageUserAccount(auth.user, { role: row.ownerRole, isPrimaryAdmin: row.ownerIsPrimaryAdmin }))) {
+		return { env, auth, mailbox: null, error: NextResponse.json({ error: "Mailbox not found" }, { status: 404 }) };
+	}
+	const mailbox = {
+		id: row.id,
+		userId: row.userId,
+		domainId: row.domainId,
+		localPart: row.localPart,
+		displayName: row.displayName,
+		type: row.type,
+		disabled: row.disabled,
+		useAllDomains: row.useAllDomains,
+		createdAt: row.createdAt,
+	};
+	return { env, auth, mailbox, error: null };
 }
 
 export async function GET(request: Request, { params }: AdminMailboxRouteParams) {
@@ -45,7 +61,16 @@ export async function PATCH(request: Request, { params }: AdminMailboxRouteParam
 		}
 	}
 	const values = getMailboxUpdateValues(parsed.data);
-	if (Object.keys(values).length) await db.update(mailboxes).set(values).where(eq(mailboxes.id, access.mailbox!.id));
+	if (Object.keys(values).length) {
+		await db.update(mailboxes).set(values).where(eq(mailboxes.id, access.mailbox!.id));
+		await createAuditLog(access.env, {
+			actorUserId: access.auth!.userId,
+			targetUserId: access.mailbox!.userId,
+			mailboxId: access.mailbox!.id,
+			action: "mailbox.update",
+			metadata: { updatedFields: Object.keys(values) },
+		});
+	}
 	return NextResponse.json({ ok: true });
 }
 
@@ -60,5 +85,16 @@ export async function DELETE(request: Request, { params }: AdminMailboxRoutePara
 		return NextResponse.json({ error: error instanceof Error ? error.message : "Failed to remove Cloudflare routing rule" }, { status: 502 });
 	}
 	await db.delete(mailboxes).where(eq(mailboxes.id, access.mailbox!.id));
+	await createAuditLog(access.env, {
+		actorUserId: access.auth!.userId,
+		targetUserId: access.mailbox!.userId,
+		action: "mailbox.delete",
+		metadata: {
+			mailboxId: access.mailbox!.id,
+			localPart: access.mailbox!.localPart,
+			domainId: access.mailbox!.domainId,
+			type: access.mailbox!.type,
+		},
+	});
 	return NextResponse.json({ ok: true });
 }

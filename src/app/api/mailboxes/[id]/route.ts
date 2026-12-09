@@ -14,6 +14,8 @@ import type { MailboxRouteParams } from "./types";
 import { getMailboxUpdateValues, selectMailboxById } from "./utils";
 import { canManageUserAccount } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
+import { createAuditLog } from "@/lib/mailboxes/audit";
+import { canManageSharedMailbox } from "./access/utils";
 
 export async function GET(request: Request, { params }: MailboxRouteParams) {
 	const { id } = await params;
@@ -29,7 +31,7 @@ export async function GET(request: Request, { params }: MailboxRouteParams) {
 	if (!mailbox) {
 		return NextResponse.json({ error: "Mailbox not found" }, { status: 404 });
 	}
-	const { avatarKey, ownerName, ownerEmail, ownerAvatarKey, ...mailboxDetails } = mailbox;
+	const { avatarKey, ownerName, ownerEmail, ownerAvatarKey, ownerRole, ownerIsPrimaryAdmin, ...mailboxDetails } = mailbox;
 	const identity = tracksAccountIdentity(mailbox, ownerEmail);
 
 	return NextResponse.json({
@@ -38,7 +40,7 @@ export async function GET(request: Request, { params }: MailboxRouteParams) {
 			displayName: identity ? ownerName : mailbox.displayName,
 			hasAvatar: identity ? !!ownerAvatarKey : !!avatarKey,
 			permission: access.permission,
-			canManageSharing: user.role === "admin" && mailbox.type === "shared" && mailbox.userId === user.id,
+			canManageSharing: canManageSharedMailbox(user, mailbox, { role: ownerRole, isPrimaryAdmin: ownerIsPrimaryAdmin }),
 			isPrimary: isPrimaryMailbox(mailbox, ownerEmail),
 			isProtected: (await getProtectedMailboxId(db)) === mailbox.id,
 		},
@@ -103,8 +105,16 @@ export async function PATCH(request: Request, { params }: MailboxRouteParams) {
 	}
 
 	const [mailbox] = await selectMailboxById(db, id);
-	const { avatarKey, ownerName, ownerEmail, ownerAvatarKey, ...mailboxDetails } = mailbox!;
+	const { avatarKey, ownerName, ownerEmail, ownerAvatarKey, ownerRole, ownerIsPrimaryAdmin, ...mailboxDetails } = mailbox!;
 	const identity = tracksAccountIdentity(mailbox!, ownerEmail);
+
+	await createAuditLog(env, {
+		actorUserId: user.id,
+		targetUserId: existing.userId,
+		mailboxId: id,
+		action: "mailbox.update",
+		metadata: { updatedFields: Object.keys(parsed.data) },
+	});
 
 	return NextResponse.json({
 		mailbox: {
@@ -112,7 +122,7 @@ export async function PATCH(request: Request, { params }: MailboxRouteParams) {
 			displayName: identity ? ownerName : mailbox!.displayName,
 			hasAvatar: identity ? !!ownerAvatarKey : !!avatarKey,
 			permission: access.permission,
-			canManageSharing: user.role === "admin" && mailbox!.type === "shared" && mailbox!.userId === user.id,
+			canManageSharing: canManageSharedMailbox(user, mailbox!, { role: ownerRole, isPrimaryAdmin: ownerIsPrimaryAdmin }),
 			isPrimary: isPrimaryMailbox(mailbox!, ownerEmail),
 			isProtected: (await getProtectedMailboxId(db)) === mailbox!.id,
 		},
@@ -130,8 +140,8 @@ export async function DELETE(request: Request, { params }: MailboxRouteParams) {
 
 	let allowed = mailbox.userId === user.id && user.canManageMailboxes;
 	if (!allowed && user.role === "admin") {
-		const [owner] = await db.select({ createdByUserId: users.createdByUserId, role: users.role, isPrimaryAdmin: users.isPrimaryAdmin }).from(users).where(eq(users.id, mailbox.userId)).limit(1);
-		allowed = mailbox.userId === user.id || (!!owner && owner.createdByUserId === user.id && canManageUserAccount(user, owner));
+		const [owner] = await db.select({ role: users.role, isPrimaryAdmin: users.isPrimaryAdmin }).from(users).where(eq(users.id, mailbox.userId)).limit(1);
+		allowed = mailbox.userId === user.id || (!!owner && canManageUserAccount(user, owner));
 	}
 	if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if ((await getProtectedMailboxId(db)) === mailbox.id) return NextResponse.json({ error: PRIMARY_MAILBOX_DELETE_ERROR }, { status: 409 });
@@ -149,5 +159,11 @@ export async function DELETE(request: Request, { params }: MailboxRouteParams) {
 	}
 
 	await db.delete(mailboxes).where(eq(mailboxes.id, id));
+	await createAuditLog(env, {
+		actorUserId: user.id,
+		targetUserId: mailbox.userId,
+		action: "mailbox.delete",
+		metadata: { mailboxId: mailbox.id, localPart: mailbox.localPart, domainId: mailbox.domainId, type: mailbox.type },
+	});
 	return NextResponse.json({ ok: true });
 }

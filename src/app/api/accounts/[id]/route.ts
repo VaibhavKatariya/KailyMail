@@ -4,8 +4,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { updateManagedAccountSchema } from "@/lib/validators";
 import { requireTeamAdmin } from "../utils";
-import { getAccountSeatError } from "@/lib/licenses/seats";
-import { getLicenseEntitlements } from "@/lib/licenses/service";
+import { getFeatureEntitlements } from "@/lib/features/config";
 import { canManageUserAccount, canManageUsers, isPrimaryAdmin } from "@/lib/auth/admin";
 import type { AccountRouteParams } from "./types";
 import { AccountSecurityChangedError, PasskeyOnlyPasswordError, selectAccountById, updateAccountCredentials } from "./utils";
@@ -39,7 +38,7 @@ export async function GET(request: Request, { params }: AccountRouteParams) {
 			calendarEnabled: account.calendarEnabled,
 			driveEnabled: account.driveEnabled,
 			...(canManageUsers(actor) ? { forwardingEmail: account.forwardingEmail } : {}),
-			canForwardEmail: (await getLicenseEntitlements(access.env)).canForwardEmail,
+			canForwardEmail: getFeatureEntitlements().canForwardEmail,
 			hasAvatar: !!account.avatarKey,
 			passwordSet: hasPasswordHash(account.passwordHash),
 			editable: canManageUserAccount(actor, account),
@@ -76,9 +75,9 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 	if (!actorIsPrimary && parsed.data.role !== account.role) {
 		return NextResponse.json({ error: "Only the primary admin can change roles" }, { status: 403 });
 	}
-	const canForwardEmail = (await getLicenseEntitlements(access.env)).canForwardEmail;
+	const canForwardEmail = getFeatureEntitlements().canForwardEmail;
 	if (!canForwardEmail && parsed.data.forwardingEmail && parsed.data.forwardingEmail !== account.forwardingEmail) {
-		return NextResponse.json({ error: "A Pro or Team license is required for email forwarding" }, { status: 403 });
+		return NextResponse.json({ error: "Email forwarding is disabled" }, { status: 403 });
 	}
 	// A forwarding address receives a copy of the account's mail: changing it needs fresh proof from the
 	// administrator, bound to this account, like a password reset (one proof covers one change).
@@ -97,10 +96,6 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 		}))) {
 			return authError("verification_failed", 401);
 		}
-	}
-	if (account.disabled && !parsed.data.disabled) {
-		const seatError = await getAccountSeatError(access.env);
-		if (seatError) return NextResponse.json({ error: seatError }, { status: 403 });
 	}
 	// A passkey-only account must be recovered through a passkey enrolment link,
 	// not by silently giving it a password that bypasses its recovery policy.
@@ -143,6 +138,23 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 	// The primary admin always stays an enabled admin; only a transfer can move the role.
 	const role = account.isPrimaryAdmin ? "admin" : actorIsPrimary ? parsed.data.role : account.role;
 	const disabled = account.isPrimaryAdmin ? false : parsed.data.disabled;
+	const nextCanManageDomains = actorIsPrimary && parsed.data.canManageDomains !== undefined
+		? parsed.data.canManageDomains
+		: account.canManageDomains;
+	const nextCanManageUsers = actorIsPrimary && parsed.data.canManageUsers !== undefined
+		? parsed.data.canManageUsers
+		: account.canManageUsers;
+	const permissionsChanged =
+		role !== account.role ||
+		parsed.data.canManageMailboxes !== account.canManageMailboxes ||
+		nextCanManageDomains !== account.canManageDomains ||
+		nextCanManageUsers !== account.canManageUsers;
+	const disabledChanged = disabled !== account.disabled;
+	const detailsChanged =
+		parsed.data.name !== account.name ||
+		(parsed.data.calendarEnabled !== undefined && parsed.data.calendarEnabled !== account.calendarEnabled) ||
+		(parsed.data.driveEnabled !== undefined && parsed.data.driveEnabled !== account.driveEnabled) ||
+		forwardingChanged;
 	await db.update(users).set({
 		role,
 		disabled,
@@ -153,6 +165,35 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 		...(parsed.data.driveEnabled !== undefined ? { driveEnabled: parsed.data.driveEnabled } : {}),
 		...(parsed.data.forwardingEmail !== undefined ? { forwardingEmail: parsed.data.forwardingEmail } : {}),
 	}).where(eq(users.id, id));
+	if (disabledChanged) {
+		await createAuditLog(access.env, {
+			actorUserId: actor.id,
+			targetUserId: id,
+			action: disabled ? "account.disable" : "account.update",
+			metadata: { email: account.email, disabled },
+		});
+	}
+	if (permissionsChanged) {
+		await createAuditLog(access.env, {
+			actorUserId: actor.id,
+			targetUserId: id,
+			action: "permission.change",
+			metadata: {
+				role,
+				canManageMailboxes: parsed.data.canManageMailboxes,
+				canManageDomains: nextCanManageDomains,
+				canManageUsers: nextCanManageUsers,
+			},
+		});
+	}
+	if (detailsChanged) {
+		await createAuditLog(access.env, {
+			actorUserId: actor.id,
+			targetUserId: id,
+			action: "account.update",
+			metadata: { email: account.email, forwardingChanged },
+		});
+	}
 	// Proofs issued before the address moved no longer apply to this account.
 	if (forwardingChanged) await bumpSecurityVersion(db, id);
 	return NextResponse.json({ ok: true });

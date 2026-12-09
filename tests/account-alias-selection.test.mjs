@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-account-test-"));
+const directory = mkdtempSync(join(root, "node_modules", "kailymail-account-test-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -61,9 +61,9 @@ async function fixture(t, { rules = [], failAddress, slowAddress } = {}) {
 	`);
 	database.db.prepare("INSERT INTO api_keys (id, user_id, name, prefix, key_hash, key_sha256, scopes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
 		.run("key", "admin", "Test", key.prefix, key.hash, key.sha256, '["accounts"]', 1);
-	const env = { DB: database, CF_TOKEN: "test-only", MAILFLARE_RUNTIME: "node" };
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	const env = { DB: database, CF_TOKEN: "test-only", KAILYMAIL_RUNTIME: "node" };
+	globalThis.__kailymailNodeEnv = env;
+	t.after(() => { delete globalThis.__kailymailNodeEnv; });
 	const session = await createSession(env, "admin");
 	const currentRules = structuredClone(rules);
 	const calls = [];
@@ -94,7 +94,7 @@ async function fixture(t, { rules = [], failAddress, slowAddress } = {}) {
 	});
 	const post = (kind, overrides = {}, token) => {
 		const handler = kind === "dashboard" ? dashboardCreate : apiCreate;
-		return handler(new Request(`https://mailflare.test/api/${kind === "dashboard" ? "" : "v1/"}accounts`, {
+		return handler(new Request(`https://kailymail.test/api/${kind === "dashboard" ? "" : "v1/"}accounts`, {
 			method: "POST",
 			headers: { Authorization: `Bearer ${token ?? (kind === "dashboard" ? session : key.fullKey)}`, "Content-Type": "application/json" },
 			body: JSON.stringify({ username: "sam", domainId: "one", password: "test-password", ...overrides }),
@@ -154,7 +154,7 @@ test("omitted settings preserve API compatibility; opting in includes future dom
 test("admin MCP forwards alias selection to the same account creation handler", async (t) => {
 	const f = await fixture(t);
 	const handlers = new Map();
-	registerAdminMcpTools({ registerTool: (name, _schema, handler) => handlers.set(name, handler) }, { scopes: ["accounts"] }, "https://mailflare.test", `Bearer ${key.fullKey}`);
+	registerAdminMcpTools({ registerTool: (name, _schema, handler) => handlers.set(name, handler) }, { scopes: ["accounts"] }, "https://kailymail.test", `Bearer ${key.fullKey}`);
 	const result = await handlers.get("manage_accounts")({ action: "create", data: { username: "sam", domainId: "one", password: "test-password", useAllDomains: false, aliases: [{ domainId: "two", localPart: "sales" }] } });
 	assert.equal(result.isError, false);
 	assert.equal(JSON.parse(result.content[0].text).status, 201);
@@ -215,7 +215,7 @@ test("database failures leave no partial account, aliases, or routing rules", as
 });
 
 function workerRule(id, address, enabled) {
-	return { id, zoneId: "zone-one", enabled, name: "Existing route", priority: 20, actions: [{ type: "worker", value: ["mailflare"] }], matchers: [{ type: "literal", field: "to", value: address }] };
+	return { id, zoneId: "zone-one", enabled, name: "Existing route", priority: 20, actions: [{ type: "worker", value: ["kailymail"] }], matchers: [{ type: "literal", field: "to", value: address }] };
 }
 
 for (const enabled of [true, false]) {
@@ -232,28 +232,28 @@ for (const enabled of [true, false]) {
 	});
 }
 
-test("account creation still enforces admin authorization and the Team license", async (t) => {
+test("account creation enforces admin authorization and role delegation regardless of legacy license rows", async (t) => {
 	const f = await fixture(t);
 	assert.equal((await f.post("api", {}, "invalid-test-key")).status, 401);
 	assert.equal((await f.post("dashboard", {}, "invalid-test-session")).status, 403);
-	f.database.db.exec("UPDATE license_settings SET state = 'inactive'");
-	assert.equal((await f.post("api")).status, 403);
-	assert.equal((await f.post("dashboard")).status, 403);
+	f.database.db.exec(`
+		INSERT INTO users (id, email, password_hash, name, role, is_primary_admin, can_manage_users, created_by_user_id, created_at)
+		VALUES ('plain-admin', 'plain@one.test', 'hash', 'Plain', 'admin', 0, 0, 'admin', 1);
+	`);
+	const plainKey = await generateApiKey();
+	f.database.db.prepare("INSERT INTO api_keys (id, user_id, name, prefix, key_hash, key_sha256, scopes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+		.run("plain-key", "plain-admin", "Plain", plainKey.prefix, plainKey.hash, plainKey.sha256, '["accounts"]', 1);
+	const plainSession = await createSession(f.env, "plain-admin");
+	assert.equal((await f.post("api", {}, plainKey.fullKey)).status, 403);
+	assert.equal((await f.post("dashboard", {}, plainSession)).status, 403);
 	assert.equal(f.calls.length, 0);
 });
 
-test("a Pro license creates accounts only while seats remain; Team and unlimited Pro have no limit", async (t) => {
+test("KailyMail allows unlimited account creation regardless of legacy license_settings rows", async (t) => {
 	const f = await fixture(t);
-	const users = () => f.database.db.prepare("SELECT count(*) AS count FROM users WHERE disabled = 0").get().count;
-	f.database.db.exec(`UPDATE license_settings SET plan = 'pro', seat_limit = ${users()}`);
-	assert.equal((await f.post("api")).status, 403, "no seat left");
-	f.database.db.exec(`UPDATE license_settings SET seat_limit = ${users() + 1}`);
+	f.database.db.exec("UPDATE license_settings SET plan = 'pro', state = 'inactive', seat_limit = 1");
 	assert.equal((await f.post("api", { username: "seat-one" })).status, 201);
-	assert.equal((await f.post("api", { username: "seat-two" })).status, 403, "seat just used");
-	f.database.db.exec("UPDATE license_settings SET seat_limit = NULL");
-	assert.equal((await f.post("api", { username: "seat-three" })).status, 201);
-	f.database.db.exec("UPDATE license_settings SET plan = 'team', seat_limit = 1");
-	assert.equal((await f.post("api", { username: "seat-four" })).status, 201);
+	assert.equal((await f.post("dashboard", { username: "seat-two" })).status, 201);
 });
 
 for (const separateDomains of [false, true]) {

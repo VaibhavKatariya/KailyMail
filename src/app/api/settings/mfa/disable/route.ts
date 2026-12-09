@@ -9,6 +9,7 @@ import { getSessionTokenFromRequestHeaders, revokeAllUserKeys } from "@/lib/auth
 import { authorizeSecurityChange } from "@/lib/auth/webauthn/authorize";
 import { bumpSecurityVersion } from "@/lib/auth/webauthn/grants";
 import { authError } from "@/lib/http/auth-error";
+import { recordAuthActivity } from "@/lib/auth/activity";
 
 /** Turning MFA off needs a fresh proof, so a stolen session alone cannot do it. */
 export async function POST(request: Request) {
@@ -25,5 +26,6 @@ export async function POST(request: Request) {
 	await disableMfa(env, auth.user.id);
 	await bumpSecurityVersion(getDb(env), auth.user.id);
 	await revokeAllUserKeys(env, auth.user.id);
+	await recordAuthActivity(env, { action: "auth.mfa_disabled", userId: auth.user.id, request });
 	return NextResponse.json({ ok: true });
 }

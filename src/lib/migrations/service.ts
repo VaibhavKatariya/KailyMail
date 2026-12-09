@@ -11,6 +11,13 @@ const BUNDLES: Record<DatabaseDialect, BundledMigration[]> = {
 	mysql: mysqlBundle.migrations as BundledMigration[],
 };
 
+const LEGACY_MIGRATION_TABLE = "kailymail_migrations";
+
+const LEGACY_MIGRATION_EXISTS: Partial<Record<DatabaseDialect, string>> = {
+	postgres: `SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = '${LEGACY_MIGRATION_TABLE}'`,
+	mysql: `SELECT table_name AS name FROM information_schema.tables WHERE table_schema = database() AND table_name = '${LEGACY_MIGRATION_TABLE}'`,
+};
+
 /** D1 keeps the table name Wrangler uses, so `wrangler d1 migrations apply` and the in-app runner agree. */
 const MIGRATION_TABLES: Record<DatabaseDialect, { table: string; create: string; exists: string }> = {
 	sqlite: {
@@ -19,14 +26,14 @@ const MIGRATION_TABLES: Record<DatabaseDialect, { table: string; create: string;
 		exists: "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'd1_migrations'",
 	},
 	postgres: {
-		table: "mailflare_migrations",
-		create: "CREATE TABLE IF NOT EXISTS mailflare_migrations (id BIGSERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
-		exists: "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'mailflare_migrations'",
+		table: "kailymail_migrations",
+		create: "CREATE TABLE IF NOT EXISTS kailymail_migrations (id BIGSERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+		exists: "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'kailymail_migrations'",
 	},
 	mysql: {
-		table: "mailflare_migrations",
-		create: "CREATE TABLE IF NOT EXISTS mailflare_migrations (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(191) NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
-		exists: "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = database() AND table_name = 'mailflare_migrations'",
+		table: "kailymail_migrations",
+		create: "CREATE TABLE IF NOT EXISTS kailymail_migrations (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(191) NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+		exists: "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = database() AND table_name = 'kailymail_migrations'",
 	},
 };
 
@@ -35,12 +42,21 @@ export function migrationDialect(db: D1Database): DatabaseDialect {
 }
 
 async function getAppliedMigrationNames(db: D1Database): Promise<string[]> {
-	const { table, exists } = MIGRATION_TABLES[migrationDialect(db)];
+	const dialect = migrationDialect(db);
+	const { table, exists } = MIGRATION_TABLES[dialect];
 	const found = await db.prepare(exists).first<MigrationNameRow>();
-	if (!found) return [];
+	if (found) {
+		const result = await db.prepare(`SELECT name FROM ${table}`).all<MigrationNameRow>();
+		return result.results.map((row) => row.name);
+	}
 
-	const result = await db.prepare(`SELECT name FROM ${table}`).all<MigrationNameRow>();
-	return result.results.map((row) => row.name);
+	const legacyExists = LEGACY_MIGRATION_EXISTS[dialect];
+	if (legacyExists && (await db.prepare(legacyExists).first<MigrationNameRow>())) {
+		const result = await db.prepare(`SELECT name FROM ${LEGACY_MIGRATION_TABLE}`).all<MigrationNameRow>();
+		return result.results.map((row) => row.name);
+	}
+
+	return [];
 }
 
 export async function getMigrationStatus(db: D1Database): Promise<MigrationStatus> {
@@ -56,12 +72,16 @@ export async function getMigrationStatus(db: D1Database): Promise<MigrationStatu
 export async function applyPendingMigrations(db: D1Database): Promise<MigrationResult> {
 	const dialect = migrationDialect(db);
 	const migrations = BUNDLES[dialect];
-	const { table, create } = MIGRATION_TABLES[dialect];
+	const { table, create, exists } = MIGRATION_TABLES[dialect];
 	const initial = await getMigrationStatus(db);
 	if (initial.unknown.length > 0) {
-		throw new Error("The database contains migrations that are not part of this Mailflare release.");
+		throw new Error("The database contains migrations that are not part of this KailyMail release.");
 	}
 
+	const legacyExists = LEGACY_MIGRATION_EXISTS[dialect];
+	if (legacyExists && !(await db.prepare(exists).first<MigrationNameRow>()) && (await db.prepare(legacyExists).first<MigrationNameRow>())) {
+		await db.prepare(`ALTER TABLE ${LEGACY_MIGRATION_TABLE} RENAME TO ${table}`).run();
+	}
 	await db.prepare(create).run();
 	const applied: string[] = [];
 

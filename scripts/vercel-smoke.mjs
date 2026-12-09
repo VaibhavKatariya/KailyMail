@@ -75,7 +75,7 @@ async function relay(subject, padding) {
 		const timestamp = String(Math.floor(Date.now() / 1000));
 		const ticket = await (await fetch(`${base}/api/inbound/upload`, {
 			method: "POST",
-			headers: { "Content-Type": "application/json", "X-Mailflare-Timestamp": timestamp, "X-Mailflare-Signature": sign(`upload\n${timestamp}\n${raw.length}`) },
+			headers: { "Content-Type": "application/json", "X-KailyMail-Timestamp": timestamp, "X-KailyMail-Signature": sign(`upload\n${timestamp}\n${raw.length}`) },
 			body: JSON.stringify({ size: raw.length }),
 		})).json();
 		if (!ticket.url) throw new Error(`no upload ticket: ${ticket.error}`);
@@ -88,12 +88,12 @@ async function relay(subject, padding) {
 		method: "POST",
 		headers: {
 			"Content-Type": "message/rfc822",
-			"X-Mailflare-From": from,
-			"X-Mailflare-To": SMOKE_TO,
-			"X-Mailflare-Headers": "{}",
-			"X-Mailflare-Timestamp": timestamp,
-			"X-Mailflare-Signature": sign(`v2\n${timestamp}\n${from}\n${SMOKE_TO}\n{}\n`, raw),
-			...(uploadKey ? { "X-Mailflare-Upload": uploadKey } : {}),
+			"X-KailyMail-From": from,
+			"X-KailyMail-To": SMOKE_TO,
+			"X-KailyMail-Headers": "{}",
+			"X-KailyMail-Timestamp": timestamp,
+			"X-KailyMail-Signature": sign(`v2\n${timestamp}\n${from}\n${SMOKE_TO}\n{}\n`, raw),
+			...(uploadKey ? { "X-KailyMail-Upload": uploadKey } : {}),
 		},
 		body: uploadKey ? undefined : raw,
 	});

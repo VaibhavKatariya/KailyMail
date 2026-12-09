@@ -34,7 +34,7 @@ check("migrations apply", applied.ready);
 const deliveries: Array<{ messageId: string }> = [];
 const env = {
 	DB: d1,
-	APP_URL: "https://mailflare.test",
+	APP_URL: "https://kailymail.test",
 	OUTBOUND_QUEUE: { send: async (message: { messageId: string }) => { deliveries.push(message); } },
 } as unknown as CloudflareEnv;
 

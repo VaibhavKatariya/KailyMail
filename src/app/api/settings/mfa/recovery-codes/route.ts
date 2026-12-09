@@ -9,6 +9,7 @@ import { getSessionTokenFromRequestHeaders } from "@/lib/auth/session";
 import { authorizeSecurityChange } from "@/lib/auth/webauthn/authorize";
 import { bumpSecurityVersion } from "@/lib/auth/webauthn/grants";
 import { authError } from "@/lib/http/auth-error";
+import { recordAuthActivity } from "@/lib/auth/activity";
 
 /** Replaces authenticator-app recovery codes; the old ones stop working immediately. */
 export async function POST(request: Request) {
@@ -23,5 +24,6 @@ export async function POST(request: Request) {
 	}
 	const recoveryCodes = await issueRecoveryCodes(env, auth.user.id);
 	await bumpSecurityVersion(getDb(env), auth.user.id);
+	await recordAuthActivity(env, { action: "auth.mfa_recovery_codes_regenerated", userId: auth.user.id, request });
 	return NextResponse.json({ recoveryCodes }, { headers: { "Cache-Control": "no-store" } });
 }

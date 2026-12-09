@@ -1,4 +1,4 @@
-import { forwardedMarker, getAccountForwardingDestination, isForwardedMarkerValid, MAILFLARE_FORWARDED_HEADER } from "@/lib/email/account-forwarding";
+import { forwardedMarker, getAccountForwardingDestination, isForwardedMarkerValid, KAILYMAIL_FORWARDED_HEADER } from "@/lib/email/account-forwarding";
 import { resolveIncomingMail } from "@/lib/email/incoming";
 import { inboundStorageKey } from "@/lib/email/inbound-id";
 import type { InboundQueueMessage } from "@/lib/email/inbound";
@@ -11,8 +11,8 @@ import type { IntakeActions, IntakeInput, IntakeResult } from "@/lib/email/intak
  * callbacks, then store the raw MIME and enqueue it for parsing.
  */
 export async function intakeIncomingMail(env: CloudflareEnv, input: IntakeInput, actions: IntakeActions): Promise<IntakeResult> {
-	const alreadyForwarded = await isForwardedMarkerValid(env, input.headers[MAILFLARE_FORWARDED_HEADER.toLowerCase()] ?? input.headers[MAILFLARE_FORWARDED_HEADER], input.headers);
-	const marker = { [MAILFLARE_FORWARDED_HEADER]: await forwardedMarker(env, input.headers) };
+	const alreadyForwarded = await isForwardedMarkerValid(env, input.headers[KAILYMAIL_FORWARDED_HEADER.toLowerCase()] ?? input.headers[KAILYMAIL_FORWARDED_HEADER], input.headers);
+	const marker = { [KAILYMAIL_FORWARDED_HEADER]: await forwardedMarker(env, input.headers) };
 	const decision = await resolveIncomingMail(env, input.from, input.to, {
 		subject: input.headers.subject,
 		from: input.headers.from,

@@ -8,6 +8,7 @@ import { confirmMfaEnrollment } from "@/lib/auth/mfa";
 import { mfaConfirmSchema } from "@/lib/validators";
 import { bumpSecurityVersion } from "@/lib/auth/webauthn/grants";
 import { authError } from "@/lib/http/auth-error";
+import { recordAuthActivity } from "@/lib/auth/activity";
 
 /** Proves the authenticator has the secret; turns MFA on and returns recovery codes once. */
 export async function POST(request: Request) {
@@ -19,5 +20,6 @@ export async function POST(request: Request) {
 	const result = await confirmMfaEnrollment(env, auth.user, parsed.data.code, getSessionTokenFromRequestHeaders(request));
 	if (!result.ok) return authError("code_mismatch", 400);
 	await bumpSecurityVersion(getDb(env), auth.user.id);
+	await recordAuthActivity(env, { action: "auth.mfa_enabled", userId: auth.user.id, request });
 	return NextResponse.json({ ok: true, recoveryCodes: result.recoveryCodes }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/cloudflare";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
+import { canManageDomains } from "@/lib/auth/admin";
 import { getDomainForUser } from "@/lib/domains/service";
 import { scheduleDeletionResponse } from "@/lib/domains/deletion-response";
 import type { DomainDeletionBody } from "@/lib/domains/deletion-types";
@@ -19,7 +20,7 @@ export async function GET(request: Request, { params }: Params) {
 	if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
 	const { id } = await params;
-	const domain = await getDomainForUser(getEnv(), auth.userId, id);
+	const domain = await getDomainForUser(getEnv(), auth.user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	return NextResponse.json({ domain });
 }
@@ -27,9 +28,10 @@ export async function GET(request: Request, { params }: Params) {
 export async function DELETE(request: Request, { params }: Params) {
 	const auth = await authorize(request);
 	if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+	if (!canManageDomains(auth.user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
 	const { id } = await params;
-	const domain = await getDomainForUser(getEnv(), auth.userId, id);
+	const domain = await getDomainForUser(getEnv(), auth.user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	// Schedules the removal. `mailboxes` says what happens to each mailbox on the domain; `{ force: true,
 	// confirm: "<host name>" }` skips the MTA-STS checks.

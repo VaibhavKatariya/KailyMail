@@ -15,6 +15,8 @@ import { countPasskeys } from "@/lib/auth/webauthn/credentials";
 import { countUnusedRecoveryCodes } from "@/lib/auth/recovery-codes";
 import { authError } from "@/lib/http/auth-error";
 import { isForeignBrowserRequest } from "@/lib/auth/origin";
+import { getAuthActivityMetadata } from "@/lib/auth/activity";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 export async function POST(request: Request) {
 	const env = getEnv();
@@ -40,9 +42,23 @@ export async function POST(request: Request) {
 	// A passwordless account has no usable password; it still takes the same
 	// generic error so the response cannot be used to enumerate accounts.
 	if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
+		await createAuditLog(env, {
+			actorUserId: user?.id ?? null,
+			targetUserId: user?.id ?? null,
+			action: "auth.failed",
+			metadata: { ...getAuthActivityMetadata(request), email: parsed.data.email, reason: "invalid_credentials" },
+		}).catch(() => undefined);
 		return authError("invalid_credentials", 401);
 	}
-	if (user.disabled || user.deletedAt) return authError("account_disabled", 403);
+	if (user.disabled || user.deletedAt) {
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			targetUserId: user.id,
+			action: "auth.failed",
+			metadata: { ...getAuthActivityMetadata(request), email: parsed.data.email, reason: "account_disabled" },
+		}).catch(() => undefined);
+		return authError("account_disabled", 403);
+	}
 
 	// The password is right but this account requires a second factor: hand
 	// back a short-lived challenge instead of a session.

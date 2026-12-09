@@ -4,7 +4,7 @@ import { getSecurityHeaders } from "./src/lib/security/headers";
 // This file ships in the Docker image next to headers.ts only, so it must not import anything else.
 
 // "node" (self-hosted), "vercel", or undefined (Cloudflare, built by vinext). Vercel sets VERCEL on its builders.
-const runtime = process.env.MAILFLARE_RUNTIME || (process.env.VERCEL ? "vercel" : undefined);
+const runtime = process.env.KAILYMAIL_RUNTIME || (process.env.VERCEL ? "vercel" : undefined);
 const isVercel = runtime === "vercel";
 
 /**
@@ -42,9 +42,9 @@ const nextConfig: NextConfig = {
 	serverExternalPackages: ["better-sqlite3", "nodemailer", "smtp-server", "ws"],
 	env: {
 		// Read by browser code: no WebSocket on Vercel, and large uploads go straight to object storage.
-		NEXT_PUBLIC_MAILFLARE_REALTIME: isVercel ? "poll" : "",
-		NEXT_PUBLIC_MAILFLARE_UPLOADS: isVercel ? "storage" : "",
-		...(isVercel ? { MAILFLARE_RUNTIME: "vercel" } : {}),
+		NEXT_PUBLIC_KAILYMAIL_REALTIME: isVercel ? "poll" : "",
+		NEXT_PUBLIC_KAILYMAIL_UPLOADS: isVercel ? "storage" : "",
+		...(isVercel ? { KAILYMAIL_RUNTIME: "vercel" } : {}),
 	},
 	async headers() {
 		return [

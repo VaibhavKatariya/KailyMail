@@ -9,6 +9,7 @@ import { setPrimaryDomain } from "@/lib/domains/primary";
 import { isDomainPendingDeletion } from "@/lib/domains/deletion";
 import { isMissingTableError } from "@/lib/database-errors";
 import { findLoginEmailChange } from "@/lib/profile/login-email";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -18,7 +19,7 @@ async function authorize(request: Request, { params }: Params) {
 	const env = getEnv();
 	const user = await requireUser(env, request);
 	if (!isPrimaryAdmin(user)) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-	const domain = await getDomainForUser(env, user.id, id);
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };
 	return { env, user, domain };
 }
@@ -50,6 +51,11 @@ export async function PUT(request: Request, context: Params) {
 
 	try {
 		await setPrimaryDomain(auth.env, auth.domain.id);
+		await createAuditLog(auth.env, {
+			actorUserId: auth.user.id,
+			action: "domain.update",
+			metadata: { domainId: auth.domain.id, hostname: auth.domain.hostname, isPrimary: true },
+		}).catch(() => undefined);
 	} catch (error) {
 		if (!isMissingTableError(error)) throw error;
 		return NextResponse.json({ error: "Apply the pending database migration in Admin settings first" }, { status: 409 });

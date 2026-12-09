@@ -19,6 +19,7 @@ import { RequestBodyTooLargeError } from "@/lib/http/errors";
 import { verifyTurnstileToken } from "@/lib/auth/turnstile";
 import { getDomainProvisioningError } from "@/lib/domains/errors";
 import { ensureBookingUsername } from "@/lib/booking/username";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 export async function POST(request: Request) {
 	const env = getEnv();
@@ -128,6 +129,17 @@ export async function POST(request: Request) {
 
 	// A passkey-only first account has no password, so it gets a one-time link
 	// that can only enrol a passkey. A session is issued after that succeeds.
+	await createAuditLog(env, {
+		actorUserId: userId,
+		targetUserId: userId,
+		action: "account.create",
+		metadata: { email, role: "admin", isPrimaryAdmin: true, source: "first_run_setup" },
+	}).catch(() => undefined);
+	await createAuditLog(env, {
+		actorUserId: userId,
+		action: "domain.create",
+		metadata: { hostname: domainName, skipDns: !!firstRunParsed.data.skipDns, source: "first_run_setup" },
+	}).catch(() => undefined);
 	const response = NextResponse.json({
 		ok: true,
 		redirect: setupToken ? "/setup/passkey" : "/login",

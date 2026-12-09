@@ -1,3 +1,5 @@
+export type SharedInboxPermission = "read_only" | "send_on_behalf" | "send_as" | "full_access";
+
 export type MailboxDetail = {
 	id: string;
 	userId: string;
@@ -7,7 +9,7 @@ export type MailboxDetail = {
 	useAllDomains: boolean;
 	hasAvatar?: boolean;
 	type?: "personal" | "shared";
-	permission?: "read_only" | "send_as" | "send_on_behalf" | "full_access" | null;
+	permission?: SharedInboxPermission | null;
 	canManageSharing?: boolean;
 	disabled?: boolean;
 	createdAt: string;
@@ -59,7 +61,7 @@ export type SharedInboxMember = {
 	userId: string;
 	userEmail: string;
 	userName: string;
-	permission: "read_only" | "send_as" | "send_on_behalf" | "full_access";
+	permission: SharedInboxPermission;
 	createdAt: string;
 };
 

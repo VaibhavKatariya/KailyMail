@@ -5,27 +5,27 @@
  * the same way.
  */
 declare global {
-	var __mailflareNodeEnv: CloudflareEnv | undefined;
+	var __kailymailNodeEnv: CloudflareEnv | undefined;
 }
 
 export function getNodeEnv(): CloudflareEnv | undefined {
-	return globalThis.__mailflareNodeEnv;
+	return globalThis.__kailymailNodeEnv;
 }
 
-export function isNodeRuntime(env?: Pick<CloudflareEnv, "MAILFLARE_RUNTIME">): boolean {
-	return (env ?? getNodeEnv())?.MAILFLARE_RUNTIME === "node";
+export function isNodeRuntime(env?: Pick<CloudflareEnv, "KAILYMAIL_RUNTIME">): boolean {
+	return (env ?? getNodeEnv())?.KAILYMAIL_RUNTIME === "node";
 }
 
 /**
  * Vercel (docs/deploy-vercel.md). Without an env it reads the process: `next.config.ts` inlines the value into a Vercel
  * build, and no env object is published on `globalThis` there.
  */
-export function isVercelRuntime(env?: Pick<CloudflareEnv, "MAILFLARE_RUNTIME">): boolean {
-	return (env ? env.MAILFLARE_RUNTIME : process.env.MAILFLARE_RUNTIME) === "vercel";
+export function isVercelRuntime(env?: Pick<CloudflareEnv, "KAILYMAIL_RUNTIME">): boolean {
+	return (env ? env.KAILYMAIL_RUNTIME : process.env.KAILYMAIL_RUNTIME) === "vercel";
 }
 
 /** Anywhere but a Cloudflare Worker: no Email Worker, no Workers-set request URL or headers. */
-export function isOffWorkers(env?: Pick<CloudflareEnv, "MAILFLARE_RUNTIME">): boolean {
+export function isOffWorkers(env?: Pick<CloudflareEnv, "KAILYMAIL_RUNTIME">): boolean {
 	return isNodeRuntime(env) || isVercelRuntime(env);
 }
 

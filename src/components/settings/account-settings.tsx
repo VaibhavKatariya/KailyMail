@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { LanguageSelector } from "@/components/language-selector";
+import { ForwardingEmailForm } from "./forwarding-email-form";
 import { MailboxSignatureForm } from "./mailbox-signature-form";
 import { ProfileForm } from "./profile-form";
 import { SettingsHeading } from "./settings-heading";
@@ -47,6 +48,9 @@ export function AccountSettings() {
 				<SettingsHeading title={t("settings.account.detailsTitle")} description={t("settings.account.detailsDescription")} />
 				<div className="space-y-1 overflow-hidden rounded-3xl">
 					<ProfileForm initialResetEmail={user ? user.resetEmail ?? "" : undefined} />
+					{user?.canForwardEmail && (
+						<ForwardingEmailForm initialForwardingEmail={user.forwardingEmail ?? ""} />
+					)}
 
 					<div className="space-y-4 rounded-b-3xl rounded-t-lg bg-white p-6">
 						<div>

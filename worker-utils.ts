@@ -127,7 +127,7 @@ export function withD1BookmarkCookie(request: Request, response: Response, sessi
 /** Retries inbound mail waits this long when the schema is behind the code; see docs/deployment.md. */
 export const INBOUND_SCHEMA_RETRY_DELAY_SECONDS = 300;
 
-/** Must match `max_retries` on the mailflare-inbound consumer in wrangler.jsonc. */
+/** Must match `max_retries` on the kailymail-inbound consumer in wrangler.jsonc. */
 export const INBOUND_MAX_RETRIES = 12;
 
 /** Backoff for other failures: 10 s doubling to a 1 h cap, so 12 retries span about 4 hours. */
@@ -143,7 +143,7 @@ export function isFinalInboundAttempt(attempts: number): boolean {
 /**
  * After a failed inbound delivery: a missing column or table means the new code is live but its
  * migration is not applied yet, so retry slowly (the queue's max_retries then spans about an
- * hour, long enough for the 5-minute auto-update cron or an admin). Any other error backs off
+ * hour, long enough for an admin to apply migrations). Any other error backs off
  * from 10 s to 1 h; that is safe because inbound processing skips an already-stored
  * `rawR2Key`, so a retry never duplicates mail. The caller moves the raw mail aside on the
  * final attempt (`deadLetterInboundMail`) instead of calling this.

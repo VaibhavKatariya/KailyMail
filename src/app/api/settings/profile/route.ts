@@ -10,8 +10,9 @@ import { getSessionTokenFromRequestHeaders } from "@/lib/auth/session";
 import { bumpSecurityVersion } from "@/lib/auth/webauthn/grants";
 import { authorizeSecurityChange } from "@/lib/auth/webauthn/authorize";
 import { authError } from "@/lib/http/auth-error";
-import { getLicenseEntitlements } from "@/lib/licenses/service";
+import { getFeatureEntitlements } from "@/lib/features/config";
 import { syncPersonalIdentity } from "@/lib/profile/sync";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import type { UpdateProfileInput } from "./types";
 import { parseUpdateProfileRequest } from "./utils";
 
@@ -30,9 +31,9 @@ export async function PATCH(request: Request) {
 	}
 
 	const db = getDb(env);
-	const canForwardEmail = (await getLicenseEntitlements(env)).canForwardEmail;
+	const canForwardEmail = getFeatureEntitlements().canForwardEmail;
 	if (!canForwardEmail && parsed.forwardingEmail && parsed.forwardingEmail !== user.forwardingEmail) {
-		return NextResponse.json({ error: "A Pro or Team license is required for email forwarding" }, { status: 403 });
+		return NextResponse.json({ error: "Email forwarding is disabled" }, { status: 403 });
 	}
 	const forwardingEmail = parsed.forwardingEmail === undefined ? user.forwardingEmail : parsed.forwardingEmail;
 	// Where a password reset link or a copy of all mail goes is an account-takeover lever: changing it
@@ -53,6 +54,17 @@ export async function PATCH(request: Request) {
 		.set({ resetEmail: parsed.resetEmail, forwardingEmail })
 		.where(eq(users.id, user.id));
 	if (recoveryChanged) await bumpSecurityVersion(db, user.id);
+	await createAuditLog(env, {
+		actorUserId: user.id,
+		targetUserId: user.id,
+		action: "settings.update",
+		metadata: {
+			setting: "profile",
+			nameChanged: parsed.name !== undefined && parsed.name !== user.name,
+			resetEmailChanged: parsed.resetEmail !== user.resetEmail,
+			forwardingEmailChanged: forwardingEmail !== user.forwardingEmail,
+		},
+	}).catch(() => undefined);
 
 	return NextResponse.json({
 		user: {

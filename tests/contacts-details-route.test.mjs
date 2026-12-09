@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-contact-details-route-"));
+const directory = mkdtempSync(join(root, "node_modules", "kailymail-contact-details-route-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -46,9 +46,9 @@ async function fixture(t) {
 		INSERT INTO contact_details (contact_id, details, updated_at) VALUES ('owner:jane@x.test', '{"phones":[{"type":"cell","value":"+1 555 0100"}],"note":"private"}', 1);
 		INSERT INTO messages (id, user_id, mailbox_id, direction, from_addr, to_addr, status, created_at) VALUES ('seen1', 'owner', 'm-shared', 'inbound', 'jane@x.test', 'shared@one.test', 'received', 1);
 	`);
-	const env = { DB: database, MAILFLARE_RUNTIME: "node", CF_TOKEN: "test-only" };
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	const env = { DB: database, KAILYMAIL_RUNTIME: "node", CF_TOKEN: "test-only" };
+	globalThis.__kailymailNodeEnv = env;
+	t.after(() => { delete globalThis.__kailymailNodeEnv; });
 	const sessions = new Map();
 	for (const id of ["owner", "manager", "reader"]) sessions.set(id, await createSession(env, id));
 	return (actor, mailboxId) => contactsRoute.GET(new Request(`https://mail.test/api/contacts?mailboxId=${mailboxId}&address=jane%40x.test`, { headers: { Authorization: `Bearer ${sessions.get(actor)}` } }));

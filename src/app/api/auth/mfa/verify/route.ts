@@ -9,7 +9,7 @@ import { RequestBodyTooLargeError } from "@/lib/http/errors";
 import { recordAuthActivity } from "@/lib/auth/activity";
 import { consumeLoginChallenge, getLoginChallengeUserId } from "@/lib/auth/login-challenge";
 import { verifySecondFactor } from "@/lib/auth/mfa";
-import { clearSecondFactorAttempt, reserveSecondFactorAttempt } from "@/lib/auth/second-factor-attempts";
+import { recordSecondFactorFailed, recordSecondFactorVerified, reserveSecondFactorAttempt } from "@/lib/auth/second-factor-attempts";
 import { completeLogin } from "@/lib/auth/login-response";
 import { authError } from "@/lib/http/auth-error";
 import { isForeignBrowserRequest } from "@/lib/auth/origin";
@@ -40,11 +40,14 @@ export async function POST(request: Request) {
 	const attempt = await reserveSecondFactorAttempt(env, user.id, request);
 	if (!attempt) return authError("rate_limited", 429, { "Retry-After": "900" });
 	const method = await verifySecondFactor(env, user, parsed.data.code);
-	if (!method) return authError("code_mismatch", 401);
-	await clearSecondFactorAttempt(env, attempt);
+	if (!method) {
+		await recordSecondFactorFailed(env, user.id, request, attempt);
+		return authError("code_mismatch", 401);
+	}
 	if (!(await consumeLoginChallenge(env, parsed.data.challengeToken))) {
 		return authError("passkey_expired", 401);
 	}
+	await recordSecondFactorVerified(env, user.id, request, attempt);
 
 	// The factor is proven; the single challenge is burned so a replay cannot
 	// mint a second session.

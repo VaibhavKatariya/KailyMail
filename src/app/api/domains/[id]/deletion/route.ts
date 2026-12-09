@@ -14,7 +14,7 @@ async function authorize(request: Request, { params }: Params) {
 	const env = getEnv();
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-	const domain = await getDomainForUser(env, user.id, id);
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };
 	return { env, user, domain };
 }

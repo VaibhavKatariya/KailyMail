@@ -4,12 +4,14 @@ import { getEnv } from "@/lib/cloudflare";
 import { getDb } from "@/db";
 import { domains } from "@/db/schema";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
+import { canManageDomains } from "@/lib/auth/admin";
 import { getDomainForUser } from "@/lib/domains/service";
 import { getDomainDnsView } from "@/lib/domains/dns-view";
 import type { DnsAuthRecord } from "@/lib/domains/dns-audit";
 import { setupDomainDnsRecord } from "@/lib/domains/dns-setup";
 import { MxConflictError } from "@/lib/domains/receiving-dns";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -21,9 +23,12 @@ export async function POST(request: Request, { params }: Params) {
 	if (!auth) {
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 	}
+	if (!canManageDomains(auth.user)) {
+		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	}
 
 	const { id } = await params;
-	const domain = await getDomainForUser(env, auth.userId, id);
+	const domain = await getDomainForUser(env, auth.user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
 	const body = (await request.json().catch(() => ({}))) as { record?: string; replaceMx?: boolean };
@@ -40,6 +45,11 @@ export async function POST(request: Request, { params }: Params) {
 			.from(domains)
 			.where(eq(domains.id, domain.id))
 			.limit(1);
+		await createAuditLog(env, {
+			actorUserId: auth.userId,
+			action: "domain.update",
+			metadata: { domainId: domain.id, hostname: domain.hostname, dnsRecord: record, replaceMx: body.replaceMx === true },
+		}).catch(() => undefined);
 		return NextResponse.json({
 			domain: { ...(updated ?? domain), sendingEnabled: dns.sendingEnabled },
 			dns,

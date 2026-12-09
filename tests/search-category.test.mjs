@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-search-category-test-"));
+const directory = mkdtempSync(join(root, "node_modules", "kailymail-search-category-test-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -60,9 +60,9 @@ test("category conditions select promotions or everything else", async (t) => {
 			('promo', 'u', 'inbound', 'a@x.test', 'o@one.test', 'received', 'promotions', 1),
 			('plain', 'u', 'inbound', 'b@x.test', 'o@one.test', 'received', NULL, 2);
 	`);
-	globalThis.__mailflareNodeEnv = { DB: database, MAILFLARE_RUNTIME: "node" };
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
-	const db = m.getDb(globalThis.__mailflareNodeEnv);
+	globalThis.__kailymailNodeEnv = { DB: database, KAILYMAIL_RUNTIME: "node" };
+	t.after(() => { delete globalThis.__kailymailNodeEnv; });
+	const db = m.getDb(globalThis.__kailymailNodeEnv);
 	const ids = async (q) => (await db.select({ id: m.messages.id }).from(m.messages).where(...m.buildSearchConditions(q))).map((row) => row.id).sort();
 	assert.deepEqual(await ids("category:promotions"), ["promo"]);
 	assert.deepEqual(await ids("category:primary"), ["plain"]);

@@ -13,7 +13,7 @@ const { app, newDatabase } = await loadApp("jmap-draft-body", `
 
 async function fixture(t) {
 	const { env, db, sqlite } = await newDatabase(t, sharedMailboxSeed("read_only"));
-	const bucketDir = mkdtempSync(join(tmpdir(), "mailflare-draft-body-"));
+	const bucketDir = mkdtempSync(join(tmpdir(), "kailymail-draft-body-"));
 	t.after(() => rmSync(bucketDir, { recursive: true, force: true }));
 	env.BUCKET = new app.FileBucket(bucketDir);
 	const ctx = {

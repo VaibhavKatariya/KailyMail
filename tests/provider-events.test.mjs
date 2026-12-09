@@ -36,7 +36,7 @@ const seconds = (date) => Math.floor(date.getTime() / 1000);
 const SECRET_BYTES = Buffer.from("resend-events-secret-for-tests!!");
 const SECRET = `whsec_${SECRET_BYTES.toString("base64")}`;
 const TOKEN = "tok123";
-const TOPIC = "arn:aws:sns:us-east-1:111122223333:mailflare-feedback";
+const TOPIC = "arn:aws:sns:us-east-1:111122223333:kailymail-feedback";
 
 async function createFixture(t, mode = "record") {
 	const database = new SqliteDatabase(join(outDir, `${crypto.randomUUID()}.sqlite`));

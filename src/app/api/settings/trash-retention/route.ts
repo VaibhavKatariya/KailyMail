@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { requireSessionUser } from "@/lib/api/auth";
 import { getEnv } from "@/lib/cloudflare";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { normalizeTrashRetentionDays } from "@/lib/email/trash-retention-utils";
 import type { UpdateTrashRetentionSettingsInput } from "./types";
 import { parseUpdateTrashRetentionSettingsRequest } from "./utils";
@@ -32,6 +33,13 @@ export async function PATCH(request: Request) {
 		.update(users)
 		.set({ trashRetentionDays: input.days })
 		.where(eq(users.id, auth.user.id));
+
+	await createAuditLog(env, {
+		actorUserId: auth.user.id,
+		targetUserId: auth.user.id,
+		action: "settings.update",
+		metadata: { setting: "trash_retention", days: input.days },
+	}).catch(() => undefined);
 
 	return NextResponse.json({ days: input.days });
 }

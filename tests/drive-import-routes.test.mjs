@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-drive-import-routes-"));
+const directory = mkdtempSync(join(root, "node_modules", "kailymail-drive-import-routes-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -35,9 +35,9 @@ async function fixture(t) {
 	const sql = database.db;
 	const addUser = sql.prepare("INSERT INTO users (id, email, password_hash, name, role, created_at) VALUES (?, ?, 'hash', ?, 'user', 1)");
 	for (const row of [["owner", "owner@one.test", "Owner"], ["guest", "guest@one.test", "Guest"], ["stranger", "stranger@one.test", "Stranger"]]) addUser.run(...row);
-	const env = { DB: database, MAILFLARE_RUNTIME: "node", CF_TOKEN: "test-only" };
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	const env = { DB: database, KAILYMAIL_RUNTIME: "node", CF_TOKEN: "test-only" };
+	globalThis.__kailymailNodeEnv = env;
+	t.after(() => { delete globalThis.__kailymailNodeEnv; });
 	const sessions = new Map();
 	for (const id of ["owner", "guest", "stranger"]) sessions.set(id, await createSession(env, id));
 	const counts = [];

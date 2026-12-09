@@ -1,4 +1,4 @@
-# Deploying Mailflare to Vercel — plan
+# Deploying KailyMail to Vercel — plan
 
 Status: **implemented**, 2026-11-27. User docs: [docs/deploy-vercel.md](docs/deploy-vercel.md). Not yet run on real Vercel, Vercel Queues, Turso, Neon, S3, QStash or Upstash.
 
@@ -24,7 +24,7 @@ The sections below are the original plan.
 
 ## Starting point (before this work)
 
-Mailflare already runs off Cloudflare in the self-hosted Node runtime (`server/index.ts`, `MAILFLARE_RUNTIME=node`, real Next 16 build into `.next-node`). Vercel builds that same Next app natively, so most of the app (routes, UI, Drizzle over `DATABASE_URL`, S3/B2 storage, Resend/SES providers) carries over. What does not carry over is everything `server/index.ts` does *outside* Next, because Vercel has no long-lived process:
+KailyMail already runs off Cloudflare in the self-hosted Node runtime (`server/index.ts`, `KAILYMAIL_RUNTIME=node`, real Next 16 build into `.next-node`). Vercel builds that same Next app natively, so most of the app (routes, UI, Drizzle over `DATABASE_URL`, S3/B2 storage, Resend/SES providers) carries over. What does not carry over is everything `server/index.ts` does *outside* Next, because Vercel has no long-lived process:
 
 | Piece | Cloudflare | Node (Docker) | Vercel |
 |---|---|---|---|
@@ -44,7 +44,7 @@ Mailflare already runs off Cloudflare in the self-hosted Node runtime (`server/i
 
 ## Plan
 
-### Phase 1 — runtime shell (`MAILFLARE_RUNTIME=vercel`)
+### Phase 1 — runtime shell (`KAILYMAIL_RUNTIME=vercel`)
 - New env builder, sibling of `server/runtime/env.ts`, with no SQLite/file fallbacks: refuse to boot without `DATABASE_URL` and S3/B2 config.
 - Reuse the `cloudflare:workers` alias (`next.config.ts`) for this runtime; keep `distDir` default so Vercel finds `.next`.
 - `isNodeRuntime(env)` checks: audit each (setup checks, self-update, domain provisioning) and decide per check.

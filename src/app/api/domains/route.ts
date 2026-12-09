@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/cloudflare";
 import { requireUser } from "@/lib/auth/cookies";
 import { canManageDomains, isPrimaryAdmin } from "@/lib/auth/admin";
@@ -6,8 +6,8 @@ import { getStoredPrimaryDomainId } from "@/lib/domains/primary";
 import { listPendingDeletions } from "@/lib/domains/deletion";
 import { orderByPrimary } from "@/lib/domains/primary-utils";
 import { addDomainSchema } from "@/lib/validators";
-import { addDomainForUser, listUserDomains } from "@/lib/domains/service";
-import { domainListOwnerIds } from "@/lib/domains/utils";
+import { addDomainForUser, listUserDomains, resolveDomainOwnerIds } from "@/lib/domains/service";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import type { DnsStatusSummary } from "@/lib/dns-status";
 import { isDomainDnsReady, summariseDomainDns } from "@/lib/domains/dns-view";
 import { getDomainProvisioningError } from "@/lib/domains/errors";
@@ -15,14 +15,16 @@ import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-respon
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { getDomainPlatform } from "@/lib/domains/platform";
 
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
 	const env = getEnv();
 	const user = await requireUser(env, request);
 	const storedPrimaryId = await getStoredPrimaryDomainId(env);
 	// Only the primary admin's own list can tell which domain is primary when none was chosen yet.
-	const domains = orderByPrimary(await listUserDomains(env, domainListOwnerIds(user)), storedPrimaryId, isPrimaryAdmin(user));
+	const ownerIds = await resolveDomainOwnerIds(env, user);
+	const domains = orderByPrimary(await listUserDomains(env, ownerIds), storedPrimaryId, isPrimaryAdmin(user));
 
-	const includeDns = request.nextUrl.searchParams.get("includeDns") === "true";
+	const { searchParams } = new URL(request.url);
+	const includeDns = searchParams.get("includeDns") === "true";
 
 	const dns: Record<string, DnsStatusSummary> = {};
 	let domainViews = domains;
@@ -46,7 +48,7 @@ export async function GET(request: NextRequest) {
 		}));
 	}
 
-	if (request.nextUrl.searchParams.get("dnsStatus") === "true") {
+	if (searchParams.get("dnsStatus") === "true") {
 		domainViews = await Promise.all(
 			domainViews.map(async (domain) => ({
 				...domain,
@@ -86,6 +88,17 @@ export async function POST(request: Request) {
 			receivingProvider: parsed.data.receivingProvider,
 			sendingProvider: parsed.data.sendingProvider,
 		});
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			action: "domain.create",
+			metadata: {
+				domainId: result.domain.id,
+				hostname: result.domain.hostname,
+				receivingProvider: result.domain.receivingProvider,
+				sendingProvider: result.domain.sendingProvider,
+				skipDns: !!parsed.data.skipDns,
+			},
+		}).catch(() => undefined);
 		return NextResponse.json(result);
 	} catch (err) {
 		const blocked = await mtaStsBlockedResponse(err);

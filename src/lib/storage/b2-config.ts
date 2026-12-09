@@ -1,6 +1,6 @@
 import type { B2Config, StorageStatus } from "@/lib/storage/b2-types";
 
-type B2Env = Partial<Pick<CloudflareEnv, "B2_KEY_ID" | "B2_APPLICATION_KEY" | "B2_BUCKET" | "B2_ENDPOINT" | "S3_BUCKET" | "S3_REGION" | "S3_ACCESS_KEY_ID" | "S3_SECRET_ACCESS_KEY" | "MAILFLARE_RUNTIME">> &
+type B2Env = Partial<Pick<CloudflareEnv, "B2_KEY_ID" | "B2_APPLICATION_KEY" | "B2_BUCKET" | "B2_ENDPOINT" | "S3_BUCKET" | "S3_REGION" | "S3_ACCESS_KEY_ID" | "S3_SECRET_ACCESS_KEY" | "KAILYMAIL_RUNTIME">> &
 	Partial<Record<"AWS_ACCESS_KEY_ID" | "AWS_SECRET_ACCESS_KEY" | "AWS_REGION" | "AWS_DEFAULT_REGION", string>>;
 
 const ENDPOINT_PATTERN = /^s3\.([a-z0-9-]+)\.backblazeb2\.com$/;
@@ -56,8 +56,8 @@ export function getStorageStatus(env: B2Env): StorageStatus {
 	const configured = getObjectStorageConfig(env);
 	if (configured) return { provider: configured.provider, configured: true, bucket: configured.bucket, endpoint: configured.endpoint };
 	// Vercel starts only with a bucket or a Blob store, so no bucket means Blob.
-	if (env.MAILFLARE_RUNTIME === "vercel") return { provider: "vercel-blob", configured: true, bucket: null, endpoint: null };
-	return { provider: env.MAILFLARE_RUNTIME === "node" ? "files" : "r2", configured: true, bucket: null, endpoint: null };
+	if (env.KAILYMAIL_RUNTIME === "vercel") return { provider: "vercel-blob", configured: true, bucket: null, endpoint: null };
+	return { provider: env.KAILYMAIL_RUNTIME === "node" ? "files" : "r2", configured: true, bucket: null, endpoint: null };
 }
 
 /** Names the variables that are set without exposing values, so a half-finished setup can be diagnosed. */

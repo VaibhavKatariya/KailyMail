@@ -1,10 +1,10 @@
 # Databases
 
-Mailflare uses **Cloudflare D1** by default, with nothing to configure. Set `DATABASE_URL` to use SQLite, PostgreSQL or MySQL elsewhere.
+KailyMail uses **Cloudflare D1** by default, with nothing to configure. Set `DATABASE_URL` to use SQLite, PostgreSQL or MySQL elsewhere.
 
 ## Prerequisites
 
-- An **empty** database and user. Mailflare creates the tables.
+- An **empty** database and user. KailyMail creates the tables.
 - To move existing data, a [backup](#move-to-another-database) first.
 
 ## Use another database
@@ -33,8 +33,8 @@ Mailflare uses **Cloudflare D1** by default, with nothing to configure. Set `DAT
 | --- | --- | --- |
 | Cloudflare D1 | unset | Default. Migrate with `npm run db:migrate:remote` or Admin → Settings. |
 | Turso / libSQL | `libsql://my-db.turso.io` + `DATABASE_AUTH_TOKEN` | Workers and Node |
-| SQLite file | `file:./data/mailflare.db` | Node only. The self-hosted default is already a file in `DATA_DIR`. |
-| Bun SQLite | `file:./mailflare.db` + `DATABASE_DRIVER=bun-sqlite` | Bun only |
+| SQLite file | `file:./data/kailymail.db` | Node only. The self-hosted default is already a file in `DATA_DIR`. |
+| Bun SQLite | `file:./kailymail.db` + `DATABASE_DRIVER=bun-sqlite` | Bun only |
 | PostgreSQL | `postgres://user:pass@host:5432/db` | Add `?sslmode=require` if TLS is required |
 | Supabase | Pooler or direct URL from the dashboard | Use the transaction pooler on Workers |
 | Neon / Vercel Postgres | `postgres://…neon.tech/db?sslmode=require` | HTTP driver, detected by hostname; `DATABASE_DRIVER=node-postgres` uses TCP |
@@ -68,7 +68,7 @@ Backups work across databases. Mail files stay in object storage.
 
 ### Recover a failed restore
 
-Mailflare saves a safety copy in `backups/pre-restore/` before replacing data. If a restore fails and you can’t sign in:
+KailyMail saves a safety copy in `backups/pre-restore/` before replacing data. If a restore fails and you can’t sign in:
 
 1. Set `BACKUP_RECOVERY_SECRET` to a random secret of at least 32 characters.
 2. Open `/backup-recovery` and enter the secret to restore the saved copy.
@@ -110,39 +110,39 @@ Other notes:
        image: postgres:17
        restart: unless-stopped
        environment:
-         POSTGRES_USER: mailflare
+         POSTGRES_USER: kailymail
          POSTGRES_PASSWORD: change-me
-         POSTGRES_DB: mailflare
+         POSTGRES_DB: kailymail
        volumes:
-         - mailflare-db:/var/lib/postgresql/data
+         - kailymail-db:/var/lib/postgresql/data
    ```
 
-2. Add `mailflare-db:` under the top-level `volumes:`.
+2. Add `kailymail-db:` under the top-level `volumes:`.
 3. Set this in `.env.docker`:
 
    ```bash
-   DATABASE_URL=postgres://mailflare:change-me@db:5432/mailflare
+   DATABASE_URL=postgres://kailymail:change-me@db:5432/kailymail
    ```
 
 ### Run from source
 
 ```bash
-DATABASE_URL=postgres://postgres:pw@127.0.0.1:5432/mailflare npm run dev:node
+DATABASE_URL=postgres://postgres:pw@127.0.0.1:5432/kailymail npm run dev:node
 ```
 
 ## Test a database
 
-`db:smoke` applies the migrations and runs the queries the app needs. Set `MAILFLARE_DB_DIALECT` to match the URL.
+`db:smoke` applies the migrations and runs the queries the app needs. Set `KAILYMAIL_DB_DIALECT` to match the URL.
 
 ```bash
 # PostgreSQL without a server
-MAILFLARE_DB_DIALECT=postgres npm run db:smoke -- pglite://memory
+KAILYMAIL_DB_DIALECT=postgres npm run db:smoke -- pglite://memory
 
 # Real servers
-docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=mailflare postgres:17
-docker run -d -p 3306:3306 -e MYSQL_ROOT_PASSWORD=pw -e MYSQL_DATABASE=mailflare mysql:8.4
-MAILFLARE_DB_DIALECT=postgres npm run db:smoke -- postgres://postgres:pw@127.0.0.1:5432/mailflare
-MAILFLARE_DB_DIALECT=mysql npm run db:smoke -- mysql://root:pw@127.0.0.1:3306/mailflare
+docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=kailymail postgres:17
+docker run -d -p 3306:3306 -e MYSQL_ROOT_PASSWORD=pw -e MYSQL_DATABASE=kailymail mysql:8.4
+KAILYMAIL_DB_DIALECT=postgres npm run db:smoke -- postgres://postgres:pw@127.0.0.1:5432/kailymail
+KAILYMAIL_DB_DIALECT=mysql npm run db:smoke -- mysql://root:pw@127.0.0.1:3306/kailymail
 ```
 
 ## Migrations
@@ -152,8 +152,8 @@ For contributors. Migrations are SQL files, applied from Admin → Settings, `/a
 | Dialect | Directory | History table |
 | --- | --- | --- |
 | SQLite | `drizzle/migrations` | `d1_migrations` |
-| PostgreSQL | `drizzle/migrations-pg` | `mailflare_migrations` |
-| MySQL | `drizzle/migrations-mysql` | `mailflare_migrations` |
+| PostgreSQL | `drizzle/migrations-pg` | `kailymail_migrations` |
+| MySQL | `drizzle/migrations-mysql` | `kailymail_migrations` |
 
 PostgreSQL and MySQL start from `0000_baseline.sql` plus `0001_triggers_and_seeds.sql` (hand-written triggers and seed rows).
 

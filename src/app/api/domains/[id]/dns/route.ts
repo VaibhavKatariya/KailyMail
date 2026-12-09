@@ -5,7 +5,7 @@ import { getDomainForUser } from "@/lib/domains/service";
 import { clearProviderStates } from "@/lib/domains/provider-state";
 import { getDomainDnsView, isDomainDnsReady } from "@/lib/domains/dns-view";
 import { getDomainSetupSnapshot } from "@/lib/domains/setup-snapshot";
-import { isPrimaryAdmin } from "@/lib/auth/admin";
+import { canManageDomains, isPrimaryAdmin } from "@/lib/auth/admin";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -13,7 +13,8 @@ export async function GET(request: Request, { params }: Params) {
 	const { id } = await params;
 	const env = getEnv();
 	const user = await requireUser(env, request);
-	const domain = await getDomainForUser(env, user.id, id);
+	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
 	// An explicit recheck also forgets what Resend and SES last answered.

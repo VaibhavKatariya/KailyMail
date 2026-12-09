@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-contact-import-route-"));
+const directory = mkdtempSync(join(root, "node_modules", "kailymail-contact-import-route-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -42,9 +42,9 @@ async function fixture(t) {
 		INSERT INTO mailbox_access (id, mailbox_id, user_id, permission, created_at) VALUES ('a1', 'm-shared', 'manager', 'full_access', 1);
 		INSERT INTO license_settings (id, instance_id, plan, state, features, updated_at) VALUES ('default', 'contacts-import-test', 'team', 'active', '[]', 1);
 	`);
-	const env = { DB: database, MAILFLARE_RUNTIME: "node", CF_TOKEN: "test-only" };
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	const env = { DB: database, KAILYMAIL_RUNTIME: "node", CF_TOKEN: "test-only" };
+	globalThis.__kailymailNodeEnv = env;
+	t.after(() => { delete globalThis.__kailymailNodeEnv; });
 	const sessions = new Map();
 	for (const id of ["owner", "manager"]) sessions.set(id, await createSession(env, id));
 	const post = (actor, mailboxId) => importRoute.POST(new Request("https://mail.test/api/import/contacts", {

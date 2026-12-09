@@ -3,27 +3,29 @@
 import { cn } from "@/lib/utils";
 import { useSettingsHeaderClass } from "@/components/settings/settings-heading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
 import { AtSign, Check, Copy, Save, Sparkles, Trash2, UserPlus } from "@/components/icons";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useSettingsModal } from "@/components/settings/settings-modal-context";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
+  Alert,
+  Badge,
+  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+  Checkbox,
+  confirmDestructive,
+  Input,
+  Label,
+  Select,
+  Skeleton,
+  Switch,
+} from "@/design-system";
+import type { SharedInboxPermission } from "./types";
 import {
   createMailboxAlias,
   deleteMailbox,
@@ -34,8 +36,10 @@ import {
   getMailboxAddress,
   grantSharedInboxAccess,
   revokeSharedInboxAccess,
+  SHARED_INBOX_PERMISSIONS,
   updateMailboxAlias,
   updateMailboxSettings,
+  updateSharedInboxAccess,
 } from "./utils";
 import { getMailboxesBase } from "../utils";
 import MailboxAvatarForm from "./MailboxAvatarForm";
@@ -50,6 +54,7 @@ export default function MailboxSettingsPage() {
   const [displayName, setDisplayName] = useState("");
   const [useAllDomains, setUseAllDomains] = useState(true);
   const [selectedUserId, setSelectedUserId] = useState("");
+  const [selectedPermission, setSelectedPermission] = useState<SharedInboxPermission>("read_only");
   const [aliasLocalPart, setAliasLocalPart] = useState("");
   const [aliasDomainId, setAliasDomainId] = useState("");
   const [aliasLabel, setAliasLabel] = useState("");
@@ -143,11 +148,17 @@ export default function MailboxSettingsPage() {
     enabled: mailbox.data?.canManageSharing === true,
   });
   const addMember = useMutation({
-    mutationFn: () => grantSharedInboxAccess(mailboxId, selectedUserId),
+    mutationFn: () => grantSharedInboxAccess(mailboxId, selectedUserId, selectedPermission),
     onSuccess: async () => {
       setSelectedUserId("");
+      setSelectedPermission("read_only");
       await qc.invalidateQueries({ queryKey: ["mailbox", mailboxId, "access"] });
     },
+  });
+  const updateMember = useMutation({
+    mutationFn: (input: { userId: string; permission: SharedInboxPermission }) =>
+      updateSharedInboxAccess(mailboxId, input.userId, input.permission),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["mailbox", mailboxId, "access"] }),
   });
   const removeMember = useMutation({
     mutationFn: (userId: string) => revokeSharedInboxAccess(mailboxId, userId),
@@ -396,7 +407,7 @@ export default function MailboxSettingsPage() {
       </Card>
 
       {mailbox.data?.canManageSharing && (
-        <Card className="rounded-3xl border-0 bg-white p-6">
+        <Card className="rounded-3xl border-0 bg-surface p-6">
           <CardHeader className="py-0">
             <CardTitle>{t("mailbox.sharedAccess")}</CardTitle>
             <CardDescription>
@@ -408,43 +419,72 @@ export default function MailboxSettingsPage() {
             {(sharedAccess.data?.members ?? []).map((member) => (
               <div
                 key={member.userId}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-subtle px-4 py-3"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-neutral-900">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-fg">
                     {member.userName}
                   </p>
-                  <p className="truncate text-xs text-neutral-500">{member.userEmail}</p>
+                  <p className="truncate text-xs text-fg-muted">{member.userEmail}</p>
                 </div>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  aria-label={t("mailbox.removeAddress", { address: member.userName })}
-                  disabled={removeMember.isPending}
-                  onClick={() => removeMember.mutate(member.userId)}
-                >
-                  <Trash2 className="h-4 w-4 text-red-600" />
-                </Button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Select
+                    aria-label={`Permission for ${member.userName}`}
+                    value={member.permission}
+                    disabled={updateMember.isPending || removeMember.isPending}
+                    onChange={(event) =>
+                      updateMember.mutate({
+                        userId: member.userId,
+                        permission: event.target.value as SharedInboxPermission,
+                      })
+                    }
+                    className="h-9 text-sm"
+                  >
+                    {SHARED_INBOX_PERMISSIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t("mailbox.removeAddress", { address: member.userName })}
+                    disabled={removeMember.isPending || updateMember.isPending}
+                    onClick={() => removeMember.mutate(member.userId)}
+                  >
+                    <Trash2 className="h-4 w-4 text-danger-strong" />
+                  </Button>
+                </div>
               </div>
             ))}
             {sharedAccess.data && sharedAccess.data.members.length === 0 && (
-              <p className="rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-500">
+              <p className="rounded-2xl bg-surface-subtle px-4 py-3 text-sm text-fg-muted">
                 {t("mailbox.noMembers")}
               </p>
             )}
             {sharedAccess.isError && (
-              <p className="text-sm text-red-600">
+              <Alert tone="danger" role="alert">
                 {sharedAccess.error instanceof Error
                   ? sharedAccess.error.message
                   : t("mailbox.sharedLoadFailed")}
-              </p>
+              </Alert>
             )}
-            <div className="flex gap-2">
+            {updateMember.isError && (
+              <Alert tone="danger" role="alert">
+                {updateMember.error instanceof Error
+                  ? updateMember.error.message
+                  : "Failed to update member permission"}
+              </Alert>
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Select
+                aria-label={t("mailbox.chooseAccount")}
                 value={selectedUserId}
                 onChange={(event) => setSelectedUserId(event.target.value)}
-                className="h-10 min-w-0 flex-1 text-sm"
+                containerClassName="min-w-0 flex-1"
+                className="h-10 text-sm"
               >
                 <option value="">{t("mailbox.chooseAccount")}</option>
                 {(sharedAccess.data?.availableUsers ?? [])
@@ -458,6 +498,18 @@ export default function MailboxSettingsPage() {
                     </option>
                   ))}
               </Select>
+              <Select
+                aria-label="Permission level"
+                value={selectedPermission}
+                onChange={(event) => setSelectedPermission(event.target.value as SharedInboxPermission)}
+                className="h-10 text-sm"
+              >
+                {SHARED_INBOX_PERMISSIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
               <Button
                 type="button"
                 disabled={!selectedUserId || addMember.isPending}
@@ -467,10 +519,13 @@ export default function MailboxSettingsPage() {
                 {addMember.isPending ? t("account.mailboxes.adding") : t("mailbox.addUser")}
               </Button>
             </div>
+            <p className="text-xs text-fg-muted">
+              {SHARED_INBOX_PERMISSIONS.find((option) => option.value === selectedPermission)?.hint}
+            </p>
             {addMember.isError && (
-              <p className="text-sm text-red-600">
+              <Alert tone="danger" role="alert">
                 {addMember.error instanceof Error ? addMember.error.message : t("mailbox.accountAddFailed")}
-              </p>
+              </Alert>
             )}
           </CardContent>
         </Card>

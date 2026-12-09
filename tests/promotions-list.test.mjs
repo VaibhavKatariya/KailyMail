@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-promotions-list-test-"));
+const directory = mkdtempSync(join(root, "node_modules", "kailymail-promotions-list-test-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -48,9 +48,9 @@ async function fixture(t, { migrate = true } = {}) {
 			('b-promo', 'u', 'b', 'inbound', 'x@x.test', 'b@one.test', 'received', 'promotions', 3),
 			('c-promo', 'u', 'c', 'inbound', 'x@x.test', 'c@one.test', 'received', 'promotions', 4);
 	`);
-	const env = { DB: database, MAILFLARE_RUNTIME: "node" };
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	const env = { DB: database, KAILYMAIL_RUNTIME: "node" };
+	globalThis.__kailymailNodeEnv = env;
+	t.after(() => { delete globalThis.__kailymailNodeEnv; });
 	return m.getDb(env);
 }
 

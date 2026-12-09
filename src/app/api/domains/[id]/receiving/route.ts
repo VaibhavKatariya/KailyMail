@@ -12,6 +12,7 @@ import { receivingPresence, removeReceiving } from "@/lib/domains/receiving";
 import { clearProviderStates } from "@/lib/domains/provider-state";
 import { assertMxChangeAllowed } from "@/lib/deliverability/mta-sts-guard";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -22,7 +23,7 @@ export async function PUT(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	const domain = await getDomainForUser(env, user.id, id);
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	const parsed = z.object({ provider: z.enum(["none", "cloudflare", "resend", "ses"]) }).safeParse(await request.json().catch(() => null));
 	if (!parsed.success) return NextResponse.json({ error: "Unknown receiving provider" }, { status: 400 });
@@ -36,7 +37,12 @@ export async function PUT(request: Request, { params }: Params) {
 		}
 	}
 	await getDb(env).update(domains).set({ receivingProvider: parsed.data.provider }).where(eq(domains.id, domain.id));
-	return NextResponse.json({ domain: await getDomainForUser(env, user.id, id) }, { headers: { "Cache-Control": "no-store" } });
+	await createAuditLog(env, {
+		actorUserId: user.id,
+		action: "domain.update",
+		metadata: { domainId: domain.id, hostname: domain.hostname, receivingProvider: parsed.data.provider },
+	}).catch(() => undefined);
+	return NextResponse.json({ domain: await getDomainForUser(env, user, id) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** Which providers still have receiving configuration for this domain. */
@@ -44,7 +50,8 @@ export async function GET(request: Request, { params }: Params) {
 	const { id } = await params;
 	const env = getEnv();
 	const user = await requireUser(env, request);
-	const domain = await getDomainForUser(env, user.id, id);
+	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	return NextResponse.json(await receivingPresence(env, domain), { headers: { "Cache-Control": "no-store" } });
 }
@@ -56,13 +63,18 @@ export async function DELETE(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	const domain = await getDomainForUser(env, user.id, id);
+	const domain = await getDomainForUser(env, user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	const parsed = z.object({ target: z.enum(["cloudflare", "resend", "ses"]) }).safeParse(await request.json().catch(() => null));
 	if (!parsed.success) return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
 	if (parsed.data.target === domain.receivingProvider) return NextResponse.json({ error: "Switch to another provider before removing this one" }, { status: 400 });
 	try {
 		await removeReceiving(env, domain, parsed.data.target);
+		await createAuditLog(env, {
+			actorUserId: user.id,
+			action: "domain.update",
+			metadata: { domainId: domain.id, hostname: domain.hostname, removedReceivingProvider: parsed.data.target },
+		}).catch(() => undefined);
 		return NextResponse.json({ ok: true });
 	} catch (error) {
 		const blocked = await mtaStsBlockedResponse(error);

@@ -3,9 +3,9 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { getEmailAddress } from "@/lib/email/address";
 import { resolveInboundAddress } from "@/lib/email/routing";
-import { getLicenseEntitlements } from "@/lib/licenses/service";
+import { getFeatureEntitlements } from "@/lib/features/config";
 
-export const MAILFLARE_FORWARDED_HEADER = "X-Mailflare-Forwarded";
+export const KAILYMAIL_FORWARDED_HEADER = "X-KailyMail-Forwarded";
 
 /** Server-only secrets the loop-guard marker can be keyed with, in order of preference. */
 function markerSecret(env: CloudflareEnv): string | null {
@@ -13,7 +13,7 @@ function markerSecret(env: CloudflareEnv): string | null {
 }
 
 async function markerMac(secret: string, message: string): Promise<string> {
-	const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(`mailflare-forwarded\n${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+	const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(`kailymail-forwarded\n${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
 	const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
 	return Array.from(new Uint8Array(mac), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -50,7 +50,7 @@ export async function getAccountForwardingDestination(
 	env: CloudflareEnv,
 	recipient: string,
 ): Promise<string | null> {
-	if (!(await getLicenseEntitlements(env)).canForwardEmail) return null;
+	if (!getFeatureEntitlements().canForwardEmail) return null;
 	const db = getDb(env);
 	const decision = await resolveInboundAddress(db, recipient);
 	if (!decision?.mailbox) return null;

@@ -1,6 +1,6 @@
 # Deployment and configuration
 
-Pick a platform, then use this page to set up file storage, updates and licensing.
+Pick a platform, then use this page to configure file storage, database migrations, updates, and rollbacks. KailyMail enables all Professional and Team features out of the box without license keys or external license activation.
 
 ## Platforms
 
@@ -8,9 +8,14 @@ Pick a platform, then use this page to set up file storage, updates and licensin
 - [Docker](deploy-docker.md)
 - [Vercel](deploy-vercel.md)
 
+## Platform differences at a glance
+
+- **Cloudflare `send_email` binding requires a Paid Workers plan.** On the Cloudflare Workers Free plan, use [Resend](provider-resend.md) or [Amazon SES](provider-ses.md) for outbound mail. Self-hosted Docker/Node and Vercel deployments can also use an external SMTP relay (`SMTP_URL`) or Cloudflare Email Sending over REST (`CF_ACCOUNT_ID` + `CF_TOKEN`).
+- **IMAP import is Workers-specific.** Direct IMAP mailbox import uses `cloudflare:sockets` and runs only on Cloudflare Workers, not on Node/Docker or Vercel.
+
 ## Object storage: R2, Backblaze B2 or AWS S3
 
-All files (raw mail, attachments, Drive, avatars, branding icons, JMAP uploads, backups) live in one bucket. The default is the `BUCKET` R2 binding in `wrangler.jsonc`.
+All files (raw mail, attachments, Drive, avatars, branding icons, JMAP uploads, backups) live in one bucket. The default on Cloudflare Workers is the `BUCKET` R2 binding (`kailymail-storage`) in `wrangler.jsonc`.
 
 **Backblaze B2.** Set all four, as Worker secrets or in `.dev.vars` locally:
 
@@ -18,7 +23,7 @@ All files (raw mail, attachments, Drive, avatars, branding icons, JMAP uploads, 
 | --- | --- | --- |
 | `B2_KEY_ID` | `004abc...` | Application key ID |
 | `B2_APPLICATION_KEY` | `K004...` | Application key secret |
-| `B2_BUCKET` | `mailflare` | Bucket name |
+| `B2_BUCKET` | `kailymail-storage` | Bucket name |
 | `B2_ENDPOINT` | `s3.us-west-004.backblazeb2.com` | S3-compatible endpoint from the bucket page; sets the region |
 
 ```bash
@@ -41,59 +46,39 @@ Rules:
 
 Test storage with `POST /api/v1/storage` (admin key with the `storage` scope) or the `manage_storage` MCP tool with `action: "test"`. It writes, reads and deletes a small object.
 
-## Updating Mailflare
+## Updating and rolling back KailyMail
 
-1. Select **Update Mailflare** in the admin dashboard.
-2. Wait for the GitHub Action, then for the Cloudflare deployment. The new version is live only after Cloudflare finishes.
-3. Open or refresh **Admin settings**. If migrations are pending, select **Update database**.
+### Upgrading
 
-> **Warning:** An update replaces the whole tracked file tree of your installation branch. Your own code changes and extra committed files are removed. Repository variables, secrets and other GitHub or Cloudflare settings stay.
+- **Cloudflare Workers:** Pull or merge the latest changes in your repository and deploy with `npm run deploy`, then open **Admin → Settings** to apply any pending database migrations (or run `npm run db:migrate:remote` for recovery).
+- **Docker / Node:** Pull the new source or image tag and restart the container (`docker compose up -d --build`); the self-hosted server applies pending migrations automatically at startup.
+- **Vercel:** Redeploy the updated branch and apply any pending migrations from **Admin → Settings**.
 
-The button runs `.github/workflows/deploy-update.yml` in your repository. It commits the latest published release (or, on the commit channel, the offered commit) and pushes it. Cloudflare's Git integration then deploys it. An older workflow without a `target` input runs once without it, which installs the new workflow.
+### Rolling back
 
-### Set up the update button
-
-1. Create a fine-grained GitHub token for your installation repository only:
-
-   | Permission | Access | Used to |
-   | --- | --- | --- |
-   | Actions | Read and write | Start the update workflow |
-   | Contents | Read and write | Commit and push the new source |
-   | Workflows | Read and write | Replace files in `.github/workflows` |
-
-2. Add these values:
-
-   | Location | Name | Type | Value |
-   | --- | --- | --- | --- |
-   | Cloudflare Worker | `GITHUB_UPDATE_TOKEN` | Secret | The token |
-   | Cloudflare Worker | `GITHUB_UPDATE_REPO` | Variable | Your repository, `owner/repository` |
-   | Cloudflare Worker | `GITHUB_UPDATE_REF` | Variable, optional | Branch to update; default branch if unset |
-   | GitHub → Actions | `MAILFLARE_UPDATE_TOKEN` | Secret | The same token |
-   | GitHub → Actions | `UPDATE_SOURCE_REPOSITORY` | Variable, optional | Upstream; default `hieunc229/mailflare` |
-
-3. Check that `.github/workflows/deploy-update.yml` exists on the branch. If it is missing or older, copy the [current workflow](https://github.com/hieunc229/mailflare/blob/main/.github/workflows/deploy-update.yml) once by hand. A workflow cannot install itself.
+- **Cloudflare Workers:** Run `npx wrangler rollback` (or inspect versions with `npx wrangler versions list` and promote a prior version with `npx wrangler versions deploy`). Keep database migrations additive so a previous code version continues to work against the current schema.
+- **Docker:** Pin the previous `sha-<commit>` image tag or check out the earlier Git commit and rebuild (`docker compose up -d --build`).
+- **Vercel:** Promote the previous deployment in the Vercel dashboard.
+- **Database recovery:** If a restore or migration fails and the admin UI cannot load, restore a JSON backup from object storage via `/backup-recovery` using `BACKUP_RECOVERY_SECRET`.
 
 ### Database migrations
 
-Deploying and migrating are separate steps.
+Deploying and migrating on Cloudflare Workers are separate steps.
 
 - If your Cloudflare deploy command contains `wrangler d1 migrations apply DB --remote`, remove it and use `npm run deploy`.
 - Each migration runs in one batch. On failure it is rolled back, the filename is shown, and you can retry.
-- **Apply migrations soon after a deploy.** Incoming mail that needs a missing table or column is retried every 5 minutes, up to 12 times (about an hour). Other failures back off for up to about four hours. After the last attempt, the Worker copies the email to `dead/` and keeps the original for any delivered message that still references it. If the copy fails, Cloudflare sends the job to `mailflare-inbound-dlq`. Use the job’s `rawR2Key` to find the original and requeue it after fixing the problem. Cloudflare orphan cleanup keeps the original for at least 29 days, covering both queues’ retention windows. Automatic updates apply migrations from the 5-minute cron.
-- The self-hosted server applies migrations at startup, so it does not have this problem.
+- **Apply migrations soon after a deploy.** Incoming mail that needs a missing table or column is retried every 5 minutes, up to 12 times (about an hour). Other failures back off for up to about four hours. After the last attempt, the Worker copies the email to `dead/` and keeps the original for any delivered message that still references it. If the copy fails, Cloudflare sends the job to `kailymail-inbound-dlq`. Use the job’s `rawR2Key` to find the original and requeue it after fixing the problem. Cloudflare orphan cleanup keeps the original for at least 29 days, covering both queues’ retention windows.
+- The self-hosted Node/Docker server applies migrations at startup, so it does not have this delay.
 
 ### Writing migrations (contributors)
 
-- Add a new SQL file in `drizzle/migrations`. Never edit an applied one. See [migrations](databases.md#migrations) for the other databases.
+- Add a new SQL file in `drizzle/migrations`, plus corresponding migrations in `drizzle/migrations-pg` and `drizzle/migrations-mysql`. Never edit an applied migration. See [databases](databases.md#migrations) for the three dialects.
 - Build and dev commands bundle the files; `npm run db:bundle` does it on demand.
 - New releases must work with the old schema until an admin migrates. Prefer additive changes, keep old columns for a while, and do not make sign-in or admin settings depend on a new column. Plan maintenance for incompatible changes.
 
-## Branding license
-
-Apply all migrations, then activate a Pro or Team key under **Admin → Licenses**. Mailflare sends the key to Paymug and stores only a one-way hash and the activation state.
-
 ## Related
 
+- [Cloudflare deployment](deploy-cloudflare.md)
 - [Troubleshooting](troubleshooting.md)
 - [Providers](providers.md)
 - [Databases](databases.md)

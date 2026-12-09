@@ -10,7 +10,8 @@ import {
 } from "@/lib/auth/webauthn/challenges";
 import { isAuthenticationResponseJSON, verifyPasskeyAuthentication } from "@/lib/auth/webauthn/service";
 import { completeLogin } from "@/lib/auth/login-response";
-import { recordAuthActivity } from "@/lib/auth/activity";
+import { getAuthActivityMetadata, recordAuthActivity } from "@/lib/auth/activity";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { authError } from "@/lib/http/auth-error";
 import { PasskeyVerificationError } from "@/lib/auth/webauthn/errors";
 
@@ -48,7 +49,12 @@ export async function POST(request: Request) {
 		removeCeremonyCookie(response.headers, request, challenge.binding);
 		return response;
 	} catch (error) {
-		const response = authError(error instanceof PasskeyVerificationError ? error.code : "passkey_invalid", 401);
+		const code = error instanceof PasskeyVerificationError ? error.code : "passkey_invalid";
+		await createAuditLog(env, {
+			action: "auth.failed",
+			metadata: { ...getAuthActivityMetadata(request), reason: code, route: "passkey" },
+		}).catch(() => undefined);
+		const response = authError(code, 401);
 		removeCeremonyCookie(response.headers, request, challenge.binding);
 		return response;
 	}

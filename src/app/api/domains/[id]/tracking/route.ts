@@ -7,6 +7,7 @@ import { getDomainForUser } from "@/lib/domains/service";
 import { getDomainTrackingHost, setDomainTrackingHost, TrackingHostsUnavailableError } from "@/lib/tracking/open-tracking";
 import { normalizeTrackingHost } from "@/lib/tracking/open-tracking-utils";
 import { isUniqueConstraintError } from "@/lib/database-errors";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -18,7 +19,7 @@ export async function GET(request: Request, { params }: Params) {
 	const auth = await requireSessionUser(env, request);
 	if (auth.error) return auth.error;
 	if (!canManageDomains(auth.user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-	const domain = await getDomainForUser(env, auth.user.id, id);
+	const domain = await getDomainForUser(env, auth.user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	try {
 		return NextResponse.json({ hostname: await getDomainTrackingHost(env, id), available: true });
@@ -36,7 +37,7 @@ export async function PUT(request: Request, { params }: Params) {
 	if (auth.error) return auth.error;
 	if (!canManageDomains(auth.user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	const domain = await getDomainForUser(env, auth.user.id, id);
+	const domain = await getDomainForUser(env, auth.user, id);
 	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
 	const body = (await request.json().catch(() => null)) as { hostname?: unknown } | null;
@@ -53,6 +54,11 @@ export async function PUT(request: Request, { params }: Params) {
 	}
 	try {
 		await setDomainTrackingHost(env, id, hostname);
+		await createAuditLog(env, {
+			actorUserId: auth.user.id,
+			action: "domain.update",
+			metadata: { domainId: domain.id, hostname: domain.hostname, trackingHostname: hostname },
+		}).catch(() => undefined);
 	} catch (error) {
 		if (error instanceof TrackingHostsUnavailableError) return NextResponse.json(MIGRATION_REQUIRED, { status: 409 });
 		if (isUniqueConstraintError(error)) return NextResponse.json({ error: "Another domain already uses this hostname" }, { status: 409 });

@@ -1,14 +1,20 @@
 # Preferred: scoped API token.
 # This is an app runtime token, not the Cloudflare deploy/build token.
 CF_TOKEN=your_api_token_with_zone_email_permissions
-# Optional: lets the admin dashboard trigger the GitHub update workflow.
-# GITHUB_UPDATE_TOKEN=github_pat_with_actions_write
-# GITHUB_UPDATE_REPO=owner/repo
-# GITHUB_UPDATE_REF=main
+# Worker name used by Cloudflare Email Routing rules (defaults to kailymail).
+# CF_EMAIL_WORKER_NAME=kailymail
 
 # Legacy Global API Key alternative. Use this only instead of CF_TOKEN.
 # CF_EMAIL=you@example.com
 # CF_API_KEY=your_global_api_key
+
+# Optional: bot protection on login, password-reset, and first-run registration forms.
+# NEXT_PUBLIC_TURNSTILE_SITE_KEY must also be available at build time.
+# TURNSTILE_SECRET_KEY=your_turnstile_secret_key
+# NEXT_PUBLIC_TURNSTILE_SITE_KEY=your_turnstile_site_key
+
+# Optional: encrypt saved external MCP server tokens at rest (16+ characters).
+# MCP_ENCRYPTION_KEY=change-me-to-a-32-char-random-string
 
 # The Worker uses the AI binding in wrangler.jsonc. Override its chat/draft model if needed.
 # AI_MODEL=@cf/moonshotai/kimi-k2.5
@@ -27,12 +33,12 @@ CF_TOKEN=your_api_token_with_zone_email_permissions
 # S3-compatible endpoint shown on the bucket page.
 # B2_KEY_ID=004...
 # B2_APPLICATION_KEY=K004...
-# B2_BUCKET=mailflare
+# B2_BUCKET=kailymail-storage
 # B2_ENDPOINT=s3.us-west-004.backblazeb2.com
 
 # Or AWS S3 (used when B2 is not set). Credentials fall back to AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
 # The IAM user needs s3:GetObject, PutObject, DeleteObject, AbortMultipartUpload on arn:aws:s3:::BUCKET/*.
-# S3_BUCKET=mailflare
+# S3_BUCKET=kailymail-storage
 # S3_REGION=us-east-1
 # S3_ACCESS_KEY_ID=AKIA...
 # S3_SECRET_ACCESS_KEY=your_secret_access_key

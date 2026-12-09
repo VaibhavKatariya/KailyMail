@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-contact-plan-"));
+const dir = mkdtempSync(join(tmpdir(), "kailymail-contact-plan-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
 	entryPoints: { p: join(root, "src/lib/contacts/import-store-utils.ts") },

@@ -21,11 +21,11 @@ export function useMailboxSenderOptions(mailboxes: MailboxOption[], enabled = tr
 		}
 		load();
 		window.addEventListener(AUTH_SESSION_CHANGED_EVENT, clear);
-		window.addEventListener("mailflare:mailbox-options-changed", load);
+		window.addEventListener("kailymail:mailbox-options-changed", load);
 		return () => {
 			active = false;
 			window.removeEventListener(AUTH_SESSION_CHANGED_EVENT, clear);
-			window.removeEventListener("mailflare:mailbox-options-changed", load);
+			window.removeEventListener("kailymail:mailbox-options-changed", load);
 		};
 	}, [enabled, mailboxes]);
 	return useMemo(() => {

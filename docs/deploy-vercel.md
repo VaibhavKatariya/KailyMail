@@ -1,6 +1,6 @@
-# Deploying Mailflare to Vercel
+# Deploying KailyMail to Vercel
 
-Run Mailflare on Vercel with a hosted database and file storage. [Cloudflare](deploy-cloudflare.md) and [Docker](deploy-docker.md) are recommended; Vercel needs more services and has [limits](#limits).
+Run KailyMail on Vercel with a hosted database and file storage. [Cloudflare](deploy-cloudflare.md) and [Docker](deploy-docker.md) are recommended; Vercel needs more services and has [limits](#limits).
 
 ## Prerequisites
 
@@ -16,9 +16,7 @@ The app does not start until all of these are set. It lists what is missing.
 
 ## Deploy
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhieunc229%2Fmailflare&env=CRON_SECRET&envDescription=See%20docs%2Fdeploy-vercel.md&envLink=https%3A%2F%2Fgithub.com%2Fhieunc229%2Fmailflare%2Fblob%2Fmain%2Fdocs%2Fdeploy-vercel.md)
-
-1. Import the repository and set the variables. `vercel.json` sets the build command, queue consumer and daily cron jobs.
+1. Import the repository and set the variables (`CRON_SECRET` is required). `vercel.json` sets the build command, queue consumer and daily cron jobs.
 2. Add the [database](#database) and [storage](#storage), then redeploy.
 3. With S3 or Backblaze, [allow browser uploads](#bucket-cors).
 4. Turn off **Deployment Protection** for the production domain, so schedules and mail providers can reach it.
@@ -32,7 +30,7 @@ Preview deployments need their own database, storage and `APP_URL`.
 
 Choose one:
 
-- **Connect in Vercel.** Add Turso from the Marketplace, press **Connect Project** and keep the default prefix. Mailflare reads `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Databases that set `DATABASE_URL` (such as Neon) also work.
+- **Connect in Vercel.** Add Turso from the Marketplace, press **Connect Project** and keep the default prefix. KailyMail reads `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Databases that set `DATABASE_URL` (such as Neon) also work.
 - **Set it yourself.** `DATABASE_URL`, plus `DATABASE_AUTH_TOKEN` for Turso. `DATABASE_URL` wins over the Turso variables.
 
 > **Warning: turn database branching off.** With **Create database branch for deployment** on, each deployment gets its own copy, and saved data (including first setup) is missing in the next one. Uncheck it, at least for Production. To change it, disconnect the database, reconnect without it and redeploy. Data in old branches is not copied back.
@@ -46,7 +44,7 @@ Choose one:
 
 | Option | Setup |
 | --- | --- |
-| Vercel Blob | **Storage** tab → create a store with **Private** access → connect with the default prefix. Mailflare reads `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`. No CORS needed. A public store does not work. |
+| Vercel Blob | **Storage** tab → create a store with **Private** access → connect with the default prefix. KailyMail reads `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`. No CORS needed. A public store does not work. |
 | AWS S3 | `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, then [CORS](#bucket-cors) |
 | Backblaze B2 | The four `B2_*` variables, then [CORS](#bucket-cors) |
 
@@ -77,7 +75,7 @@ If it seems stuck:
 
 ### Five-minute schedule
 
-Reminders, imports, promotions sorting, auto-update and cleanup run every five minutes. Hobby allows only daily cron, so Mailflare schedules its own next run with a delayed queue message. Start it after deploying:
+Reminders, imports, promotions sorting and cleanup run every five minutes. Hobby allows only daily cron, so KailyMail schedules its own next run with a delayed queue message. Start it after deploying:
 
 ```bash
 curl https://mail.example.com/api/internal/cron/frequent -H "Authorization: Bearer $CRON_SECRET"
@@ -92,7 +90,7 @@ If you use QStash, create this schedule once instead:
 ```bash
 curl -X POST "https://qstash.upstash.io/v2/schedules/https://mail.example.com/api/internal/cron/frequent" \
   -H "Authorization: Bearer $QSTASH_TOKEN" \
-  -H "Upstash-Schedule-Id: mailflare-frequent" \
+  -H "Upstash-Schedule-Id: kailymail-frequent" \
   -H "Upstash-Cron: */5 * * * *" \
   -H "Upstash-Method: GET" \
   -H "Upstash-Retries: 0" \
@@ -114,10 +112,10 @@ Vercel cannot accept SMTP. Choose one:
 
 **Cloudflare Email Routing relay**
 
-1. Deploy [`deploy/cloudflare-email-relay`](../deploy/cloudflare-email-relay/README.md). Set its `MAILFLARE_URL` to your deployment.
+1. Deploy [`deploy/cloudflare-email-relay`](../deploy/cloudflare-email-relay/README.md). Set its `KAILYMAIL_URL` to your deployment.
 2. Give both the same `INBOUND_WEBHOOK_SECRET`.
 3. Route the catch-all to the relay.
-4. If Mailflare manages the zone with `CF_TOKEN`, set `CF_EMAIL_WORKER_NAME=mailflare-email-relay`.
+4. If KailyMail manages the zone with `CF_TOKEN`, set `CF_EMAIL_WORKER_NAME=kailymail-email-relay`.
 
 Redeploy an older relay: only the current one delivers messages over 4 MB.
 
@@ -134,7 +132,7 @@ Use Resend or SES per domain, `SMTP_URL`, or `CF_ACCOUNT_ID` with `CF_TOKEN`. Se
 
 ## Updating
 
-The admin update button pushes the new version to your repository, as on Cloudflare (`GITHUB_UPDATE_*`, see [updating](deployment.md#updating-mailflare)). Vercel deploys it. Then apply migrations in **Admin settings**, or turn on auto-update.
+Redeploy the updated branch in Vercel, then open **Admin → Settings** to apply any pending database migrations (see [updating and rolling back](deployment.md#updating-and-rolling-back-kailymail)).
 
 ## Check a deployment
 

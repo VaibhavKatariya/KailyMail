@@ -22,7 +22,7 @@ import { refreshPlannerStatistics } from "./planner-statistics";
  * The recurring jobs of every runtime: the Worker cron triggers (worker.ts), the self-hosted scheduler
  * (server/runtime/scheduler.ts) and the Vercel cron routes. Add a new job here and all three run it.
  * The self-hosted server is a plain Node bundle, so nothing imported here may import `next/server` or
- * `next/headers`; such a job gets its own file (auto-update-job.ts).
+ * `next/headers`.
  */
 
 /** Every five minutes on Workers and Vercel; every minute when self-hosted, except where marked. */

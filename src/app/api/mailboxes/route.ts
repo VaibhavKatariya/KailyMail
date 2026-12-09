@@ -1,14 +1,15 @@
 import { isDomainPendingDeletion } from "@/lib/domains/deletion";
 import { NextResponse } from "next/server";
 import { isReportAddressReserved } from "@/lib/deliverability/report-address";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { getEnv } from "@/lib/cloudflare";
 import { getDb } from "@/db";
 import { domains, mailboxAliases, mailboxes, users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/cookies";
-import { canManageUserAccount } from "@/lib/auth/admin";
+import { canManageUserAccount, isPrimaryAdmin } from "@/lib/auth/admin";
 import { newId } from "@/lib/ids";
-import { getLicenseEntitlements } from "@/lib/licenses/service";
+import { getFeatureEntitlements } from "@/lib/features/config";
+import { createAuditLog } from "@/lib/mailboxes/audit";
 import { mailboxSchema } from "@/lib/validators";
 import { ensureMailboxDomainRouting, getMailboxDomainAddresses } from "@/lib/mailboxes/domain-addresses";
 import { normalizeRecipientLocalPart } from "@/lib/email/recipient-address";
@@ -35,7 +36,8 @@ export async function GET(request: Request) {
 	})));
 	if (view === "senders") return NextResponse.json({ mailboxes: await senderOptions });
 
-	const [entitlements, senders] = await Promise.all([getLicenseEntitlements(env), senderOptions]);
+	const entitlements = getFeatureEntitlements();
+	const senders = await senderOptions;
 	return NextResponse.json({
 		mailboxes: options.map((mailbox, index) => ({ ...mailbox, senderAddresses: senders[index].senderAddresses })),
 		canCreateShared: user.role === "admin" && entitlements.canShareMailboxes,
@@ -53,9 +55,9 @@ export async function POST(request: Request) {
 	const db = getDb(env);
 	const mailboxType = parsed.data.type ?? "personal";
 	if (mailboxType === "shared") {
-		const entitlements = await getLicenseEntitlements(env);
+		const entitlements = getFeatureEntitlements();
 		if (user.role !== "admin" || !entitlements.canShareMailboxes) {
-			return NextResponse.json({ error: "A Team license is required to create shared inboxes" }, { status: 403 });
+			return NextResponse.json({ error: user.role !== "admin" ? "Forbidden" : "Shared mailboxes are disabled" }, { status: 403 });
 		}
 	}
 	const ownerUserId = mailboxType === "shared" ? user.id : parsed.data.ownerUserId ?? user.id;
@@ -66,7 +68,7 @@ export async function POST(request: Request) {
 		const [owner] = await db
 			.select({ id: users.id, role: users.role, isPrimaryAdmin: users.isPrimaryAdmin })
 			.from(users)
-			.where(and(eq(users.id, ownerUserId), eq(users.createdByUserId, user.id)))
+			.where(and(eq(users.id, ownerUserId), isNull(users.deletedAt)))
 			.limit(1);
 		if (!owner || !canManageUserAccount(user, owner)) return NextResponse.json({ error: "Account not found" }, { status: 404 });
 	}
@@ -75,11 +77,19 @@ export async function POST(request: Request) {
 		.from(domains)
 		.where(eq(domains.id, parsed.data.domainId))
 		.limit(1);
-	const canUseDomain = domain && (
+	let canUseDomain = !!domain && (
 		domain.userId === user.id ||
-		(user.canManageMailboxes && !!user.createdByUserId && domain.userId === user.createdByUserId)
+		((user.canManageMailboxes || user.canManageDomains || user.canManageUsers) && !!user.createdByUserId && domain.userId === user.createdByUserId)
 	);
-	if (!canUseDomain) {
+	if (!canUseDomain && domain && isPrimaryAdmin(user)) {
+		const [domainOwner] = await db
+			.select({ createdByUserId: users.createdByUserId })
+			.from(users)
+			.where(eq(users.id, domain.userId))
+			.limit(1);
+		canUseDomain = domainOwner?.createdByUserId === user.id;
+	}
+	if (!canUseDomain || !domain) {
 		return NextResponse.json({ error: "Domain not found" }, { status: 404 });
 	}
 
@@ -127,6 +137,14 @@ export async function POST(request: Request) {
 	if (displayName && ownerUserId === user.id && address === user.email) {
 		await db.update(users).set({ name: displayName }).where(eq(users.id, user.id));
 	}
+
+	await createAuditLog(env, {
+		actorUserId: user.id,
+		targetUserId: ownerUserId,
+		mailboxId: id,
+		action: "mailbox.create",
+		metadata: { address, type: mailboxType },
+	});
 
 	return NextResponse.json({
 		id,
