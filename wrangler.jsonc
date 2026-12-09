@@ -9,6 +9,7 @@
 		"global_fetch_strictly_public"
 	],
 	"assets": {
+		"directory": "./dist/client",
 		"binding": "ASSETS",
 		"not_found_handling": "none",
 	},
@@ -38,7 +39,10 @@
 		},
 	],
 	"triggers": {
-		"crons": ["0 2 * * *", "*/5 * * * *"],
+		"crons": [
+			"0 2 * * *",
+			"*/5 * * * *"
+		],
 	},
 	"ratelimits": [
 		{
@@ -52,22 +56,33 @@
 		{
 			"name": "DEVICE_LOGIN_RATE_LIMIT",
 			"namespace_id": "1003",
-			"simple": { "limit": 10, "period": 60 },
+			"simple": {
+				"limit": 10,
+				"period": 60
+			},
 		},
 		{
 			"name": "DAV_RATE_LIMIT",
 			"namespace_id": "1004",
-			"simple": { "limit": 600, "period": 60 },
+			"simple": {
+				"limit": 600,
+				"period": 60
+			},
 		},
 		{
 			"name": "AGENT_RATE_LIMIT",
 			"namespace_id": "1002",
-			"simple": { "limit": 120, "period": 60 },
+			"simple": {
+				"limit": 120,
+				"period": 60
+			},
 		},
 	],
 	"observability": {
 		"enabled": true,
-		"traces": { "enabled": false },
+		"traces": {
+			"enabled": false
+		},
 	},
 	"upload_source_maps": true,
 	"send_email": [
@@ -76,7 +91,10 @@
 			"remote": true,
 		},
 	],
-	"ai": { "binding": "AI", "remote": true },
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
 	"d1_databases": [
 		{
 			"binding": "DB",

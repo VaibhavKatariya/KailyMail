@@ -30,6 +30,23 @@ Deploy KailyMail to Cloudflare Workers, then connect your domain. For other plat
 
 ## Deploy to Cloudflare
 
+### Cloudflare Workers Builds
+
+For Cloudflare Workers Builds, keep the production build and deployment as separate steps:
+
+| Setting | Command |
+| --- | --- |
+| Build command | `npm run build` |
+| Deploy command | `npm run deploy:worker` |
+
+`npm run build` bundles migrations and builds the Vinext application. The Cloudflare Vite plugin emits the production Worker at `dist/server/index.js`, browser assets under `dist/client`, and a generated Wrangler config at `dist/server/wrangler.json`. It also redirects Wrangler to that generated config, so `npm run deploy:worker` (`wrangler deploy`) deploys the built Worker rather than the source `worker.ts`. Do not add a second build to the deploy command or replace the generated entry point with a guessed path.
+
+Keep `assets.directory` set to `./dist/client` and the `ASSETS` binding in the source `wrangler.jsonc`. The generated config points to the same directory as `../client` relative to `dist/server/wrangler.json`. Wrangler's dry run confirms that it reads the generated config and packages the client assets; it does not verify that named remote resources exist.
+
+The root `main: "./worker.ts"` remains the source entry point for the Vite/Workers integration. The generated production config uses the compiled `index.js`. Do not commit generated `dist/` output.
+
+Before deploying, verify that the build's Cloudflare account can resolve the configured D1 database `kailymail-db`. The shared config intentionally omits an account-specific `database_id`; if name resolution is unavailable, provide the ID through an account-specific deployment configuration rather than committing it to the shared repository.
+
 ### 1. Create `CF_TOKEN`
 
 `CF_TOKEN` is a scoped Cloudflare API token that KailyMail uses at runtime to inspect zones, manage DNS records, and configure Email Routing / Email Sending.
@@ -55,14 +72,14 @@ Copy the token secret only. Do not add `Bearer` and do not use the token ID. The
 
 1. Copy `.dev.vars.example` to `.dev.vars` for local development if needed, and verify `wrangler.jsonc` (keeping `name` as `kailymail` unless you also update `WORKER_SELF_REFERENCE` and `CF_EMAIL_WORKER_NAME`).
 2. Create the D1 database, R2 bucket, and Queues in your Cloudflare account (matching `kailymail-db`, `kailymail-storage`, `kailymail-inbound`, `kailymail-inbound-dlq`, `kailymail-outbound`, and `kailymail-agent`), and add your D1 `database_id` to your local `wrangler.jsonc` without committing account-specific IDs to a shared repository.
-3. Install dependencies and deploy:
+3. Install dependencies and deploy from a terminal:
 
    ```bash
    npm install
    npm run deploy
    ```
 
-   This builds the Worker (`vite.config.ts` / `worker.ts`) and uploads it with Wrangler. It does not apply database migrations automatically; `/setup` initializes a fresh database on first visit.
+   This builds the application once and uploads it with Wrangler. Cloudflare Workers Builds should instead use the separate commands above. Deployment does not apply database migrations automatically; `/setup` initializes a fresh database on first visit.
 4. Set required runtime secrets with Wrangler:
 
    ```bash
