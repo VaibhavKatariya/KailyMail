@@ -189,6 +189,8 @@ Migrations run at startup. If one fails, the container exits; see the logs. To r
 | `SMTP_TLS_REJECT_UNAUTHORIZED` | `true` | `false` trusts self-signed relay certificates |
 | `CF_ACCOUNT_ID`, `CF_TOKEN` | unset | Cloudflare sending, and DNS setup if the token allows |
 | `RESEND_API_KEY` | unset | Resend key; overrides one saved in the app |
+| `BREVO_API_KEY` | unset | Brevo key; overrides one saved in the app |
+| `BREVO_BASE_URL` | `https://api.brevo.com/v3` | Optional Brevo API base URL override |
 | `RESEND_BASE_URL` | `https://api.resend.com` | Use a Resend-compatible service |
 | `RESEND_CUSTOM_MESSAGE_ID` | `true` | `false` if that service refuses a custom `Message-ID` |
 | `RESEND_OMIT_HEADERS` | empty | Comma-separated headers to leave out, such as `Auto-Submitted` |

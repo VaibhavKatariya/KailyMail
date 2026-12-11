@@ -167,3 +167,10 @@ test("an unrelated MX still fails the Resend receiving MX step", async () => {
 	answerDns({ "example.com|MX": ["10 mail.other.net."] });
 	assert.equal((await mxStep()).ok, false);
 });
+
+test("DKIM for a Brevo domain is checked at mail._domainkey when nothing else names one", async () => {
+	const asked = answerDns({ "mail._domainkey.example.com|TXT": ["k=rsa;p=abc"] });
+	const brevo = await auditDomainDns("example.com", emptyView, "brevo");
+	assert.equal(brevo.dkim.status, "ok");
+	assert.ok(asked.includes("mail._domainkey.example.com"));
+});

@@ -130,8 +130,9 @@ test("a local database file is refused", () => {
 });
 
 test("the env passes variables through and falls back to the production domain", () => {
-	const env = runtimeEnv.createVercelEnv({ ...vars, RESEND_API_KEY: "re_1", APP_URL: undefined, VERCEL_PROJECT_PRODUCTION_URL: "app.vercel.app" });
+	const env = runtimeEnv.createVercelEnv({ ...vars, RESEND_API_KEY: "re_1", BREVO_API_KEY: "xkeysib-1", APP_URL: undefined, VERCEL_PROJECT_PRODUCTION_URL: "app.vercel.app" });
 	assert.equal(env.RESEND_API_KEY, "re_1");
+	assert.equal(env.BREVO_API_KEY, "xkeysib-1");
 	assert.equal(env.APP_URL, "https://app.vercel.app");
 	assert.equal(env.KAILYMAIL_RUNTIME, "vercel");
 });

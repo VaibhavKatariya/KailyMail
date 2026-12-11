@@ -98,6 +98,7 @@ Copy the token secret only. Do not add `Bearer` and do not use the token ID. The
 | `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` | Secret / Variables | Optional Web Push keys (`npm run push:keys`) |
 | `AI_MODEL` | Variable | Optional Workers AI model override (e.g. `@cf/moonshotai/kimi-k2.5`) |
 | `RESEND_API_KEY` | Secret | Optional Resend API key fallback (overrides or pairs with Admin → Domains) |
+| `BREVO_API_KEY` | Secret | Optional Brevo API key fallback (overrides or pairs with Admin → Domains) |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Secrets / Variable | Optional Amazon SES credentials (and optional S3 fallback) |
 | `APP_URL` | Variable | Public HTTPS URL (required when receiving via Resend or Amazon SES webhooks) |
 | `B2_*` or `S3_*` | Secrets / Variables | Optional Backblaze B2 or AWS S3 object storage instead of R2 |

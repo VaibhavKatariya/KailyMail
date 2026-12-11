@@ -583,6 +583,12 @@
         "ALTER TABLE `mailboxes` ADD `auto_reply_end_at` bigint;",
         "ALTER TABLE `mailboxes` ADD `auto_reply_activated_at` bigint;"
       ]
+    },
+    {
+      "name": "0037_brevo_sending.sql",
+      "statements": [
+        "ALTER TABLE `app_settings` ADD `brevo_api_key` longtext;"
+      ]
     }
   ]
 }

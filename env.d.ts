@@ -92,4 +92,8 @@ interface CloudflareEnv {
 	VAPID_PRIVATE_KEY?: string;
 	/** Contact URI for VAPID, e.g. mailto:admin@example.com or https://mail.example.com. */
 	VAPID_SUBJECT?: string;
+	/** Optional Brevo API v3 key; takes precedence over the key saved in Admin -> Domains. */
+	BREVO_API_KEY?: string;
+	/** Optional Brevo API v3 base URL override (default https://api.brevo.com/v3). */
+	BREVO_BASE_URL?: string;
 }
