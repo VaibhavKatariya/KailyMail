@@ -2,11 +2,12 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
+import { confirmDestructive } from "@/design-system";
 import { useLanguage } from "@/components/language-provider";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { requestJson } from "./api";
 import ProviderSection from "./ProviderSection";
+import BrevoDomainSection from "./BrevoDomainSection";
 import ResendDomainSection from "./ResendDomainSection";
 import SesSendingConfig from "./SesSendingConfig";
 import { canSendByDefault, defaultSendingCopy } from "./platform-utils";
@@ -19,6 +20,7 @@ const OPTIONS: { id: Option; titleKey: TranslationKey; descriptionKey: Translati
 	{ id: "cloudflare", titleKey: "domains.opt.cfEmail", descriptionKey: "domains.opt.cfSendDesc" },
 	{ id: "resend", titleKey: "domains.providerResend", descriptionKey: "domains.opt.resendSendDesc" },
 	{ id: "ses", titleKey: "domains.providerSes", descriptionKey: "domains.opt.sesSendDesc" },
+	{ id: "brevo", titleKey: "domains.providerBrevo", descriptionKey: "domains.opt.brevoSendDesc" },
 ];
 
 type Props = {
@@ -33,14 +35,15 @@ type Props = {
 	cloudflareOk: boolean;
 };
 
-type PresenceResponse = Partial<Present> & { resendStatus?: string | null; sesVerified?: boolean | null };
+type PresenceResponse = Partial<Present> & { resendStatus?: string | null; sesVerified?: boolean | null; brevoStatus?: string | null };
 
 export default function SendingSetupSection({ domain, platform, onChange, busy, message, cloudflareConfig, cloudflareOk }: Props) {
 	const { t } = useLanguage();
 	const queryClient = useQueryClient();
-	const [present, setPresent] = useState<Present>({ cloudflare: null, resend: null, ses: null });
+	const [present, setPresent] = useState<Present>({ cloudflare: null, resend: null, ses: null, brevo: null });
 	const [resendStatus, setResendStatus] = useState<string | null>(null);
 	const [sesStatus, setSesStatus] = useState<string | null>(null);
+	const [brevoStatus, setBrevoStatus] = useState<string | null>(null);
 	const [reload, setReload] = useState(0);
 	const [removing, setRemoving] = useState<Option | null>(null);
 	const [error, setError] = useState("");
@@ -50,18 +53,19 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 		requestJson<PresenceResponse>(`/api/domains/${domain.id}/sending`, "GET")
 			.then((data) => {
 				if (!active) return;
-				setPresent({ cloudflare: data.cloudflare ?? null, resend: data.resend ?? null, ses: data.ses ?? null });
+				setPresent({ cloudflare: data.cloudflare ?? null, resend: data.resend ?? null, ses: data.ses ?? null, brevo: data.brevo ?? null });
 				setResendStatus(data.resendStatus ?? null);
 				setSesStatus(data.sesVerified === null || data.sesVerified === undefined ? null : data.sesVerified ? "verified" : "pending");
+				setBrevoStatus(data.brevoStatus ?? null);
 			})
-			.catch(() => { if (active) setPresent({ cloudflare: null, resend: null, ses: null }); });
+			.catch(() => { if (active) setPresent({ cloudflare: null, resend: null, ses: null, brevo: null }); });
 		return () => { active = false; };
 	}, [domain.id, domain.sendingProvider, reload]);
 
 	// A status that changed here changes the domain's row too.
 	useEffect(() => {
 		void queryClient.invalidateQueries({ queryKey: ["sending-status", domain.id] });
-	}, [queryClient, domain.id, resendStatus, sesStatus]);
+	}, [queryClient, domain.id, resendStatus, sesStatus, brevoStatus]);
 
 	async function cleanUp(option: Option, title: string) {
 		if (!await confirmDestructive(t("domains.removeSendingConfirm", { title, host: domain.hostname }))) return;
@@ -79,6 +83,7 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 	const okFor = (option: Option): boolean | null =>
 		option === "cloudflare" ? cloudflareOk
 		: option === "resend" ? (resendStatus === null ? null : resendStatus === "verified")
+		: option === "brevo" ? (brevoStatus === null ? null : brevoStatus === "verified")
 		: (sesStatus === null ? null : sesStatus === "verified");
 
 	const selected = OPTIONS.find((option) => option.id === domain.sendingProvider)?.id;
@@ -109,6 +114,7 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 			{selected === "cloudflare" ? cloudflareConfig
 				: selected === "resend" ? <ResendDomainSection key={domain.id} domainId={domain.id} hostname={domain.hostname} onStatus={setResendStatus} />
 				: selected === "ses" ? <SesSendingConfig key={domain.id} domainId={domain.id} hostname={domain.hostname} onStatus={setSesStatus} />
+				: selected === "brevo" ? <BrevoDomainSection key={domain.id} domainId={domain.id} hostname={domain.hostname} onStatus={setBrevoStatus} />
 				: null}
 		</ProviderSection>
 	);

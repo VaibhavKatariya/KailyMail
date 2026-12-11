@@ -1053,6 +1053,12 @@
         "ALTER TABLE `mailboxes` ADD `auto_reply_end_at` integer;",
         "ALTER TABLE `mailboxes` ADD `auto_reply_activated_at` integer;"
       ]
+    },
+    {
+      "name": "0113_brevo_sending.sql",
+      "statements": [
+        "ALTER TABLE `app_settings` ADD `brevo_api_key` text;"
+      ]
     }
   ]
 }
