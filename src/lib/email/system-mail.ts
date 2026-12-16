@@ -84,6 +84,7 @@ export async function pickSystemSender(
 		.from(domains)
 		.where(and(
 			ne(domains.sendingProvider, "none"),
+			eq(domains.sendAs, false),
 			...(hostname ? [eq(domains.hostname, hostname.toLowerCase())] : []),
 		))
 		.limit(50);

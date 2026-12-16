@@ -25,6 +25,7 @@ export { Field } from "./patterns/field";
 export { PageHeader, SectionHeading, PanelSection } from "./patterns/heading";
 export { IconButton } from "./patterns/icon-button";
 export { Panel } from "./patterns/panel";
+export { Table, TableAction } from "./patterns/table";
 export { Toolbar, ToolbarButton, ToolbarDivider, ToolbarOverflow } from "./patterns/toolbar";
 export type { SelectProps } from "./primitives/select-types";
 export type { TooltipProps } from "./primitives/tooltip-types";

@@ -23,11 +23,14 @@ export default function GeneralSettingsPage() {
 	const [davEnabled, setDavEnabled] = useState(false);
 	const [davSaving, setDavSaving] = useState(false);
 	const [davStatus, setDavStatus] = useState("");
+	const [sendAsEnabled, setSendAsEnabled] = useState(false);
+	const [sendAsSaving, setSendAsSaving] = useState(false);
+	const [sendAsStatus, setSendAsStatus] = useState("");
 
 	useEffect(() => {
 		let active = true;
 		void loadGeneralSettings().then((settings) => {
-			if (active) { setMaxMb(settings.outboundAttachmentMaxMb); setCeilingMb(settings.outboundAttachmentCeilingMb); setUnlimited(settings.driveStorageLimitGb === null); if (settings.driveStorageLimitGb !== null) setLimitGb(settings.driveStorageLimitGb); setDavEnabled(settings.davEnabled); setLoaded(true); }
+			if (active) { setMaxMb(settings.outboundAttachmentMaxMb); setCeilingMb(settings.outboundAttachmentCeilingMb); setUnlimited(settings.driveStorageLimitGb === null); if (settings.driveStorageLimitGb !== null) setLimitGb(settings.driveStorageLimitGb); setDavEnabled(settings.davEnabled); setSendAsEnabled(settings.sendAs.enabled); setLoaded(true); }
 		}).catch((error) => { if (active) setStatus(error instanceof Error ? error.message : t("general.loadFailed")); });
 		return () => { active = false; };
 	}, [t]);
@@ -72,6 +75,19 @@ export default function GeneralSettingsPage() {
 		} finally { setDavSaving(false); }
 	}
 
+	async function saveSendAs(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		setSendAsSaving(true);
+		setSendAsStatus("");
+		try {
+			const settings = await saveGeneralSettings({ sendAsEnabled });
+			setSendAsEnabled(settings.sendAs.enabled);
+			setSendAsStatus(t("general.saved"));
+		} catch (error) {
+			setSendAsStatus(error instanceof Error ? error.message : t("general.saveFailed"));
+		} finally { setSendAsSaving(false); }
+	}
+
 	return <div className="space-y-6">
 		<div><h1 className="text-2xl md:text-3xl font-medium text-neutral-900">{t("general.title")}</h1><p className="mt-2 text-sm text-neutral-500">{t("general.description")}</p></div>
 		<Card className="rounded-3xl border-0 bg-white p-6">
@@ -91,6 +107,15 @@ export default function GeneralSettingsPage() {
 				<p className="text-sm text-neutral-500">{t("general.driveHint")}</p>
 				{driveStatus && <p role="status" className="text-sm text-neutral-700">{driveStatus}</p>}
 				<Button type="submit" disabled={!loaded || driveSaving || (!unlimited && !(limitGb > 0))}>{driveSaving ? t("common.saving") : t("general.save")}</Button>
+			</form></CardContent>
+		</Card>
+		<Card className="rounded-3xl border-0 bg-surface p-6">
+			<CardHeader className="py-0"><CardTitle>{t("general.sendAs")}</CardTitle></CardHeader>
+			<CardContent className="pt-6"><form onSubmit={saveSendAs} className="space-y-4">
+				<div className="flex items-center gap-3"><Switch id="send-as-enabled" checked={sendAsEnabled} onCheckedChange={setSendAsEnabled} disabled={!loaded || sendAsSaving} /><Label htmlFor="send-as-enabled">{t("general.sendAsEnabled")}</Label></div>
+				<p className="text-sm text-fg-muted">{t("general.sendAsHint")}</p>
+				{sendAsStatus && <p role="status" className="text-sm text-fg">{sendAsStatus}</p>}
+				<Button type="submit" disabled={!loaded || sendAsSaving}>{sendAsSaving ? t("common.saving") : t("general.save")}</Button>
 			</form></CardContent>
 		</Card>
 		<Card className="rounded-3xl border-0 bg-white p-6">

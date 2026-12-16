@@ -589,6 +589,14 @@
       "statements": [
         "ALTER TABLE `app_settings` ADD `brevo_api_key` longtext;"
       ]
+    },
+    {
+      "name": "0038_send_as.sql",
+      "statements": [
+        "ALTER TABLE `app_settings` ADD `send_as_enabled` boolean NOT NULL DEFAULT false;",
+        "ALTER TABLE `domains` ADD `send_as` boolean NOT NULL DEFAULT false;",
+        "CREATE TABLE `send_as_addresses` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`address` varchar(191) NOT NULL,\n\t`name` longtext,\n\t`reply_to` longtext,\n\t`method` varchar(64) NOT NULL DEFAULT 'none',\n\t`status` varchar(64) NOT NULL DEFAULT 'pending',\n\t`code_hash` longtext,\n\t`code_expires_at` bigint,\n\t`code_attempts` bigint NOT NULL DEFAULT 0,\n\t`smtp_host` longtext,\n\t`smtp_port` bigint,\n\t`smtp_security` varchar(64),\n\t`smtp_username` longtext,\n\t`smtp_password` longtext,\n\t`domain_id` varchar(191),\n\t`verified_at` bigint,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `send_as_addresses_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `send_as_addresses_user_address_idx` UNIQUE(`user_id`,`address`),\n\tKEY `send_as_addresses_domain_idx` (`domain_id`),\n\tCONSTRAINT `send_as_addresses_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `send_as_addresses_domain_id_fk` FOREIGN KEY (`domain_id`) REFERENCES `domains`(`id`) ON DELETE set null\n);"
+      ]
     }
   ]
 }

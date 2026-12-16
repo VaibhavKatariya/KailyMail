@@ -72,6 +72,7 @@ export function createNodeRuntime(): NodeRuntime {
 		// Whether a reverse proxy sits in front: its x-forwarded-proto is then trusted (server/index.ts).
 		TRUST_PROXY: optional("TRUST_PROXY"),
 		INBOUND_WEBHOOK_SECRET: optional("INBOUND_WEBHOOK_SECRET"),
+		KAILYMAIL_ENCRYPTION_KEY: optional("KAILYMAIL_ENCRYPTION_KEY"),
 		BACKUP_RECOVERY_SECRET: optional("BACKUP_RECOVERY_SECRET"),
 		// Resend provider settings (src/lib/email/outbound-provider.ts, resend-api.ts): the key fallback and a
 		// Resend-compatible API, read from env on Workers and passed through here for the Node runtime.

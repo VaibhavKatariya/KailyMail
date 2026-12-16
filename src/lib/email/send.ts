@@ -21,6 +21,7 @@ import { buildTrackingPixelUrl, injectTrackingPixel, resolveTrackingOrigin } fro
 import { getComposePreferences } from "@/lib/compose/preferences";
 import { getMailboxDomainAddresses } from "@/lib/mailboxes/domain-addresses";
 import { assertNoSuppressedRecipients, dropSuppressedRecipients } from "@/lib/deliverability/suppression";
+import { findVerifiedSendAs, resolveSendAsRoute } from "@/lib/send-as/service";
 
 export type SendEmailInput = {
 	userId: string;
@@ -226,7 +227,9 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 			.where(eq(mailboxes.id, mailboxId))
 			.limit(1);
 		const fromAddress = getEmailAddress(from).toLowerCase();
-		if (!mailbox || mailbox.disabled || !(await getMailboxDomainAddresses(db, mailbox)).includes(fromAddress)) {
+		const isMailboxAddress = mailbox && !mailbox.disabled ? (await getMailboxDomainAddresses(db, mailbox)).includes(fromAddress) : false;
+		const sendAsRow = mailbox && !mailbox.disabled && !isMailboxAddress ? await findVerifiedSendAs(env, input.userId, fromAddress) : null;
+		if (!mailbox || mailbox.disabled || (!isMailboxAddress && !sendAsRow)) {
 			throw new Error("The sender address is no longer available for this mailbox");
 		}
 		// Nor may someone who was disabled or lost access to the mailbox since queueing it.
@@ -245,14 +248,22 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 			if (to.length === 0) throw new Error("All recipients are on the suppression list");
 		}
 		const toAddr = joinEmailAddressList(to);
-		const provider = await getOutboundProviderConfig(env, from);
-		// Files the provider cannot carry (Cloudflare's 5 MiB cap, or past 25 MB on Resend/SES)
+		const sendAsRoute = sendAsRow ? await resolveSendAsRoute(env, sendAsRow) : null;
+		const provider = sendAsRoute?.kind === "provider"
+			? sendAsRoute.config
+			: sendAsRoute?.kind === "smtp"
+				? null
+				: await getOutboundProviderConfig(env, from);
+		const outboundHeaders = sendAsRow?.replyTo && !Object.keys(headers).some((name) => name.toLowerCase() === "reply-to")
+			? { ...headers, "Reply-To": sendAsRow.replyTo }
+			: headers;
+		// Files the provider cannot carry (Cloudflare's 5 MiB cap, or past 20 MB on Resend/SES/Brevo/SMTP)
 		// go out as download links; the admin's outgoing limit still applies.
-		const prepared = await prepareOutboundAttachments(env, provider.provider, attachments, {
+		const prepared = await prepareOutboundAttachments(env, provider ? provider.provider : "ses", attachments, {
 			subject: input.subject,
 			html: input.html,
 			text: input.text,
-			headers,
+			headers: outboundHeaders,
 			publicOrigin: input.publicOrigin,
 			locale: input.locale,
 		});
@@ -260,28 +271,26 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 			await db.update(messages).set({ textBody: prepared.text ?? null, htmlBody: prepared.html ?? null }).where(eq(messages.id, messageId));
 		}
 		const html = input.trackOpens && prepared.html ? await withTrackingPixel(env, messageId, from, prepared.html, input.publicOrigin) : prepared.html;
-		const response = await sendThroughProvider(
-			env,
-			provider,
-			{
-				from,
-				to,
-				cc,
-				bcc,
-				subject: input.subject,
-				headers,
-				html,
-				text: prepared.text,
-				attachments: prepared.attachments.map((attachment) => ({
-					filename: attachment.filename,
-					type: attachment.type,
-					content: attachment.content,
-					disposition: attachment.disposition === "inline" && attachment.contentId ? "inline" : "attachment",
-					contentId: attachment.contentId,
-				})),
-			},
-			jobId,
-		);
+		const outgoing = {
+			from,
+			to,
+			cc,
+			bcc,
+			subject: input.subject,
+			headers: outboundHeaders,
+			html,
+			text: prepared.text,
+			attachments: prepared.attachments.map((attachment) => ({
+				filename: attachment.filename,
+				type: attachment.type,
+				content: attachment.content,
+				disposition: (attachment.disposition === "inline" && attachment.contentId ? "inline" : "attachment") as "inline" | "attachment",
+				contentId: attachment.contentId,
+			})),
+		};
+		const response = sendAsRoute?.kind === "smtp"
+			? await sendAsRoute.send(outgoing)
+			: await sendThroughProvider(env, provider!, outgoing, jobId);
 		accepted = true;
 
 		// A fresh message starts its own conversation; Cloudflare's Message-ID is what

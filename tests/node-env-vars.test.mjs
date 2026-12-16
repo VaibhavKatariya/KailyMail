@@ -25,6 +25,7 @@ const forwarded = {
 	APNS_TEAM_ID: "team",
 	APNS_PRIVATE_KEY: "pem",
 	APNS_RELAY_URL: "https://relay.example.com",
+	KAILYMAIL_ENCRYPTION_KEY: "test-encryption-key",
 };
 
 test("the Node runtime env carries the documented variables, including the signed-header hardening flag", (t) => {
