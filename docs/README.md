@@ -2,7 +2,7 @@
 
 Guides for setting up and running KailyMail. Looking for how to use the app? See the [usage guides](usage/README.md).
 
-> **License & Attribution (GNU AGPL-3.0 §5(a) / §13):** KailyMail is a modified derivative of kailymail (Copyright © 2026 Hieu Nguyen), licensed under the GNU Affero General Public License v3.0. See [LICENSE](../LICENSE).
+> **License & Attribution (GNU AGPL-3.0 §5(a) / §13):** KailyMail is a modified derivative of kailymail (Copyright © 2026 Vaibhav Katariya), licensed under the GNU Affero General Public License v3.0. See [LICENSE](../LICENSE).
 
 ## Deploy
 
