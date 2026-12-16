@@ -4,6 +4,7 @@ import { isReportAddressReserved } from "@/lib/deliverability/report-address";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { getEnv } from "@/lib/cloudflare";
 import { getDb } from "@/db";
+import { setDefaultPromotions } from "@/lib/promotions/settings";
 import { domains, mailboxAliases, mailboxes, users } from "@/db/schema";
 import { authenticateAdminApiKey, canShareAdminMailboxes } from "@/lib/api/admin-auth";
 import { canManageUserAccount, canManageUsers, isPrimaryAdmin } from "@/lib/auth/admin";
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
 		await db.delete(mailboxes).where(eq(mailboxes.id, id));
 		return NextResponse.json({ error: error instanceof Error ? error.message : "Failed to create Cloudflare routing rule" }, { status: 502 });
 	}
+	await setDefaultPromotions(db, id);
 	await createAuditLog(env, {
 		actorUserId: auth.userId,
 		targetUserId: ownerUserId,
