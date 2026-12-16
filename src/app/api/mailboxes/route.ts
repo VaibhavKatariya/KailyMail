@@ -4,6 +4,7 @@ import { isReportAddressReserved } from "@/lib/deliverability/report-address";
 import { and, eq, isNull } from "drizzle-orm";
 import { getEnv } from "@/lib/cloudflare";
 import { getDb } from "@/db";
+import { setDefaultPromotions } from "@/lib/promotions/settings";
 import { domains, mailboxAliases, mailboxes, users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/cookies";
 import { canManageUserAccount, isPrimaryAdmin } from "@/lib/auth/admin";
@@ -129,6 +130,7 @@ export async function POST(request: Request) {
 		const message = err instanceof Error ? err.message : "Failed to create Cloudflare routing rule";
 		return NextResponse.json({ error: message }, { status: 502 });
 	}
+	await setDefaultPromotions(db, id);
 
 	const address = `${localPart}@${domain.hostname}`;
 
