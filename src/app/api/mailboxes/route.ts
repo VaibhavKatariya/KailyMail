@@ -16,6 +16,8 @@ import { ensureMailboxDomainRouting, getMailboxDomainAddresses } from "@/lib/mai
 import { normalizeRecipientLocalPart } from "@/lib/email/recipient-address";
 import { ensurePersonalMailbox } from "./utils";
 import { tracksAccountIdentity } from "@/lib/profile/identity-utils";
+import { getMailboxAccessLevel } from "@/lib/mailboxes/access";
+import { listVerifiedSendAsAddresses } from "@/lib/send-as/service";
 
 export async function GET(request: Request) {
 	const env = getEnv();
@@ -31,10 +33,17 @@ export async function GET(request: Request) {
 	}));
 	if (view === "selection") return NextResponse.json({ mailboxes: options });
 
-	const senderOptions = Promise.all(rows.map(async (mailbox) => ({
-		id: mailbox.id,
-		senderAddresses: await getMailboxDomainAddresses(db, mailbox),
-	})));
+	// Verified Send-as addresses belong to the acting user and can only be chosen on mailboxes they may send from.
+	const verifiedSendAs = await listVerifiedSendAsAddresses(env, user.id);
+	const senderOptions = Promise.all(rows.map(async (mailbox) => {
+		const ownAddresses = await getMailboxDomainAddresses(db, mailbox);
+		if (!verifiedSendAs.length) return { id: mailbox.id, senderAddresses: ownAddresses };
+		const access = await getMailboxAccessLevel(db, user, mailbox.id);
+		if (!access?.canSendOnBehalf) return { id: mailbox.id, senderAddresses: ownAddresses };
+		const seen = new Set(ownAddresses.map((address) => address.toLowerCase()));
+		const extra = verifiedSendAs.filter((address) => !seen.has(address.toLowerCase()));
+		return { id: mailbox.id, senderAddresses: [...ownAddresses, ...extra] };
+	}));
 	if (view === "senders") return NextResponse.json({ mailboxes: await senderOptions });
 
 	const entitlements = getFeatureEntitlements();

@@ -309,6 +309,12 @@ Row of icon actions, such as the one above an email. `Toolbar` needs `aria-label
 </Toolbar>
 ```
 
+### Table, TableAction
+Table for lists of records, shaped like `List`: header bar with rounded top corners, then one white row per record with a small gap between rows. Place it on the page background, not on a white panel. Scrolls sideways on narrow screens. Write plain `thead`/`tbody`/`tr`/`th`/`td` inside. Row actions are `TableAction` (icon button with a tooltip; `name` identifies the row for screen readers).
+```tsx
+<Table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Laptop</td></tr></tbody></Table>
+```
+
 ## Don't
 
 Each of these exists in the codebase today.

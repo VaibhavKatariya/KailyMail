@@ -13,7 +13,8 @@ CF_TOKEN=your_api_token_with_zone_email_permissions
 # TURNSTILE_SECRET_KEY=your_turnstile_secret_key
 # NEXT_PUBLIC_TURNSTILE_SITE_KEY=your_turnstile_site_key
 
-# Optional: encrypt saved external MCP server tokens at rest (16+ characters).
+# Optional: encrypt saved external MCP server tokens and Send-as SMTP logins at rest (16+ characters).
+# KAILYMAIL_ENCRYPTION_KEY=change-me-to-a-32-char-random-string
 # MCP_ENCRYPTION_KEY=change-me-to-a-32-char-random-string
 
 # The Worker uses the AI binding in wrangler.jsonc. Override its chat/draft model if needed.

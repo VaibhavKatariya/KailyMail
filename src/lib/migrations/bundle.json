@@ -1059,6 +1059,16 @@
       "statements": [
         "ALTER TABLE `app_settings` ADD `brevo_api_key` text;"
       ]
+    },
+    {
+      "name": "0114_send_as.sql",
+      "statements": [
+        "ALTER TABLE `app_settings` ADD `send_as_enabled` integer DEFAULT false NOT NULL;",
+        "ALTER TABLE `domains` ADD `send_as` integer DEFAULT false NOT NULL;",
+        "CREATE TABLE `send_as_addresses` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`user_id` text NOT NULL,\n\t`address` text NOT NULL,\n\t`name` text,\n\t`reply_to` text,\n\t`method` text DEFAULT 'none' NOT NULL,\n\t`status` text DEFAULT 'pending' NOT NULL,\n\t`code_hash` text,\n\t`code_expires_at` integer,\n\t`code_attempts` integer DEFAULT 0 NOT NULL,\n\t`smtp_host` text,\n\t`smtp_port` integer,\n\t`smtp_security` text,\n\t`smtp_username` text,\n\t`smtp_password` text,\n\t`domain_id` text,\n\t`verified_at` integer,\n\t`created_at` integer NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,\n\tFOREIGN KEY (`domain_id`) REFERENCES `domains`(`id`) ON UPDATE no action ON DELETE set null\n);",
+        "CREATE UNIQUE INDEX `send_as_addresses_user_address_idx` ON `send_as_addresses` (`user_id`,`address`);",
+        "CREATE INDEX `send_as_addresses_domain_idx` ON `send_as_addresses` (`domain_id`);"
+      ]
     }
   ]
 }

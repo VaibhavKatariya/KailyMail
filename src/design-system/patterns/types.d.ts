@@ -13,6 +13,10 @@ export type PageHeaderProps = {
 	className?: string;
 };
 
+export type TableProps = ComponentPropsWithoutRef<"table">;
+
+export type TableActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> & { label: string; name?: string };
+
 export type SectionHeadingProps = PageHeaderProps & { level?: 2 | 3 };
 
 export type PanelSectionProps = PageHeaderProps & { children: ReactNode; id?: string };
@@ -26,6 +30,10 @@ export type FieldProps = {
 	className?: string;
 };
 
+export type TableProps = ComponentPropsWithoutRef<"table">;
+
+export type TableActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> & { label: string; name?: string };
+
 export type AlertProps = HTMLAttributes<HTMLDivElement> & {
 	tone: "danger" | "warning" | "success";
 	shape?: "inline" | "banner";
@@ -37,6 +45,10 @@ export type SpinnerProps = {
 	size?: "sm" | "md" | "lg";
 	className?: string;
 };
+
+export type TableProps = ComponentPropsWithoutRef<"table">;
+
+export type TableActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> & { label: string; name?: string };
 
 export type ProgressBarProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "aria-label"> & {
 	/** 0 to 100. */
@@ -109,3 +121,7 @@ export type ToolbarOverflowProps = {
 	disabled?: boolean;
 	className?: string;
 };
+
+export type TableProps = ComponentPropsWithoutRef<"table">;
+
+export type TableActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> & { label: string; name?: string };
