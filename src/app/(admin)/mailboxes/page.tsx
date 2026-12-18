@@ -168,10 +168,11 @@ export default function MailboxesPage() {
 						</DialogHeader>
 						<div className="space-y-4">
 							{mailboxes.data?.canCreateShared && (
-								<div className="space-y-2">
+								<div className="flex flex-col gap-2">
 									<Label htmlFor="mailbox-type">{t("mailboxes.type")}</Label>
 									<Select
 										id="mailbox-type"
+										className="py-2"
 										value={mailboxType}
 										onChange={(event) => setMailboxType(event.target.value as "personal" | "shared")}
 									>
@@ -181,10 +182,11 @@ export default function MailboxesPage() {
 								</div>
 							)}
 							{mailboxType === "personal" ? (
-							<div className="space-y-2">
+							<div className="flex flex-col gap-2">
 								<Label htmlFor="mailbox-owner">{t("mailboxes.account")}</Label>
 								<Select
 									id="mailbox-owner"
+									className="py-2"
 									value={ownerUserId}
 									onChange={(event) => {
 										const owner = mailboxOwners.find((item) => item.id === event.target.value);
@@ -204,7 +206,7 @@ export default function MailboxesPage() {
 									{t("mailboxes.sharedHint")}
 								</p>
 							)}
-							<div className="space-y-2">
+							<div className="flex flex-col gap-2">
 								<Label htmlFor="mailbox-name">{t("common.name")}</Label>
 								<Input
 									id="mailbox-name"
@@ -213,7 +215,7 @@ export default function MailboxesPage() {
 									placeholder={t("mailboxes.namePlaceholder")}
 								/>
 							</div>
-							<div className="space-y-2">
+							<div className="flex flex-col gap-2">
 								<Label htmlFor="mailbox-username">{t("mailboxes.emailAddress")}</Label>
 								<div className="flex h-10 overflow-hidden rounded-md border border-line bg-surface focus-within:border-line-strong focus-within:ring-2 focus-within:ring-focus/20">
 									<Input
