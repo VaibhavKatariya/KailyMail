@@ -10,7 +10,7 @@ import type { IconButtonProps } from "./types";
  */
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
 	({ className, type = "button", ...props }, ref) => (
-		<button ref={ref} type={type} className={cn("rounded-full p-2 text-fg-secondary hover:bg-surface-muted", className)} {...props} />
+		<button ref={ref} type={type} className={cn("rounded-full p-2 text-fg-secondary transition-colors hover:bg-surface-muted hover:text-fg", className)} {...props} />
 	),
 );
 IconButton.displayName = "IconButton";

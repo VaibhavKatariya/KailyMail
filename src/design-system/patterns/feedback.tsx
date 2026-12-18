@@ -5,14 +5,14 @@ import { cn } from "@/lib/utils";
 import type { AlertProps, ProgressBarProps, SlotDivProps, SpinnerProps } from "./types";
 
 const alertTones = {
-	danger: "border-danger-line bg-danger-tint text-danger-strong",
+	danger: "border-danger-line bg-danger-tint text-danger-text",
 	warning: "border-warning-line bg-warning-tint text-warning",
 	success: "border-success-line bg-success-tint text-success",
 } as const;
 
 const alertShapes = {
 	inline: "rounded-lg",
-	banner: "rounded-2xl font-medium",
+	banner: "rounded-xl font-medium",
 } as const;
 
 /**
@@ -33,7 +33,7 @@ export function Alert({ tone, shape = "inline", className, ...props }: AlertProp
  */
 export function InfoRow({ asChild = false, className, ...props }: SlotDivProps) {
 	const Comp: React.ElementType = asChild ? Slot : "div";
-	return <Comp className={cn("flex items-start gap-3 rounded-xl bg-surface-subtle p-4", className)} {...props} />;
+	return <Comp className={cn("flex items-start gap-3 rounded-xl border border-line bg-surface-subtle p-4 text-fg", className)} {...props} />;
 }
 
 /**

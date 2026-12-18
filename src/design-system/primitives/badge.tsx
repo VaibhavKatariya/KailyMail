@@ -6,13 +6,13 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        success: "border-transparent bg-green-600/10 text-green-800",
-        warning: "border-transparent bg-warning-tint text-warning",
+        success: "border-success-line bg-success-tint text-success",
+        warning: "border-warning-line bg-warning-tint text-warning",
         default:
-          "border-transparent bg-neutral-900 text-neutral-50",
+          "border-transparent bg-primary text-on-fill",
         secondary:
-          "border-transparent bg-neutral-100 text-neutral-900",
-        outline: "bg-neutral-100 border-transparent",
+          "border-transparent bg-surface-muted text-fg",
+        outline: "border-line bg-surface text-fg-body",
       },
     },
     defaultVariants: { variant: "default" },

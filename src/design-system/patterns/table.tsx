@@ -15,7 +15,7 @@ export function Table({ className, ...props }: TableProps) {
 		<div className="overflow-x-auto">
 			<table
 				className={cn(
-					"w-full border-separate border-spacing-y-1 text-left text-sm [&_th]:bg-surface [&_th]:px-5 [&_th]:py-3 [&_th]:text-xs [&_th]:font-medium [&_th]:uppercase [&_th]:text-fg-muted [&_th:first-child]:rounded-tl-3xl [&_th:last-child]:rounded-tr-3xl [&_td]:bg-surface [&_td]:px-5 [&_td]:py-4 [&_td]:align-middle [&_td:first-child]:rounded-l-lg [&_td:last-child]:rounded-r-lg [&_tbody_tr:last-child_td:first-child]:rounded-bl-3xl [&_tbody_tr:last-child_td:last-child]:rounded-br-3xl",
+					"w-full border-separate border-spacing-y-1 text-left text-sm [&_th]:border-y [&_th]:border-line [&_th]:bg-surface [&_th]:px-5 [&_th]:py-3 [&_th]:text-xs [&_th]:font-medium [&_th]:uppercase [&_th]:text-fg-muted [&_th:first-child]:rounded-tl-xl [&_th:first-child]:border-l [&_th:last-child]:rounded-tr-xl [&_th:last-child]:border-r [&_td]:border-y [&_td]:border-line [&_td]:bg-surface [&_td]:px-5 [&_td]:py-4 [&_td]:align-middle [&_td]:text-fg [&_td:first-child]:rounded-l-md [&_td:first-child]:border-l [&_td:last-child]:rounded-r-md [&_td:last-child]:border-r [&_tbody_tr:last-child_td:first-child]:rounded-bl-xl [&_tbody_tr:last-child_td:last-child]:rounded-br-xl",
 					className,
 				)}
 				{...props}

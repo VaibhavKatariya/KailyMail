@@ -2,12 +2,13 @@ import type * as Menu from "@radix-ui/react-dropdown-menu";
 import type { ButtonHTMLAttributes, ComponentPropsWithoutRef, HTMLAttributes, ReactNode } from "react";
 
 export type PanelProps = HTMLAttributes<HTMLElement> & {
-	radius?: "2xl" | "3xl";
+	radius?: "xl" | "2xl" | "3xl";
 	padding?: "none" | "md" | "lg";
 	asChild?: boolean;
 };
 
 export type PageHeaderProps = {
+	eyebrow?: string;
 	title: ReactNode;
 	description?: ReactNode;
 	className?: string;
@@ -30,10 +31,6 @@ export type FieldProps = {
 	className?: string;
 };
 
-export type TableProps = ComponentPropsWithoutRef<"table">;
-
-export type TableActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> & { label: string; name?: string };
-
 export type AlertProps = HTMLAttributes<HTMLDivElement> & {
 	tone: "danger" | "warning" | "success";
 	shape?: "inline" | "banner";
@@ -45,10 +42,6 @@ export type SpinnerProps = {
 	size?: "sm" | "md" | "lg";
 	className?: string;
 };
-
-export type TableProps = ComponentPropsWithoutRef<"table">;
-
-export type TableActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> & { label: string; name?: string };
 
 export type ProgressBarProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "aria-label"> & {
 	/** 0 to 100. */
@@ -121,7 +114,3 @@ export type ToolbarOverflowProps = {
 	disabled?: boolean;
 	className?: string;
 };
-
-export type TableProps = ComponentPropsWithoutRef<"table">;
-
-export type TableActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> & { label: string; name?: string };
