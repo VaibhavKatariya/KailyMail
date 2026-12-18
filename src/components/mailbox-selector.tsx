@@ -1,5 +1,6 @@
 "use client";
-import { alertDialog, confirmDestructive } from "@/components/ui/confirm-dialog";
+import { alertDialog, Button, confirmDestructive, IconButton, Skeleton, Tooltip, zLayer } from "@/design-system";
+import { cn } from "@/lib/utils";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -24,8 +25,6 @@ import { PROFILE_NAME_CHANGED_EVENT } from "@/lib/profile/name-client";
 import type { ProfileAvatarChangedDetail, ProfileNameChangedDetail } from "@/lib/profile/types";
 import { MAILBOX_AVATAR_CHANGED_EVENT } from "@/lib/mailboxes/avatar-client";
 import type { MailboxAvatarChangedDetail } from "@/lib/mailboxes/avatar-client-types";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip } from "@/components/ui/tooltip";
 import type {
 	AccountAvatarProps,
 	MailboxAccountRowProps,
@@ -69,7 +68,7 @@ function AccountAvatar({
 			<ProgressiveAvatarImage
 				src={avatarUrl}
 				alt={t("account.profilePicture", { name })}
-				className={`${sizeClass} shrink-0 rounded-full border border-neutral-200 object-cover`}
+				className={`${sizeClass} shrink-0 rounded-full border border-line object-cover`}
 				skipPreview={size === "small"}
 				onError={() => {
 					setImageFailed(true);
@@ -84,7 +83,7 @@ function AccountAvatar({
 	if (placeholder) {
 		return (
 			<div
-				className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-neutral-200 text-neutral-500`}
+				className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-surface-muted text-fg-muted`}
 				aria-hidden="true"
 			>
 				<UserRound className={iconClass} />
@@ -94,7 +93,7 @@ function AccountAvatar({
 
 	return (
 		<div
-			className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-blue-600 font-semibold text-white`}
+			className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-on-fill`}
 			style={getAvatarColorStyle(colorSeed)}
 			aria-hidden="true"
 		>
@@ -108,10 +107,11 @@ function MailboxAccountRow({ mailbox, unread, avatarUrl, onSelect }: MailboxAcco
 	const name = getMailboxName(mailbox);
 
 	return (
-		<button
+		<Button
 			type="button"
+			variant="ghost"
 			onClick={onSelect}
-			className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-blue-50 active:bg-blue-50"
+			className="flex h-auto w-full items-center justify-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors hover:bg-surface-muted active:bg-surface-muted"
 		>
 			<AccountAvatar
 				name={name}
@@ -121,23 +121,23 @@ function MailboxAccountRow({ mailbox, unread, avatarUrl, onSelect }: MailboxAcco
 			/>
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center gap-1.5">
-					<p className="truncate text-sm font-semibold text-neutral-900">{name}</p>
+					<p className="truncate text-sm font-semibold text-fg">{name}</p>
 					{mailbox.type === "shared" && (
 						<Tooltip label={t("account.sharedInbox")}>
-							<span title={t("account.sharedInbox")} aria-label={t("account.sharedInbox")} className="shrink-0 text-blue-600">
+							<span title={t("account.sharedInbox")} aria-label={t("account.sharedInbox")} className="shrink-0 text-accent">
 								<UsersRound className="h-3.5 w-3.5" />
 							</span>
 						</Tooltip>
 					)}
 				</div>
-				<p className="truncate text-xs text-neutral-500">{getMailboxAddress(mailbox)}</p>
+				<p className="truncate text-xs text-fg-muted">{getMailboxAddress(mailbox)}</p>
 			</div>
 			{unread > 0 && (
-				<span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+				<span className="rounded-md border border-line bg-surface-subtle px-1.5 py-0.5 font-mono text-xs font-medium text-fg-secondary">
 					{unread > 99 ? "99+" : unread}
 				</span>
 			)}
-		</button>
+		</Button>
 	);
 }
 
@@ -298,19 +298,21 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 		<AppsMenu user={user} />
 		<div ref={ref} className="relative">
 			{hydrated ? (
-				<button
+				<Button
 					type="button"
+					variant="ghost"
+					size="icon"
 					onClick={() => setOpen((value) => !value)}
-					className="rounded-full p-1 transition-colors hover:bg-neutral-200"
+					className="rounded-full p-1 transition-colors hover:bg-surface-muted"
 					aria-label={t("account.openMenu")}
 					aria-expanded={open}
 				>
 					{triggerAvatar}
-				</button>
+				</Button>
 			) : (
 				<Link
 					href="/inbox"
-					className="inline-flex rounded-full p-1 transition-colors hover:bg-neutral-200"
+					className="inline-flex rounded-full p-1 transition-colors hover:bg-surface-muted"
 					aria-label={t("navigation.inbox")}
 				>
 					{triggerAvatar}
@@ -318,12 +320,12 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 			)}
 
 			{open && (
-				<div className="absolute right-0 top-14 w-[360px] overflow-hidden rounded-[28px] border border-neutral-200 bg-[#eef3fb] p-3 shadow-2xl shadow-neutral-900/20 max-h-[82vh] overflow-y-auto z-90">
-					<div className="rounded-[22px] bg-white px-2 py-2">
+				<div className={cn("absolute right-0 top-12 w-88 overflow-hidden rounded-xl border border-line bg-canvas p-2 shadow-floating max-h-[82vh] overflow-y-auto", zLayer.menuRaised)}>
+					<div className="rounded-lg border border-line bg-surface p-1">
 						<Link
 							href="/inbox"
 							onClick={() => setOpen(false)}
-							className="flex items-center gap-4 rounded-2xl px-3 py-3 transition-colors hover:bg-blue-50 active:bg-blue-50"
+							className="flex items-center gap-3.5 rounded-md px-3 py-2.5 transition-colors hover:bg-surface-muted active:bg-surface-muted"
 						>
 							<AccountAvatar
 								name={selectedName}
@@ -338,32 +340,33 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 							/>
 							<div className="min-w-0 flex-1">
 								<div className="flex items-center gap-2">
-									<p className="truncate text-lg font-semibold text-neutral-900">{selectedName}</p>
+									<p className="truncate text-lg font-semibold text-fg">{selectedName}</p>
 									{selectedMailbox?.type === "shared" && (
 										<Tooltip label={t("account.sharedInbox")}>
-											<span title={t("account.sharedInbox")} aria-label={t("account.sharedInbox")} className="shrink-0 text-blue-600">
+											<span title={t("account.sharedInbox")} aria-label={t("account.sharedInbox")} className="shrink-0 text-accent">
 												<UsersRound className="h-4 w-4" />
 											</span>
 										</Tooltip>
 									)}
 								</div>
-								<p className="truncate text-sm text-neutral-500">
+								<p className="truncate text-sm text-fg-muted">
 									{selectedEmail}
 								</p>
 							</div>
-							<Check className="h-5 w-5 shrink-0 text-blue-600" />
+							<Check className="h-5 w-5 shrink-0 text-accent" />
 						</Link>
 						{otherMailboxes.length > 0 && (
-							<div className="mt-3 border-t border-neutral-100 pt-2">
-								<button
+							<div className="mt-1.5 border-t border-line-subtle pt-1.5">
+								<Button
 									type="button"
+									variant="ghost"
 									onClick={() => setInboxesOpen((value) => !value)}
 									aria-expanded={inboxesOpen}
-									className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500 hover:bg-[#f2f6fc]"
+									className="flex h-auto w-full items-center justify-between rounded-md px-3 py-1.5 text-eyebrow hover:bg-surface-muted"
 								>
 									{t("account.inboxes", { count: otherMailboxes.length })}
 									<ChevronDown size={16} className={`transition-transform ${inboxesOpen ? "rotate-180" : ""}`} />
-								</button>
+								</Button>
 								{inboxesOpen && otherMailboxes.map((mailbox) => {
 									const mailboxCount = counts.mailboxes.find((count) => count.mailboxId === mailbox.id);
 									return (
@@ -384,22 +387,23 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 						)}
 					</div>
 
-					<div className={`mt-2 rounded-[22px] ${otherAccounts.length > 0 ? "bg-white/55 p-1" : ""}`}>
+					<div className={cn("mt-2 rounded-lg border border-line bg-surface", otherAccounts.length > 0 && "p-1")}>
 						{otherAccounts.length > 0 && (
-							<p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+							<p className="px-3 pb-1 pt-2 text-eyebrow">
 								{t("account.otherAccounts")}
 							</p>
 						)}
-						<div className="divide-y divide-neutral-100 overflow-hidden rounded-[18px] bg-white">
+						<div className="divide-y divide-line-subtle overflow-hidden rounded-md bg-surface">
 							{otherAccounts.map((account) => (
 								<div
 									key={account.userId}
-									className="group flex items-center transition-colors hover:bg-blue-50 focus-within:bg-blue-50"
+									className="group flex items-center rounded-md transition-colors hover:bg-surface-muted focus-within:bg-surface-muted"
 								>
-									<button
+									<Button
 										type="button"
+										variant="ghost"
 										onClick={() => void switchAccount(account.userId)}
-										className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
+										className="flex h-auto min-w-0 flex-1 items-center justify-start gap-3 rounded-md px-3 py-2.5 text-left hover:bg-transparent"
 									>
 										<AccountAvatar
 											name={account.name}
@@ -408,53 +412,53 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 											avatarUrl={`/api/auth/accounts/${account.userId}/avatar`}
 										/>
 										<div className="min-w-0 flex-1">
-											<p className="truncate text-sm font-semibold text-neutral-900">{account.name}</p>
-											<p className="truncate text-xs text-neutral-500">{account.email}</p>
+											<p className="truncate text-sm font-semibold text-fg">{account.name}</p>
+											<p className="truncate text-xs text-fg-muted">{account.email}</p>
 										</div>
-									</button>
+									</Button>
 									<Tooltip label={t("account.signOut")}>
-										<button
-											type="button"
+										<IconButton
 											onClick={() => void signOutAccount(account)}
-											className="mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-500 opacity-0 transition-opacity hover:bg-white hover:text-neutral-900 focus-visible:opacity-100 group-hover:opacity-100"
+											className="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-md p-0 text-fg-muted opacity-0 transition-opacity hover:bg-surface hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
 											aria-label={t("account.signOut")}
 										>
 											<LogOut size={16} />
-										</button>
+										</IconButton>
 									</Tooltip>
 								</div>
 							))}
 							<Link
 								href="/login?add=1"
 								onClick={() => setOpen(false)}
-								className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-neutral-800 transition-colors hover:bg-blue-50 active:bg-blue-50"
+								className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-fg-body transition-colors hover:bg-surface-muted hover:text-fg"
 							>
-								<UserPlus size={18} className="text-neutral-600" />
+								<UserPlus size={16} className="text-fg-secondary" />
 								{t("account.addAnother")}
 							</Link>
 						</div>
 					</div>
 
-					<div className="mt-2 overflow-hidden rounded-[22px] bg-white">
+					<div className="mt-2 divide-y divide-line-subtle overflow-hidden rounded-lg border border-line bg-surface">
 						{user?.role === "admin" && (
 							<Link
 								href="/admin"
 								onClick={() => setOpen(false)}
-								className={`flex items-center gap-3 px-5 py-4 text-sm font-medium text-neutral-800 hover:bg-[#f2f6fc] ${adminActive ? "bg-blue-50" : ""}`}
+								className={`flex items-center gap-3 px-4 py-3 text-sm font-medium text-fg-body transition-colors hover:bg-surface-muted hover:text-fg ${adminActive ? "bg-surface-muted text-fg" : ""}`}
 							>
-								<ShieldCheck size={18} className="text-neutral-600" />
+								<ShieldCheck size={16} className="text-fg-secondary" />
 								{t("account.admin")}
-								{adminActive && <Check className="ml-auto h-4 w-4 text-blue-600" />}
+								{adminActive && <Check className="ml-auto h-4 w-4 text-accent" />}
 							</Link>
 						)}
-						<button
+						<Button
 							type="button"
+							variant="ghost"
 							onClick={logout}
-							className="flex w-full items-center gap-3 border-neutral-100 px-5 py-4 text-left not-first:border-t text-sm font-medium text-neutral-800 hover:bg-[#f2f6fc]"
+							className="flex h-auto w-full items-center justify-start gap-3 rounded-none px-4 py-3 text-left text-sm font-medium text-fg-body hover:bg-surface-muted hover:text-fg"
 						>
-							<LogOut size={18} className="text-neutral-600" />
+							<LogOut size={16} className="text-fg-secondary" />
 							{t("account.signOut")}
-						</button>
+						</Button>
 					</div>
 				</div>
 			)}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X } from "@/components/icons";
+import { Button } from "@/design-system";
 import { useLanguage } from "@/components/language-provider";
 import { HeaderSearch } from "@/components/header-search";
 import { useMailSearch } from "./mail-search-context";
@@ -31,27 +32,31 @@ export function MailSearchInput({ mobileEnd }: { mobileEnd?: boolean }) {
 			placeholder={showShortcutHints ? t("search.mailHint") : t("search.mail")}
 			inputProps={{ "data-mail-search-input": "" }}
 			trailing={input ? (
-				<button
+				<Button
 					type="button"
+					variant="ghost"
+					size="icon"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={() => {
 						setInput("");
 						setQuery("");
 					}}
-					className="rounded-full p-1 text-neutral-500 hover:bg-blue-100 hover:text-neutral-800"
+					className="h-6 w-6 rounded-md text-fg-muted hover:bg-surface-muted hover:text-fg"
 					aria-label={t("search.clear")}
 				>
 					<X className="h-4 w-4" />
-				</button>
+				</Button>
 			) : showShortcutHints ? (
-				<button
+				<Button
 					type="button"
+					variant="ghost"
+					size="icon"
 					onClick={openCommandPalette}
-					className="hidden sm:flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-neutral-500 bg-white/70 hover:bg-white border border-neutral-200/80 rounded-md shadow-2xs transition-colors"
+					className="hidden sm:inline-flex items-center gap-1 rounded border border-line bg-surface-subtle px-1.5 py-0.5 font-mono text-xs font-medium text-fg-muted hover:bg-surface-muted hover:text-fg"
 					title={t("search.openPalette")}
 				>
-					<span className="text-[11px] font-mono">⌘K</span>
-				</button>
+					⌘K
+				</Button>
 			) : null}
 		/>
 	);

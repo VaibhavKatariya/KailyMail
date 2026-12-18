@@ -8,6 +8,8 @@ import type { TranslationKey } from "@/lib/i18n/types";
 import { filterCommands, groupCommandsByCategory } from "./command-palette-utils";
 import { CommandPaletteItem } from "./command-palette-item";
 import { useDialogFocus } from "@/components/use-dialog-focus";
+import { Input, zLayer } from "@/design-system";
+import { cn } from "@/lib/utils";
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -74,20 +76,20 @@ function CommandPaletteDialog({
   }, [activeIndex, listboxId]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/40 dark:bg-black/55 backdrop-blur-xs animate-in fade-in duration-100">
+    <div className={cn("fixed inset-0 flex items-start justify-center pt-24 px-4 bg-black/40 dark:bg-black/55 backdrop-blur-xs animate-in fade-in duration-100", zLayer.menu)}>
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={t("palette.placeholder")}
-        className="relative w-full max-w-xl bg-white border border-neutral-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col z-10"
+        className="relative w-full max-w-xl bg-surface border border-line rounded-xl shadow-floating overflow-hidden flex flex-col z-10"
         onKeyDown={handleKeyDown}
       >
         {/* Search header */}
-        <div className="flex items-center px-4 py-3.5 border-b border-neutral-100 gap-3">
-          <Search className="w-5 h-5 text-neutral-400" />
-          <input
+        <div className="flex items-center px-4 py-3 border-b border-line-subtle gap-3">
+          <Search className="w-4 h-4 shrink-0 text-fg-muted" />
+          <Input
             ref={inputRef}
             type="text"
             value={query}
@@ -102,9 +104,9 @@ function CommandPaletteDialog({
             aria-autocomplete="list"
             aria-activedescendant={filteredCommands.length ? optionId(activeIndex) : undefined}
             aria-label={t("palette.placeholder")}
-            className="w-full bg-transparent text-neutral-900 placeholder-neutral-400 text-[15px] focus:outline-none"
+            className="h-auto w-full border-none bg-transparent px-0 py-0 text-sm text-fg placeholder:text-fg-muted shadow-none! ring-0! focus-visible:ring-0!"
           />
-          <kbd className="px-2 py-0.5 text-xs font-semibold text-neutral-500 bg-neutral-100 border border-neutral-200 rounded-md shadow-2xs">
+          <kbd className="px-1.5 py-0.5 font-mono text-xs font-medium text-fg-muted bg-surface-subtle border border-line rounded">
             ESC
           </kbd>
         </div>
@@ -112,13 +114,13 @@ function CommandPaletteDialog({
         {/* Results */}
         <div id={listboxId} role="listbox" aria-label={t("palette.placeholder")} className="max-h-80 overflow-y-auto p-2">
           {filteredCommands.length === 0 ? (
-            <div role="status" className="p-8 text-center text-sm text-neutral-500">
+            <div role="status" className="p-8 text-center text-sm text-fg-muted">
               {t("palette.noMatch", { query })}
             </div>
           ) : (
             Object.entries(grouped).map(([category, items]) => (
               <div key={category} role="group" aria-label={t(`shortcut.category.${category}` as TranslationKey)} className="mb-2 last:mb-0">
-                <div aria-hidden="true" className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <div aria-hidden="true" className="px-3 py-1 text-eyebrow">
                   {t(`shortcut.category.${category}` as TranslationKey)}
                 </div>
                 {items.map((item) => {
@@ -146,10 +148,10 @@ function CommandPaletteDialog({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2.5 bg-neutral-50 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500">
+        <div className="px-4 py-2.5 bg-surface-subtle border-t border-line-subtle flex items-center justify-between text-xs text-fg-muted">
           <div className="flex items-center gap-3">
             <span>
-              <kbd className="px-1.5 py-0.5 bg-neutral-200 rounded mr-1 text-[10px]">
+              <kbd className="px-1.5 py-0.5 bg-surface border border-line rounded mr-1 font-mono text-xs text-fg-muted">
                 ↑↓
               </kbd>
               {t("palette.navigate")}
@@ -159,7 +161,7 @@ function CommandPaletteDialog({
               {t("palette.select")}
             </span>
           </div>
-          <span className="text-[11px]">{t("palette.actions")}</span>
+          <span className="text-xs text-fg-muted">{t("palette.actions")}</span>
         </div>
       </div>
     </div>

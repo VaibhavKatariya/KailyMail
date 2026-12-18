@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { ChevronRight } from "@/components/icons";
+import { Button } from "@/design-system";
 import { cn } from "@/lib/utils";
 import { readStorage, writeStorage } from "./reorderable-list-utils";
 
@@ -26,11 +27,11 @@ export function useSectionOpen(storageKey: string): [boolean, () => void] {
 /** Collapsible section label: small uppercase text behind a chevron that turns when the section opens. */
 export function NavSectionHeader({ label, open, onToggle, children }: { label: string; open: boolean; onToggle: () => void; children?: ReactNode }) {
 	return (
-		<div className="mt-2 flex h-9 shrink-0 items-center justify-between gap-1 ml-3 mr-2 hover:bg-neutral-200/60 rounded-full pr-2">
-			<button type="button" onClick={onToggle} aria-expanded={open} className="flex h-9 min-w-0 flex-1 items-center gap-2 pl-3 pr-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-500 max-md:text-sm">
+		<div className="mt-2 ml-3 flex h-9 shrink-0 items-center justify-between gap-1 rounded-md pr-1 hover:bg-canvas-hover">
+			<Button type="button" variant="ghost" onClick={onToggle} aria-expanded={open} className="flex h-9 min-w-0 flex-1 justify-start gap-2 rounded-md px-3 text-left text-eyebrow hover:bg-transparent max-md:text-sm">
 				<ChevronRight className={cn("h-3.5 w-3.5 shrink-0 transition-transform", open && "rotate-90")} />
 				<span className="truncate">{label}</span>
-			</button>
+			</Button>
 			{children}
 		</div>
 	);
