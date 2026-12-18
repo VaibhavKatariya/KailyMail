@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/design-system";
 import { getAvatarColorStyle } from "@/lib/avatar-colors";
 import type { DriveItemDto } from "@/lib/drive/types";
 

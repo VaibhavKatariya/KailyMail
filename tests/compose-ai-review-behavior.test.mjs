@@ -80,6 +80,13 @@ export const Input = React.forwardRef(function Input({size,variant,containerClas
 export function Label({children,...props}){return React.createElement("label",props,children);}
 export function Select({children,containerClassName,...props}){return React.createElement("select",props,children);}
 export function Tooltip({children}){return children;}
+export function DropdownMenu({children}){return React.createElement("div",{},children);}
+export function DropdownMenuTrigger({children}){return children;}
+export function DropdownMenuContent({children}){return React.createElement("div",{},children);}
+export function DropdownMenuItem({children,...props}){return React.createElement("button",props,children);}
+export function DropdownMenuLabel({children}){return React.createElement("div",{},children);}
+export function DropdownMenuSeparator(){return null;}
+export const zLayer = { popover: "z-30", modal: "z-40", toast: "z-50", tooltip: "z-50" };
 `;
 
 await build({
@@ -111,7 +118,7 @@ await build({
         if (args.importer.endsWith("compose-form.tsx") && relativeMocks[args.path])
           return { path: relativeMocks[args.path], namespace: "review-test-stub" };
         if (mock.has(args.path)) return { path: args.path, namespace: "review-test-stub" };
-        if (/^@\/components\/ui\//.test(args.path)) return { path: args.path, namespace: "review-ui-stub" };
+        if (args.path === "@/design-system" || /^@\/components\/ui\//.test(args.path)) return { path: args.path, namespace: "review-ui-stub" };
         return undefined;
       });
       b.onLoad({ filter: /.*/, namespace: "review-test-stub" }, args => ({ contents: mock.get(args.path), loader: "tsx" }));
