@@ -5,7 +5,7 @@ import type { BulkMessageAction } from "@/app/api/messages/bulk/types";
 import { useLanguage } from "@/components/language-provider";
 import { BulkMessageToolbar } from "./bulk-message-toolbar";
 import type { BulkMessageActionBarProps } from "./types";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
+import { confirmDestructive } from "@/design-system";
 import { PartialDeleteError, getPermanentDeleteConfirmText } from "@/lib/messages/permanent-delete-utils";
 import { runBulkMessageAction } from "./utils";
 
@@ -50,7 +50,7 @@ export function BulkMessageActionBar({
 		<div
 			role="region"
 			aria-label={t("common.selectedCount", { count: selectedMessages.length })}
-			className="shrink-0 border-b border-blue-100 bg-blue-50/50 px-3 py-2"
+			className="shrink-0 border-b border-line bg-surface-subtle px-3 py-2"
 		>
 			<div className="min-w-0 overflow-x-auto">
 				<BulkMessageToolbar
@@ -62,7 +62,7 @@ export function BulkMessageActionBar({
 					folder={folder}
 				/>
 			</div>
-			{error && <p role="alert" className="mt-1 text-sm font-medium text-red-700">{error}</p>}
+			{error && <p role="alert" className="mt-1 text-sm font-medium text-danger-text">{error}</p>}
 		</div>
 	);
 }

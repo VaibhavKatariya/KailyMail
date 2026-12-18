@@ -1,6 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/components/language-provider";
+import { Button } from "@/design-system";
 import { useEffect, useRef, useState } from "react";
 import { prepareReaderEmailHtml } from "@/lib/remote-images/reader";
 import { collapseQuotedEmailHtml } from "@/app/(dashboard)/inbox/[messageId]/quote-collapse-utils";
@@ -79,13 +80,13 @@ export function EmailHtmlRenderer({ html, className, dense = false, preserveLead
 	}, [html, allowRemote, preserveLeadingQuote, quoteToggleLabel]);
 	return <div className={`min-w-0 max-w-full ${className ?? ""}`}>
 		{hasRemote && !allowRemote && <div className="mb-2 flex justify-end">
-			<button type="button" aria-pressed={allowRemote} className="rounded px-2 py-1 text-xs text-blue-600 hover:bg-blue-50"
+			<Button type="button" variant="ghost" size="sm" aria-pressed={allowRemote} className="text-accent hover:text-accent-strong"
 				onClick={() => {
 					if (!allowRemote) onAllowRemote?.();
 					setChoice({ source: html, allow: !allowRemote });
 				}}>
 				{t("message.allowRemote")}
-			</button>
+			</Button>
 		</div>}
 		<div className={`max-w-full overflow-x-auto${dense ? " mf-dense" : ""}`} ref={host} />
 	</div>;

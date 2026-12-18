@@ -5,11 +5,7 @@ import type { ReactNode } from "react";
 import { Archive, ArchiveRestore, Clock, Inbox, Mail, MailOpen, MoreVertical, ShieldCheck, Tag, Trash2, Undo2 } from "@/components/icons";
 import { MessageActionMenu, MessageActionMenuItem, MessageActionMenuSeparator } from "@/components/message-actions/action-menu";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Button, confirmDestructive, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label, Tooltip } from "@/design-system";
 import type { MessageListRowActionsProps } from "./types";
 import { MessageUnsubscribeButton } from "./unsubscribe-button";
 import type { SnoozePreset } from "./message-list-row-actions-utils";
@@ -222,7 +218,7 @@ function MessageListRowActionsComponent({ message, folder = "inbox", folderId, o
 					)}
 					{canDeleteForever && (
 						<Tooltip label={t("common.deleteForever")}>
-							<Button type="button" variant="round" size="round" className="text-red-600 hover:text-red-700" onClick={() => void handleDeleteForever()} aria-label={t("common.deleteForever")}>
+							<Button type="button" variant="round" size="round" className="text-danger-text hover:text-danger-strong" onClick={() => void handleDeleteForever()} aria-label={t("common.deleteForever")}>
 								<Trash2 className="h-4 w-4" />
 							</Button>
 						</Tooltip>
@@ -272,10 +268,10 @@ function MessageListRowActionsComponent({ message, folder = "inbox", folderId, o
 							))}
 						</div>
 						<div className="space-y-2">
-							<label htmlFor={`snooze-until-${message.id}`} className="text-sm font-medium text-neutral-700">{t("snooze.selectDateTime", { timeZone: getUserTimeZone() })}</label>
+							<Label htmlFor={`snooze-until-${message.id}`}>{t("snooze.selectDateTime", { timeZone: getUserTimeZone() })}</Label>
 							<Input id={`snooze-until-${message.id}`} type="datetime-local" value={snoozedUntil} onChange={(event) => setSnoozedUntil(event.target.value)} />
 						</div>
-						{error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+						{error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
 						<Button type="button" onClick={() => void handleSnooze()} disabled={snoozing}>
 							{snoozing ? t("common.snoozing") : t("common.snooze")}
 						</Button>

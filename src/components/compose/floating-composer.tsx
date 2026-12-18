@@ -9,6 +9,7 @@ import { useCompose } from "@/components/compose/compose-context";
 import type { ComposeNotice, ComposeNoticeAction } from "@/components/compose/compose-context";
 import { useSidebar } from "@/components/sidebar-state";
 import { useLanguage } from "@/components/language-provider";
+import { Button, zLayer } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
@@ -76,14 +77,18 @@ function ComposeNoticeToast({ notice }: { notice: ComposeNotice }) {
 		}
 	}
 
+	const isError = notice.tone === "error";
 	return (
 		<div
-			role={notice.tone === "error" ? "alert" : "status"}
+			role={isError ? "alert" : "status"}
 			aria-atomic="false"
 			className={cn(
-				"fixed z-[60] flex max-w-[calc(100vw-3rem)] items-center gap-4 rounded-lg px-4 py-3 text-sm font-medium text-white shadow-lg",
+				"fixed flex max-w-[calc(100vw-3rem)] items-center gap-4 rounded-xl border px-4 py-3 text-sm font-medium shadow-floating",
+				zLayer.menu,
 				"inset-x-6 bottom-[max(5rem,calc(env(safe-area-inset-bottom,0px)+4.5rem))] md:bottom-6 md:[inset-inline-end:auto] md:[inset-inline-start:1.5rem]",
-				notice.tone === "error" ? "bg-red-600" : notice.tone === "loading" ? "bg-neutral-800" : "bg-green-600",
+				isError
+					? "border-danger-line bg-danger-tint text-danger-text"
+					: "border-line bg-primary text-on-fill",
 			)}
 		>
 			{notice.tone === "loading" && <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
@@ -105,15 +110,22 @@ function ComposeNoticeToast({ notice }: { notice: ComposeNotice }) {
 				) : notice.message}
 			</span>
 			{notice.actions.map((action) => (
-				<button
+				<Button
 					key={action.label}
 					type="button"
+					variant="ghost"
+					size="sm"
 					onClick={() => void runAction(action)}
 					disabled={pendingAction !== null}
-					className="shrink-0 rounded-md bg-white/20 px-2.5 py-1 font-semibold hover:bg-white/30 disabled:cursor-wait disabled:opacity-60"
+					className={cn(
+						"h-auto shrink-0 rounded-md px-2.5 py-1 font-semibold disabled:cursor-wait",
+						isError
+							? "border border-line bg-surface text-fg hover:bg-surface-muted"
+							: "bg-surface/20 text-on-fill hover:bg-surface/30 hover:text-on-fill",
+					)}
 				>
 					{action.label}
-				</button>
+				</Button>
 			))}
 		</div>
 	);
@@ -129,15 +141,15 @@ export function FloatingComposer({ showButton = false }: { showButton?: boolean 
 	return (
 		<>
 			{showButton && !open && !mobileOpen && (
-				<button
+				<Button
 					type="button"
 					onClick={() => openComposer()}
 					aria-label={t("navigation.compose")}
-					className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex h-12 items-center gap-3 rounded-2xl bg-blue-100 px-5 text-base font-medium text-blue-950 shadow-sm transition-colors hover:bg-blue-200 active:bg-blue-200 md:hidden"
+					className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 h-12 gap-2.5 rounded-xl px-5 text-base shadow-floating md:hidden"
 				>
 					<MailPlus size={19} />
 					{t("navigation.compose")}
-				</button>
+				</Button>
 			)}
 			{notice && <ComposeNoticeToast key={notice.id} notice={notice} />}
 			{open && <ComposeForm key={draftId ?? "new"} mode="popup" draftIdToLoad={draftId} initialTo={initialTo} onClose={() => {

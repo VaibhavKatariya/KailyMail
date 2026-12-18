@@ -2,8 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button, Skeleton } from "@/design-system";
 import { refreshMessageViews } from "@/hooks/message-refresh";
 import { useMessages } from "@/hooks/use-messages";
 import type { MessageListPageProps, MessageListPagesProps } from "./message-list-pages-types";
@@ -26,7 +25,7 @@ function MeasuredPage({ index, onHeight, children }: { index: number; onHeight: 
 		observer.observe(element);
 		return () => observer.disconnect();
 	}, [index, onHeight]);
-	return <div ref={ref} role="presentation" className="divide-y divide-neutral-100">{children}</div>;
+	return <div ref={ref} role="presentation" className="divide-y divide-line-subtle">{children}</div>;
 }
 
 /** A later page: it owns its messages, so unmounting it unloads them. */
@@ -113,7 +112,7 @@ export function MessageListPages({ query, pageSize, total, firstPage, pages, onP
 	const sumHeights = (from: number, to: number) => pageHeights.slice(from, to).reduce((sum, height) => sum + height, 0);
 
 	return (
-		<div ref={listRef} role="presentation" className="divide-y divide-neutral-100">
+		<div ref={listRef} role="presentation" className="divide-y divide-line-subtle">
 			{active.map((index, position) => {
 				const gap = sumHeights(position === 0 ? 0 : active[position - 1] + 1, index);
 				return (

@@ -4,15 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BellRing, Check } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Button, Tooltip } from "@/design-system";
 import type { DueFollowUp } from "@/lib/follow-ups/types";
 import { formatUserDate } from "@/lib/time/utils";
 import { FollowUpMenu } from "./follow-up-menu";
 import { fetchDueFollowUps, FOLLOW_UPS_CHANGED_EVENT, updateDueFollowUp } from "./follow-up-client-utils";
 
 const DATE_FORMAT: Intl.DateTimeFormatOptions = { month: "short", day: "2-digit" };
-const ACTION_CLASS = "text-neutral-500 hover:text-neutral-900";
+const ACTION_CLASS = "text-fg-muted hover:text-fg";
 
 /** Sent messages still waiting for a reply after their reminder came due, pinned above the inbox. */
 export function DueFollowUps({ mailboxId }: { mailboxId?: string | null }) {
@@ -66,8 +65,8 @@ export function DueFollowUps({ mailboxId }: { mailboxId?: string | null }) {
 	if (items.length === 0) return null;
 
 	return (
-		<section aria-label={t("followUp.sectionLabel")} className="border-b border-amber-100 bg-amber-50/60">
-			<h2 className="flex items-center gap-1.5 px-6 pb-1 pt-2.5 text-xs font-medium text-amber-800">
+		<section aria-label={t("followUp.sectionLabel")} className="border-b border-warning-line bg-warning-tint/60">
+			<h2 className="flex items-center gap-1.5 px-6 pb-1 pt-2.5 text-xs font-medium text-warning">
 				<BellRing className="h-3.5 w-3.5" aria-hidden />
 				{t("followUp.sectionTitle", { count: items.length })}
 			</h2>
@@ -75,9 +74,9 @@ export function DueFollowUps({ mailboxId }: { mailboxId?: string | null }) {
 				{items.map((item) => (
 					<li key={item.id} className="flex items-center gap-2 px-6 py-1.5 text-sm">
 						<Link href={`/sent/${item.messageId}`} className="flex min-w-0 flex-1 items-baseline gap-3 hover:underline">
-							<span className="w-40 shrink-0 truncate text-neutral-700 max-md:w-28">{t("followUp.to", { to: item.toAddr })}</span>
-							<span className="min-w-0 flex-1 truncate font-medium text-neutral-900">{item.subject || t("list.noSubject")}</span>
-							<time dateTime={item.sentAt} className="shrink-0 text-xs text-neutral-500">{formatUserDate(item.sentAt, DATE_FORMAT)}</time>
+							<span className="w-40 shrink-0 truncate text-fg-body max-md:w-28">{t("followUp.to", { to: item.toAddr })}</span>
+							<span className="min-w-0 flex-1 truncate font-medium text-fg">{item.subject || t("list.noSubject")}</span>
+							<time dateTime={item.sentAt} className="shrink-0 text-xs text-fg-muted">{formatUserDate(item.sentAt, DATE_FORMAT)}</time>
 						</Link>
 						<FollowUpMenu
 							trigger={
@@ -95,7 +94,7 @@ export function DueFollowUps({ mailboxId }: { mailboxId?: string | null }) {
 					</li>
 				))}
 			</ul>
-			{failed && <p role="alert" className="px-6 pb-2 text-xs text-red-600">{t("followUp.failed")}</p>}
+			{failed && <p role="alert" className="px-6 pb-2 text-xs text-danger-text">{t("followUp.failed")}</p>}
 		</section>
 	);
 }

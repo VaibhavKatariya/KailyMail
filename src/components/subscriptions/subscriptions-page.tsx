@@ -8,10 +8,7 @@ import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getMailboxAddress } from "@/components/messages/utils";
 import { blockMessageContact, openUnsubscribeUrl } from "@/components/message-actions/utils";
 import { requestUnsubscribe } from "@/components/messages/unsubscribe-button-utils";
-import { Button } from "@/components/ui/button";
-import { confirmDestructive, confirmDialog } from "@/components/ui/confirm-dialog";
-import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, Button, confirmDestructive, confirmDialog, PageHeader, Panel, Select, Skeleton } from "@/design-system";
 import { useMessageCounts } from "@/hooks/use-message-counts";
 import { dispatchMessagesChanged } from "@/lib/messages/change-events";
 import type { CopyDescriptor } from "@/lib/promotions/move-utils";
@@ -192,12 +189,12 @@ export function SubscriptionsPage() {
 	if (choices.length === 0 || !mailboxId) {
 		return (
 			<PageShell>
-				<div className="rounded-xl bg-neutral-50 p-6">
-					<p className="text-sm text-neutral-700">{t("subscriptions.noMailbox")}</p>
-					<Link href="?settings=inbox" className="mt-3 inline-block text-sm font-medium text-blue-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+				<Panel className="bg-surface-subtle">
+					<p className="text-sm text-fg-body">{t("subscriptions.noMailbox")}</p>
+					<Link href="?settings=inbox" className="mt-3 inline-block text-sm font-medium text-accent underline-offset-2 hover:text-accent-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
 						{t("subscriptions.openSettings")}
 					</Link>
-				</div>
+				</Panel>
 			</PageShell>
 		);
 	}
@@ -218,23 +215,23 @@ export function SubscriptionsPage() {
 					value={mailboxId}
 					onChange={(event) => chooseMailbox(event.target.value)}
 					aria-label={t("subscriptions.mailbox")}
-					className="py-1.5 text-sm text-neutral-800"
+					className="py-1.5 text-sm"
 					containerClassName="mb-4 w-full sm:w-72"
 				>
 					{choices.map((item) => <option key={item.id} value={item.id}>{getMailboxAddress(item) ?? item.id}</option>)}
 				</Select>
 			)}
 			<div role="status" aria-live="polite" className="empty:hidden">
-				{notice?.tone === "ok" && <p className="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900">{notice.items.map((item) => t(item.key, item.vars)).join(" ")}</p>}
+				{notice?.tone === "ok" && <Alert tone="success" className="mb-4 px-3 py-2">{notice.items.map((item) => t(item.key, item.vars)).join(" ")}</Alert>}
 			</div>
-			{notice?.tone === "error" && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{notice.items.map((item) => t(item.key, item.vars)).join(" ")}</p>}
+			{notice?.tone === "error" && <Alert tone="danger" role="alert" className="mb-4 px-3 py-2">{notice.items.map((item) => t(item.key, item.vars)).join(" ")}</Alert>}
 			{!rows.length || list.status !== "ready" ? (
 				<ListMessage state={list.status} onRetry={() => void load(mailboxId, offset)} />
 			) : (
 				<div aria-busy={busy}>
 					<table className="hidden w-full table-fixed text-start text-sm md:table">
 						<caption className="sr-only">{t("navigation.subscriptions")}</caption>
-						<thead className="border-b border-neutral-200 text-xs font-medium uppercase text-neutral-600">
+						<thead className="border-b border-line text-xs font-medium uppercase text-fg-muted">
 							<tr>
 								<th scope="col" className="w-[34%] py-2 pe-3">{t("subscriptions.col.sender")}</th>
 								<th scope="col" className="py-2 pe-3">{t("subscriptions.col.messages")}</th>
@@ -246,18 +243,18 @@ export function SubscriptionsPage() {
 						</thead>
 						<tbody>
 							{rows.map((item) => (
-								<tr key={item.row.senderAddress} className="border-b border-neutral-100 align-top">
+								<tr key={item.row.senderAddress} className="border-b border-line-subtle align-top">
 									<th scope="row" className="py-3 pe-3 font-normal"><SenderCell {...item} /></th>
-									<td className="py-3 pe-3 text-neutral-800"><MessageCount count={item.row.total} /></td>
-									<td className="py-3 pe-3 text-neutral-800"><LastReceived value={item.row.lastReceived} /></td>
-									<td className="py-3 pe-3 text-neutral-800"><ReadRate rate={item.row.readRate} /></td>
+									<td className="py-3 pe-3 text-fg-body"><MessageCount count={item.row.total} /></td>
+									<td className="py-3 pe-3 text-fg-body"><LastReceived value={item.row.lastReceived} /></td>
+									<td className="py-3 pe-3 text-fg-body"><ReadRate rate={item.row.readRate} /></td>
 									<td className="py-2.5 pe-3"><CategoryControl {...props(item)} /></td>
 									<td className="py-2 text-end"><RowActions {...props(item)} /></td>
 								</tr>
 							))}
 						</tbody>
 					</table>
-					<ul className="divide-y divide-neutral-100 md:hidden">
+					<ul className="divide-y divide-line-subtle md:hidden">
 						{rows.map((item) => (
 							<li key={item.row.senderAddress} className="space-y-3 py-4">
 								<div className="flex items-start justify-between gap-2">
@@ -270,15 +267,15 @@ export function SubscriptionsPage() {
 									<Stat label={t("subscriptions.col.readRate")}><ReadRate rate={item.row.readRate} /></Stat>
 								</dl>
 								<div className="flex items-center gap-2 text-sm">
-									<span className="text-neutral-600">{t("subscriptions.col.category")}</span>
+									<span className="text-fg-secondary">{t("subscriptions.col.category")}</span>
 									<CategoryControl {...props(item)} />
 								</div>
 							</li>
 						))}
 					</ul>
-					{!rows.some((item) => item.view.canChange) && <p className="mt-4 text-sm text-neutral-600">{t("settings.promotions.readOnlyNote")}</p>}
+					{!rows.some((item) => item.view.canChange) && <p className="mt-4 text-sm text-fg-secondary">{t("settings.promotions.readOnlyNote")}</p>}
 					<nav aria-label={t("subscriptions.pager.label")} className="mt-4 flex items-center justify-between gap-3">
-						<span className="text-sm text-neutral-600">{t("subscriptions.pager.range", { start: pager.start, end: pager.end, total: pager.total })}</span>
+						<span className="text-sm text-fg-secondary">{t("subscriptions.pager.range", { start: pager.start, end: pager.end, total: pager.total })}</span>
 						<span className="flex gap-2">
 							<Button type="button" variant="outline" size="sm" className="max-md:h-11" disabled={pager.prevOffset === null || busy} aria-label={t("list.previousPage")} onClick={() => setOffset(pager.prevOffset ?? 0)}>
 								<ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
@@ -298,8 +295,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
 	const { t } = useLanguage();
 	return (
 		<div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-8">
-			<h1 className="text-xl font-semibold text-neutral-900">{t("navigation.subscriptions")}</h1>
-			<p className="mb-5 mt-1 text-sm text-neutral-600">{t("subscriptions.description")}</p>
+			<PageHeader title={t("navigation.subscriptions")} description={t("subscriptions.description")} className="mb-5" />
 			{children}
 		</div>
 	);
@@ -308,8 +304,8 @@ function PageShell({ children }: { children: React.ReactNode }) {
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
 	return (
 		<div className="min-w-0">
-			<dt className="text-xs text-neutral-600">{label}</dt>
-			<dd className="text-neutral-900">{children}</dd>
+			<dt className="text-xs text-fg-secondary">{label}</dt>
+			<dd className="text-fg">{children}</dd>
 		</div>
 	);
 }
@@ -319,11 +315,11 @@ function ListMessage({ state, onRetry }: { state: ListState["status"]; onRetry: 
 	if (state === "loading") return <div aria-busy="true" role="status"><span className="sr-only">{t("common.loading")}</span><Skeleton className="h-48 rounded-xl" /></div>;
 	if (state === "error") {
 		return (
-			<div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-800">
+			<Alert tone="danger" role="alert" className="flex flex-wrap items-center gap-3 p-4">
 				<span>{t("subscriptions.loadFailed")}</span>
 				<Button type="button" variant="outline" size="sm" onClick={onRetry}>{t("subscriptions.retry")}</Button>
-			</div>
+			</Alert>
 		);
 	}
-	return <p className="rounded-xl bg-neutral-50 p-6 text-sm text-neutral-700">{t("subscriptions.empty")}</p>;
+	return <Panel className="bg-surface-subtle text-sm text-fg-body">{t("subscriptions.empty")}</Panel>;
 }

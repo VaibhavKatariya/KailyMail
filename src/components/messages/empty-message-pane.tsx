@@ -2,7 +2,7 @@
 
 import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Forward, MoreVertical, Note, Reply, ShieldAlert, ShieldCheck, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system";
 import type { EmptyMessagePaneProps } from "./types";
 
 /** The reader column before a message is opened: the reader's header, disabled, over a placeholder. */
@@ -33,18 +33,18 @@ export function EmptyMessagePane({ folder }: EmptyMessagePaneProps) {
 	return (
 		<>
 			<div className="flex h-12 shrink-0 items-center gap-3 border-b border-transparent px-2 py-2">
-				<div className="ml-4 flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-neutral-600">
+				<div className="ml-4 flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-fg-secondary">
 					{actions.map(renderButton)}
-					<span className="mx-2 h-5 w-px shrink-0 bg-gray-200/60" aria-hidden="true" />
+					<span className="mx-2 h-5 w-px shrink-0 bg-line" aria-hidden="true" />
 					{secondary.map(renderButton)}
 				</div>
-				<div className="flex shrink-0 items-center gap-2 text-neutral-500">
+				<div className="flex shrink-0 items-center gap-2 text-fg-muted">
 					{renderButton({ label: t("message.nav.newer"), Icon: ChevronLeft })}
 					{renderButton({ label: t("message.nav.older"), Icon: ChevronRight })}
 				</div>
 			</div>
 			<div className="flex min-h-0 flex-1 items-center justify-center px-6">
-				<p className="text-sm text-neutral-500">{t("message.noneSelected")}</p>
+				<p className="text-sm text-fg-muted">{t("message.noneSelected")}</p>
 			</div>
 		</>
 	);

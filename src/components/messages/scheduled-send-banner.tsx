@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { alertDialog } from "@/components/ui/confirm-dialog";
+import { alertDialog, Button } from "@/design-system";
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
@@ -55,26 +55,30 @@ export function ScheduledSendBanner({ messageId, scheduledAt, onRescheduled }: {
 	}
 
 	return (
-		<div className="mx-6 mb-2 flex items-center gap-3 rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-600">
-			<CalendarClock className="h-5 w-5 shrink-0 text-neutral-500" />
+		<div className="mx-6 mb-2 flex items-center gap-3 rounded-xl border border-line bg-surface-subtle px-4 py-3 text-sm text-fg-body">
+			<CalendarClock className="h-5 w-5 shrink-0 text-fg-muted" />
 			<span className="min-w-0 flex-1">{t("schedule.sendScheduledFor", { when: formatScheduledSendTime(scheduledAt, t) })}</span>
 			<ScheduledSendReschedule scheduledAt={scheduledAt} disabled={cancelling || rescheduling} onPick={(date) => void reschedule(date)} />
-			<button
+			<Button
 				type="button"
+				variant="ghost"
+				size="sm"
 				onClick={() => void cancelSend(true)}
 				disabled={cancelling || rescheduling}
-				className="shrink-0 font-medium text-blue-600 hover:underline disabled:opacity-50"
+				className="h-auto shrink-0 px-1.5 py-0.5 text-sm font-medium text-accent hover:bg-transparent hover:text-accent-strong hover:underline"
 			>
 				{t("agent.activity.editDraft")}
-			</button>
-			<button
+			</Button>
+			<Button
 				type="button"
+				variant="ghost"
+				size="sm"
 				onClick={() => void cancelSend(false)}
 				disabled={cancelling || rescheduling}
-				className="shrink-0 font-medium text-blue-600 hover:underline disabled:opacity-50"
+				className="h-auto shrink-0 px-1.5 py-0.5 text-sm font-medium text-accent hover:bg-transparent hover:text-accent-strong hover:underline"
 			>
 				{t("schedule.cancelSend")}
-			</button>
+			</Button>
 		</div>
 	);
 }

@@ -164,7 +164,7 @@ export function ThreadMessageActions({
 				aria-pressed={starred}
 				disabled={pending}
 				onClick={() => void onToggleStar()}
-				icon={<Star className={starred ? "h-4 w-4 fill-amber-400 text-amber-400" : "h-4 w-4"} />}
+				icon={<Star className={starred ? "h-4 w-4 fill-warning-accent text-warning-accent" : "h-4 w-4"} />}
 			/>
 			{!starOnly && (
 				<>

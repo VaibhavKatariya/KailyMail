@@ -6,9 +6,7 @@ import toast from "react-hot-toast";
 import { CalendarDays, Check, ChevronDown, Clock, Clock1, MoreVerticalCircle01, Note, UserMultiple02, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { MessageActionMenu, MessageActionMenuItem } from "@/components/message-actions/action-menu";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Select, Skeleton, Textarea } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 import { cacheAnsweredInvite, fetchInviteCard, getCachedInviteCard } from "@/lib/calendar/invite-cache";
 import type { InviteResponse, InviteView } from "@/lib/calendar/invite-types";
@@ -226,7 +224,7 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 		const toastId = toast(() => (
 			<span className="flex items-center gap-2">
 				<span>{actionWord} —</span>
-				<button type="button" onClick={undoSend} className="font-semibold text-blue-700 hover:underline">{t("invite.undo")}</button>
+				<Button type="button" variant="ghost" size="sm" onClick={undoSend} className="h-auto px-1 py-0 font-semibold text-accent hover:bg-transparent hover:text-accent-strong hover:underline">{t("invite.undo")}</Button>
 			</span>
 		), { duration: SEND_DELAY_MS });
 		pendingRef.current = { ...intent, prev, toastId };
@@ -323,13 +321,13 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 		const answer = currentInvite.attendees?.[0];
 		const key = { ACCEPTED: "invite.reply.accepted", TENTATIVE: "invite.reply.tentative", DECLINED: "invite.reply.declined" }[answer?.status ?? ""];
 		return (
-			<section className={clsx("rounded-xl bg-canvas-hover p-4", className)}>
+			<section className={clsx("rounded-xl border border-line bg-surface-subtle p-4", className)}>
 				<div className="flex items-start gap-3">
-					<CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+					<CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-fg-secondary" />
 					<div className="min-w-0 flex-1">
-						<p className="text-[11px] font-medium uppercase text-neutral-500">{t("invite.reply.heading")}</p>
-						<h2 className="mt-0.5 break-words text-sm font-semibold text-neutral-900">{currentInvite.title}</h2>
-						{answer && key && <p className="mt-1 text-xs text-neutral-700">{t(key as Parameters<typeof t>[0], { guest: answer.email })}</p>}
+						<p className="text-eyebrow">{t("invite.reply.heading")}</p>
+						<h2 className="mt-0.5 break-words text-sm font-semibold text-fg">{currentInvite.title}</h2>
+						{answer && key && <p className="mt-1 text-xs text-fg-body">{t(key as Parameters<typeof t>[0], { guest: answer.email })}</p>}
 					</div>
 				</div>
 			</section>
@@ -363,45 +361,45 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 	const respond = (response: InviteResponse) => scheduleSend({ response, sendReply: readNotifyDefault(), note: "", counter: null });
 
 	return (
-		<section className={clsx("relative rounded-xl bg-canvas-hover p-4", className)}>
+		<section className={clsx("relative rounded-xl border border-line bg-surface-subtle p-4", className)}>
 			{!cancelled && (
 				<div className="absolute right-2 top-2" ref={menuRef}>
-					<Button ref={overflowBtnRef} type="button" variant="round" size="round" aria-label={t("invite.moreOptions")} title={t("invite.moreOptions")} aria-haspopup="menu" aria-expanded={menuOpen} disabled={inFlight !== null} onClick={() => setMenuOpen((open) => !open)} className="text-neutral-600 before:hidden">
+					<Button ref={overflowBtnRef} type="button" variant="round" size="round" aria-label={t("invite.moreOptions")} title={t("invite.moreOptions")} aria-haspopup="menu" aria-expanded={menuOpen} disabled={inFlight !== null} onClick={() => setMenuOpen((open) => !open)} className="text-fg-secondary before:hidden">
 						<MoreVerticalCircle01 size={16} aria-hidden="true" />
 					</Button>
 					{menuOpen && (
-						<div role="menu" className="absolute right-0 top-full z-10 mt-1 min-w-44 overflow-hidden rounded-xl border border-neutral-200 bg-white py-1 shadow-lg">
-							<button ref={firstMenuItemRef} type="button" role="menuitem" onClick={openNoteDialog} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none"><Note size={16} aria-hidden="true" />{t("invite.respondWithNote")}</button>
-							<button type="button" role="menuitem" onClick={openProposeDialog} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none"><Clock1 size={16} aria-hidden="true" />{t("invite.proposeNewTime")}</button>
+						<div role="menu" className="absolute right-0 top-full z-10 mt-1 min-w-44 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-floating">
+							<Button ref={firstMenuItemRef} type="button" variant="ghost" role="menuitem" onClick={openNoteDialog} className="h-auto w-full justify-start rounded-none px-4 py-2 text-left text-sm font-normal text-fg hover:bg-surface-muted"><Note size={16} aria-hidden="true" />{t("invite.respondWithNote")}</Button>
+							<Button type="button" variant="ghost" role="menuitem" onClick={openProposeDialog} className="h-auto w-full justify-start rounded-none px-4 py-2 text-left text-sm font-normal text-fg hover:bg-surface-muted"><Clock1 size={16} aria-hidden="true" />{t("invite.proposeNewTime")}</Button>
 						</div>
 					)}
 				</div>
 			)}
 			<div>
 				<div className="min-w-0">
-					{cancelled && <p className="text-[11px] font-medium uppercase text-neutral-500">{t("invite.cancelled")}</p>}
-					<p className="pr-10 text-xs font-semibold text-neutral-900">{when}</p>
-					<h2 className="mt-0.5 break-words pr-10 text-xl text-neutral-900">{currentInvite.title}</h2>
+					{cancelled && <p className="text-eyebrow">{t("invite.cancelled")}</p>}
+					<p className="pr-10 text-xs font-semibold text-fg">{when}</p>
+					<h2 className="mt-0.5 break-words pr-10 text-xl font-semibold tracking-tight text-fg">{currentInvite.title}</h2>
 					{currentInvite.recurrenceId && (
-						<p className="mt-1 text-xs text-neutral-600">{t("invite.singleInstance", { date: formatUserDate(new Date(currentInvite.recurrenceId), { dateStyle: "full" }) })}</p>
+						<p className="mt-1 text-xs text-fg-secondary">{t("invite.singleInstance", { date: formatUserDate(new Date(currentInvite.recurrenceId), { dateStyle: "full" }) })}</p>
 					)}
-					{currentInvite.location && <p className="mt-0.5 break-words text-xs text-neutral-600">{currentInvite.location}</p>}
+					{currentInvite.location && <p className="mt-0.5 break-words text-xs text-fg-secondary">{currentInvite.location}</p>}
 					{people.length > 0 && (
 						<div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-3 text-sm">
-							<UserMultiple02 size={15} aria-hidden="true" className="mt-0.5" />
+							<UserMultiple02 size={15} aria-hidden="true" className="mt-0.5 text-fg-muted" />
 							<ul className="space-y-1">
 								{people.slice(0, 5).map((person) => (
-									<li key={person.email} className="break-words text-neutral-900">
-										{person.email} <span className="text-neutral-500 lowercase">({person.role})</span>
+									<li key={person.email} className="break-words text-fg">
+										{person.email} <span className="text-fg-muted lowercase">({person.role})</span>
 									</li>
 								))}
-								{people.length > 5 && <li className="text-neutral-500">{t("invite.moreGuests", { count: people.length - 5 })}</li>}
+								{people.length > 5 && <li className="text-fg-muted">{t("invite.moreGuests", { count: people.length - 5 })}</li>}
 							</ul>
 						</div>
 					)}
 					<div className="mt-3 flex flex-wrap items-center gap-2">
 						{cancelled ? (
-							<Button size="sm" disabled={inFlight !== null || !eventId} onClick={() => scheduleSend({ response: "declined", sendReply: readNotifyDefault(), note: "", counter: null })} variant="outline" className="rounded-full border-0 bg-white text-neutral-700 hover:bg-neutral-50">{t("invite.removeFromCalendar")}</Button>
+							<Button size="sm" disabled={inFlight !== null || !eventId} onClick={() => scheduleSend({ response: "declined", sendReply: readNotifyDefault(), note: "", counter: null })} variant="outline">{t("invite.removeFromCalendar")}</Button>
 						) : (
 							<>
 								{selectedResponse ? (
@@ -409,7 +407,7 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 										label={t("invite.changeResponse")}
 										className="w-40"
 										trigger={
-											<Button size="sm" disabled={inFlight !== null} className="rounded-full text-white">
+											<Button size="sm" disabled={inFlight !== null}>
 												{selectedResponse.selectedLabel}
 												<ChevronDown className="h-4 w-4" aria-hidden="true" />
 											</Button>
@@ -419,18 +417,18 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 											const selected = option.value === answered;
 											return (
 												<MessageActionMenuItem key={option.value} icon={option.icon} onSelect={() => { if (!selected) respond(option.value); }}>
-													<span aria-current={selected || undefined} className={clsx(selected && "font-semibold text-blue-700")}>{selected ? option.selectedLabel : option.label}</span>
+													<span aria-current={selected || undefined} className={clsx(selected && "font-semibold text-fg")}>{selected ? option.selectedLabel : option.label}</span>
 												</MessageActionMenuItem>
 											);
 										})}
 									</MessageActionMenu>
 								) : responses.map((option) => {
 									const primary = option.value === "accepted";
-									return <Button key={option.value} size="sm" disabled={inFlight !== null} onClick={() => respond(option.value)} variant={primary ? "default" : "outline"} className={clsx("rounded-full", primary ? "text-white" : "border-0 bg-white text-neutral-700 hover:bg-neutral-50")}>{option.label}</Button>;
+									return <Button key={option.value} size="sm" disabled={inFlight !== null} onClick={() => respond(option.value)} variant={primary ? "default" : "outline"}>{option.label}</Button>;
 								})}
 							</>
 						)}
-						{eventId && answered !== "declined" && <a href={`/calendar?event=${eventId}`} className="ml-auto text-xs font-medium text-blue-700 hover:underline">{t("invite.viewOnCalendar")}</a>}
+						{eventId && answered !== "declined" && <a href={`/calendar?event=${eventId}`} className="ml-auto text-xs font-medium text-accent hover:text-accent-strong hover:underline">{t("invite.viewOnCalendar")}</a>}
 					</div>
 				</div>
 			</div>
@@ -440,23 +438,23 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 						<DialogTitle>{t("invite.respondWithNote")}</DialogTitle>
 						<DialogDescription>{currentInvite.title}</DialogDescription>
 					</DialogHeader>
-					<div role="group" aria-label={t("invite.rsvp")} className="flex overflow-hidden rounded-lg border border-neutral-200">
+					<div role="group" aria-label={t("invite.rsvp")} className="flex overflow-hidden rounded-md border border-line bg-surface-subtle p-0.5">
 						{(["accepted", "tentative", "declined"] as const).map((option) => {
 							const selected = dialogChoice === option;
 							const label = option === "accepted" ? t("invite.choice.yes") : option === "declined" ? t("invite.choice.no") : t("invite.maybe");
 							return (
-								<button key={option} type="button" aria-pressed={selected} onClick={() => setDialogChoice(option)} className={clsx("flex-1 px-3 py-2 text-sm", selected ? "bg-blue-600 font-semibold text-white" : "bg-white text-neutral-700 hover:bg-neutral-50")}>{label}</button>
+								<Button key={option} type="button" variant="ghost" size="sm" aria-pressed={selected} onClick={() => setDialogChoice(option)} className={clsx("flex-1 rounded-sm", selected ? "bg-primary font-semibold text-on-fill hover:bg-primary-hover hover:text-on-fill" : "text-fg-body hover:bg-surface hover:text-fg")}>{label}</Button>
 							);
 						})}
 					</div>
 					<div className="mt-2 space-y-2">
-						<label className="flex cursor-pointer items-center gap-2 text-xs text-neutral-700">
-							<input type="checkbox" checked={dialogNotify} onChange={(event) => setDialogNotifyAndPersist(event.target.checked)} className="h-3.5 w-3.5 rounded accent-blue-600" />
+						<label className="flex cursor-pointer items-center gap-2 text-xs text-fg-body">
+							<Checkbox checked={dialogNotify} onChange={(event) => setDialogNotifyAndPersist(event.target.checked)} className="h-3.5 w-3.5" />
 							{t("invite.notifyByEmail")}
 						</label>
-						<p className="text-[11px] text-neutral-500">{t("invite.notifyHint")}</p>
+						<p className="text-xs text-fg-muted">{t("invite.notifyHint")}</p>
 					</div>
-					<textarea value={dialogNote} onChange={(event) => setDialogNote(event.target.value)} maxLength={500} rows={2} placeholder={t("invite.notePlaceholder")} className="w-full rounded-lg border border-neutral-200 bg-white p-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none" />
+					<Textarea value={dialogNote} onChange={(event) => setDialogNote(event.target.value)} maxLength={500} rows={2} placeholder={t("invite.notePlaceholder")} className="min-h-0 text-xs" />
 					<div className="flex justify-end gap-2">
 						<Button variant="outline" onClick={() => setNoteOpen(false)}>{t("common.cancel")}</Button>
 						<Button onClick={sendFromNoteDialog}>{sendLabel}</Button>
@@ -469,36 +467,36 @@ export function MessageInviteCard({ messageId, hasCalendarAttachment, className 
 						<DialogTitle>{t("invite.proposeNewTime")}</DialogTitle>
 						<DialogDescription>{currentInvite.title}</DialogDescription>
 					</DialogHeader>
-					<div className="space-y-1 text-sm text-neutral-700">
-						<p><span className="font-medium">{t("invite.currentTime")}:</span> {when}</p>
+					<div className="space-y-1 text-sm text-fg-body">
+						<p><span className="font-medium text-fg">{t("invite.currentTime")}:</span> {when}</p>
 						{currentInvite.recurrenceId && (
-							<p className="text-xs text-neutral-600">{t("invite.singleInstance", { date: formatUserDate(new Date(currentInvite.recurrenceId), { dateStyle: "full" }) })}</p>
+							<p className="text-xs text-fg-secondary">{t("invite.singleInstance", { date: formatUserDate(new Date(currentInvite.recurrenceId), { dateStyle: "full" }) })}</p>
 						)}
 					</div>
-					<label className="flex items-center gap-2 text-sm text-neutral-700">
+					<label className="flex items-center gap-2 text-sm text-fg-body">
 						<span>{t("invite.rsvp")}:</span>
-						<select value={proposalRsvp} onChange={(event) => setProposalRsvp(event.target.value as InviteResponse)} className="rounded-lg border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-900 focus:border-blue-500 focus:outline-none">
+						<Select value={proposalRsvp} onChange={(event) => setProposalRsvp(event.target.value as InviteResponse)} className="py-1 text-sm">
 							<option value="accepted">{t("invite.accept")}</option>
 							<option value="tentative">{t("invite.maybe")}</option>
 							<option value="declined">{t("invite.decline")}</option>
-						</select>
+						</Select>
 					</label>
 					<div className="grid grid-cols-2 gap-2">
-						<label className="space-y-1 text-xs text-neutral-700">
+						<label className="space-y-1 text-xs text-fg-body">
 							<span>{t("invite.starts")}</span>
-							<input type="date" value={proposalStartDate} onChange={(event) => setProposalStartDate(event.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-900 focus:border-blue-500 focus:outline-none" />
-							<input type="time" value={proposalStartTime} onChange={(event) => setProposalStartTime(event.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-900 focus:border-blue-500 focus:outline-none" />
+							<Input type="date" value={proposalStartDate} onChange={(event) => setProposalStartDate(event.target.value)} className="h-9 px-2 py-1" />
+							<Input type="time" value={proposalStartTime} onChange={(event) => setProposalStartTime(event.target.value)} className="h-9 px-2 py-1" />
 						</label>
-						<label className="space-y-1 text-xs text-neutral-700">
+						<label className="space-y-1 text-xs text-fg-body">
 							<span>{t("invite.ends")}</span>
-							<input type="date" value={proposalEndDate} onChange={(event) => setProposalEndDate(event.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-900 focus:border-blue-500 focus:outline-none" />
-							<input type="time" value={proposalEndTime} onChange={(event) => setProposalEndTime(event.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-2 py-1 text-sm text-neutral-900 focus:border-blue-500 focus:outline-none" />
+							<Input type="date" value={proposalEndDate} onChange={(event) => setProposalEndDate(event.target.value)} className="h-9 px-2 py-1" />
+							<Input type="time" value={proposalEndTime} onChange={(event) => setProposalEndTime(event.target.value)} className="h-9 px-2 py-1" />
 						</label>
 					</div>
-					{proposalError && <p role="alert" className="text-xs text-red-600">{proposalError}</p>}
-					<label className="space-y-1 text-xs text-neutral-700">
+					{proposalError && <p role="alert" className="text-xs text-danger-text">{proposalError}</p>}
+					<label className="space-y-1 text-xs text-fg-body">
 						<span>{t("invite.messageOptional")}</span>
-						<textarea value={proposalMessage} onChange={(event) => setProposalMessage(event.target.value)} maxLength={500} rows={2} placeholder={t("invite.notePlaceholder")} className="w-full rounded-lg border border-neutral-200 bg-white p-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none" />
+						<Textarea value={proposalMessage} onChange={(event) => setProposalMessage(event.target.value)} maxLength={500} rows={2} placeholder={t("invite.notePlaceholder")} className="min-h-0 text-xs" />
 					</label>
 					<div className="flex justify-end gap-2">
 						<Button variant="outline" onClick={() => setProposeOpen(false)}>{t("common.cancel")}</Button>
@@ -520,9 +518,9 @@ function InviteCardSkeleton({ className }: { className?: string }) {
 					<Skeleton className="h-4 w-3/4" />
 					<Skeleton className="h-3 w-1/2" />
 					<div className="flex flex-wrap gap-2 pt-1">
-						<Skeleton className="h-8 w-20 rounded-full" />
-						<Skeleton className="h-8 w-20 rounded-full" />
-						<Skeleton className="h-8 w-24 rounded-full" />
+						<Skeleton className="h-8 w-20 rounded-md" />
+						<Skeleton className="h-8 w-20 rounded-md" />
+						<Skeleton className="h-8 w-24 rounded-md" />
 					</div>
 				</div>
 			</div>
