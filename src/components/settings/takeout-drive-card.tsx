@@ -6,9 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadDriveSource } from "@/app/(drive)/drive-upload";
 import { Upload } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import { Alert, Button, Field, ProgressBar, Select } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 import { formatDriveSize } from "@/lib/drive/utils";
 import { parseRetryAfter } from "@/lib/import/takeout-calendar-utils";
@@ -23,9 +21,9 @@ const post = async (path: "/api/drive/import/folders" | "/api/drive/import/files
 };
 
 const TONE_CLASSES = {
-	success: "border-green-100 bg-green-50 text-green-800",
-	partial: "border-amber-200 bg-amber-50 text-amber-900",
-	failed: "border-red-200 bg-red-50 text-red-800",
+	success: "border-success-line bg-success-tint text-success",
+	partial: "border-warning-line bg-warning-tint text-warning",
+	failed: "border-danger-line bg-danger-tint text-danger-text",
 };
 
 /** The Drive files found in the picked zips: which folder to take, where to put it, Import, Stop and the results. */
@@ -132,41 +130,38 @@ export function TakeoutDriveCard({ drive }: TakeoutDriveCardProps) {
 	return (
 		<form onSubmit={onSubmit} className="space-y-4">
 			<fieldset className="space-y-3" disabled={running}>
-				<legend className="text-sm font-medium text-neutral-900">{t("importPage.takeoutDataDrive")}</legend>
+				<legend className="text-sm font-medium text-fg">{t("importPage.takeoutDataDrive")}</legend>
 				{drive.roots.length > 1 && (
-					<div className="space-y-1">
-						<Label htmlFor="takeout-drive-root">{t("importPage.takeoutDriveRoot")}</Label>
-						<Select id="takeout-drive-root" value={rootKey} onChange={(event) => { setRootKey(event.target.value); setOnly(""); }} className="w-full py-2 text-sm">
+					<Field label={t("importPage.takeoutDriveRoot")} htmlFor="takeout-drive-root">
+						<Select id="takeout-drive-root" value={rootKey} onChange={(event) => { setRootKey(event.target.value); setOnly(""); }} containerClassName="w-full" className="py-2 text-sm">
 							<option value="">{t("importPage.takeoutDriveRootChoose")}</option>
 							{drive.roots.map((root) => <option key={root.key} value={root.key}>{t("importPage.takeoutDriveRootOption", { name: root.label, files: root.files, size: formatDriveSize(root.bytes) })}</option>)}
 						</Select>
-					</div>
+					</Field>
 				)}
 				{rootKey !== "" && isLargeImport(rootFiles.length) && folderChoices.length > 1 && (
-					<div className="space-y-1">
-						<Label htmlFor="takeout-drive-only">{t("importPage.takeoutDriveOnly")}</Label>
-						<Select id="takeout-drive-only" value={only} onChange={(event) => setOnly(event.target.value)} className="w-full py-2 text-sm">
+					<Field label={t("importPage.takeoutDriveOnly")} htmlFor="takeout-drive-only">
+						<Select id="takeout-drive-only" value={only} onChange={(event) => setOnly(event.target.value)} containerClassName="w-full" className="py-2 text-sm">
 							<option value="">{t("importPage.takeoutDriveOnlyAll")}</option>
 							{folderChoices.map((folder) => <option key={folder.name} value={folder.name}>{t("importPage.takeoutDriveOnlyOption", { name: folder.name, files: folder.files })}</option>)}
 						</Select>
-					</div>
+					</Field>
 				)}
-				{rootKey !== "" && <p className="text-sm text-neutral-700">{t("importPage.takeoutDriveFiles", { files: files.length, size: formatDriveSize(bytes) })}</p>}
-				{rootKey !== "" && isLargeImport(files.length) && <p role="status" className="rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-700">{t("importPage.takeoutDriveLarge", { count: files.length })}</p>}
-				<div className="space-y-1">
-					<Label htmlFor="takeout-drive-into">{t("importPage.takeoutDriveInto")}</Label>
-					<Select id="takeout-drive-into" value={into} onChange={(event) => setInto(event.target.value)} className="w-full py-2 text-sm">
+				{rootKey !== "" && <p className="text-sm text-fg-body">{t("importPage.takeoutDriveFiles", { files: files.length, size: formatDriveSize(bytes) })}</p>}
+				{rootKey !== "" && isLargeImport(files.length) && <Alert tone="warning" role="status">{t("importPage.takeoutDriveLarge", { count: files.length })}</Alert>}
+				<Field label={t("importPage.takeoutDriveInto")} htmlFor="takeout-drive-into">
+					<Select id="takeout-drive-into" value={into} onChange={(event) => setInto(event.target.value)} containerClassName="w-full" className="py-2 text-sm">
 						<option value="new">{t("importPage.takeoutDriveIntoNew", { name: todayName })}</option>
 						<option value="root">{t("importPage.takeoutDriveIntoRoot")}</option>
 						{folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.label}</option>)}
 					</Select>
-				</div>
-				{free !== null && rootKey !== "" && bytes > free && <p role="status" className="rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-700">{t("importPage.takeoutDriveStorageWarning", { size: formatDriveSize(bytes), free: formatDriveSize(free) })}</p>}
-				{chosenRoot?.tooMany && <p role="status" className="rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-700">{t("importPage.takeoutDriveTooMany", { count: chosenRoot.files })}</p>}
-				{unusable > 0 && <p className="text-xs leading-5 text-neutral-500">{t("importPage.takeoutDriveUnusable", { count: unusable })}</p>}
-				<p className="text-xs leading-5 text-neutral-500">{t("importPage.takeoutDriveNote")}</p>
+				</Field>
+				{free !== null && rootKey !== "" && bytes > free && <Alert tone="warning" role="status">{t("importPage.takeoutDriveStorageWarning", { size: formatDriveSize(bytes), free: formatDriveSize(free) })}</Alert>}
+				{chosenRoot?.tooMany && <Alert tone="warning" role="status">{t("importPage.takeoutDriveTooMany", { count: chosenRoot.files })}</Alert>}
+				{unusable > 0 && <p className="text-xs leading-5 text-fg-muted">{t("importPage.takeoutDriveUnusable", { count: unusable })}</p>}
+				<p className="text-xs leading-5 text-fg-muted">{t("importPage.takeoutDriveNote")}</p>
 			</fieldset>
-			<p className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs leading-5 text-neutral-500">{t("importPage.takeoutKeepOpen")}</p>
+			<p className="rounded-lg border border-line bg-surface-subtle px-4 py-3 text-xs leading-5 text-fg-muted">{t("importPage.takeoutKeepOpen")}</p>
 			<div className="flex flex-wrap gap-2">
 				<Button ref={startRef} type="submit" disabled={!canStart} aria-describedby={rootKey === "" ? "takeout-drive-choose" : undefined}>
 					<Upload className="h-4 w-4" />
@@ -178,17 +173,19 @@ export function TakeoutDriveCard({ drive }: TakeoutDriveCardProps) {
 					</Button>
 				)}
 			</div>
-			{rootKey === "" && !running && <p id="takeout-drive-choose" className="text-xs leading-5 text-neutral-500">{t("importPage.takeoutDriveChooseFirst")}</p>}
+			{rootKey === "" && !running && <p id="takeout-drive-choose" className="text-xs leading-5 text-fg-muted">{t("importPage.takeoutDriveChooseFirst")}</p>}
 			<p className="sr-only" role="status">{announce}</p>
 			{progress && (
-				<div className="space-y-1 text-xs text-neutral-500">
+				<div className="space-y-1 text-xs text-fg-muted">
 					<div className="flex justify-between gap-4">
 						<span className="truncate">{progress.current || t("importPage.takeoutDataDrive")}</span>
-						<span className="shrink-0">{progressText}</span>
+						<span className="shrink-0 font-mono">{progressText}</span>
 					</div>
-					<div className="h-1.5 overflow-hidden rounded-full bg-neutral-100" role="progressbar" aria-label={t("importPage.takeoutDataDrive")} aria-valuetext={progressText} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-						<div className="h-full bg-blue-600 transition-[width] motion-reduce:transition-none" style={{ width: `${percent}%` }} />
-					</div>
+					<ProgressBar
+						value={percent}
+						aria-label={t("importPage.takeoutDataDrive")}
+						aria-valuetext={progressText}
+					/>
 				</div>
 			)}
 			{summary && (
@@ -205,7 +202,7 @@ export function TakeoutDriveCard({ drive }: TakeoutDriveCardProps) {
 					)}
 				</div>
 			)}
-			{error && <p role="alert" className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 		</form>
 	);
 }

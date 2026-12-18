@@ -16,13 +16,13 @@ export function SettingsNav({ section: activeSection, getHref }: { section: stri
 	}));
 
 	return (
-		<div className="flex shrink-0 gap-4 overflow-x-auto py-3 pl-4 pr-14 md:w-56 md:flex-col md:gap-7 md:overflow-y-auto md:px-4 md:pb-6 md:pt-14">
+		<div className="flex shrink-0 gap-4 overflow-x-auto border-b border-line py-3 pl-4 pr-14 md:w-56 md:flex-col md:gap-7 md:overflow-y-auto md:border-b-0 md:border-l md:border-line md:px-4 md:pb-6 md:pt-14">
 			{sections.map((section) => (
-				<div key={section.labelKey} className="shrink-0 md:space-y-3">
-					<h2 className="hidden px-4 text-xs font-semibold uppercase tracking-wide text-fg-muted md:block">
+				<div key={section.labelKey} className="shrink-0 md:space-y-2">
+					<h2 className="hidden px-3 text-eyebrow md:block">
 						{t(section.labelKey)}
 					</h2>
-					<nav aria-label={t(section.labelKey)} className="flex gap-px md:flex-col">
+					<nav aria-label={t(section.labelKey)} className="flex gap-1 md:flex-col">
 						{section.items.map((item) => {
 							const active = isActiveSettingsPath(`/settings/${activeSection}`, item.href);
 							return (
@@ -33,10 +33,10 @@ export function SettingsNav({ section: activeSection, getHref }: { section: stri
 									scroll={false}
 									aria-current={active ? "page" : undefined}
 									className={cn(
-										"block whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+										"block whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors",
 										active
-											? "bg-accent-selected text-accent-strong"
-											: "text-fg-secondary hover:bg-surface hover:text-fg",
+											? "bg-surface-muted text-fg font-medium"
+											: "text-fg-secondary hover:bg-canvas-hover hover:text-fg",
 									)}
 								>
 									{t(item.labelKey)}

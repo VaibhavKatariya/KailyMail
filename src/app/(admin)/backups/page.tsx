@@ -1,9 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   AlertTriangle,
   DatabaseBackup,
@@ -17,21 +15,30 @@ import {
   Upload,
 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { SkeletonRows } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+  Alert,
+  Badge,
+  Button,
+  confirmDestructive,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  EmptyState,
+  Input,
+  Label,
+  PageHeader,
+  Panel,
+  SectionHeading,
+  Select,
+  SkeletonRows,
+  Switch,
+} from "@/design-system";
 import { BACKUP_TABLE_GROUPS } from "@/lib/backups/table-groups";
 import type { TranslationKey } from "@/lib/i18n/types";
 import type { BackupItem, BackupSettings } from "./types";
@@ -115,14 +122,7 @@ export default function BackupsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-medium text-neutral-900">
-            {t("backups.title")}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            {t("backups.description")}
-          </p>
-        </div>
+        <PageHeader eyebrow="Backups" title={t("backups.title")} description={t("backups.description")} />
         <div className="flex items-center gap-2">
           <Input
             ref={restoreInput}
@@ -140,112 +140,107 @@ export default function BackupsPage() {
             <Play size={18} />
             {runBackup.isPending ? t("backups.starting") : t("backups.backUp")}
           </Button>
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <Button type="button" variant="outline" className="h-10 w-10 px-0" aria-label={t("backups.actions")}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="icon" aria-label={t("backups.actions")}>
                 <MoreVertical className="h-4 w-4" />
               </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-48 rounded-lg border border-neutral-200 bg-white p-1 text-sm shadow-lg">
-                <DropdownMenu.Item disabled={restore.isPending} onSelect={() => restoreInput.current?.click()} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-neutral-900 outline-none hover:bg-neutral-100 focus:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-                  <Upload className="h-4 w-4" />
-                  {restore.isPending ? t("backups.restoring") : t("backups.restore")}
-                </DropdownMenu.Item>
-                <DropdownMenu.Item disabled={!settings || autoSaveSettings.isPending} onSelect={() => setSettingsOpen(true)} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-neutral-900 outline-none hover:bg-neutral-100 focus:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-                  <Settings className="h-4 w-4" />
-                  {t("backups.settings")}
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={6} className="min-w-48">
+              <DropdownMenuItem
+                disabled={restore.isPending}
+                onSelect={() => restoreInput.current?.click()}
+                icon={<Upload className="h-4 w-4" />}
+              >
+                {restore.isPending ? t("backups.restoring") : t("backups.restore")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!settings || autoSaveSettings.isPending}
+                onSelect={() => setSettingsOpen(true)}
+                icon={<Settings className="h-4 w-4" />}
+              >
+                {t("backups.settings")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("backups.tablesTitle")}</DialogTitle>
             <DialogDescription>{t("backups.tablesDescription")}</DialogDescription>
           </DialogHeader>
           {settings && <div className="space-y-5">
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-line-subtle">
               {BACKUP_TABLE_GROUPS.map((group) => {
                 const enabled = !settings.excludedTableGroups.includes(group.id);
                 const lastEnabled = enabled && settings.excludedTableGroups.length === BACKUP_TABLE_GROUPS.length - 1;
                 return <div key={group.id} className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
-                  <div className="min-w-0"><p className="text-sm font-medium text-neutral-900">{group.label}</p><p className="mt-1 break-words text-xs text-neutral-500">{t("backups.tables", { list: group.tables.join(", ") })}</p></div>
+                  <div className="min-w-0"><p className="text-sm font-medium text-fg">{group.label}</p><p className="mt-1 break-words font-mono text-xs text-fg-muted">{t("backups.tables", { list: group.tables.join(", ") })}</p></div>
                   <Switch checked={enabled} disabled={lastEnabled} onCheckedChange={(checked) => setSettings({ ...settings, excludedTableGroups: checked ? settings.excludedTableGroups.filter((id) => id !== group.id) : [...settings.excludedTableGroups, group.id] })} aria-label={t("backups.backUpGroup", { group: group.label })} />
                 </div>;
               })}
             </div>
-            {saveSettings.error && <p role="alert" className="text-sm text-red-700">{saveSettings.error instanceof Error ? saveSettings.error.message : t("backups.saveSettingsFailed")}</p>}
+            {saveSettings.error && <Alert tone="danger" role="alert">{saveSettings.error instanceof Error ? saveSettings.error.message : t("backups.saveSettingsFailed")}</Alert>}
             <Button onClick={() => saveSettings.mutate(settings)} disabled={saveSettings.isPending}><Save className="h-4 w-4" />{saveSettings.isPending ? t("common.saving") : t("backups.saveSettings")}</Button>
           </div>}
         </DialogContent>
       </Dialog>
 
       {error && (
-        <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <Alert tone="danger" role="alert">
           {error instanceof Error ? error.message : t("backups.operationFailed")}
-        </p>
+        </Alert>
       )}
 
       {configuration && !configuration.configured && (
-        <Card className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
-          <CardHeader className="py-0">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-              <div>
-                <CardTitle className="text-amber-950">
-                  {t("backups.setupTitle")}
-                </CardTitle>
-                <CardDescription className="mt-1 text-amber-800">
-                  {t("backups.setupDescription")}
-                </CardDescription>
-              </div>
+        <Alert tone="warning" shape="banner" className="space-y-4 p-6">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <p className="text-base font-semibold">
+                {t("backups.setupTitle")}
+              </p>
+              <p className="mt-1 text-sm opacity-90">
+                {t("backups.setupDescription")}
+              </p>
             </div>
-          </CardHeader>
-          <CardContent className="pt-5">
-            <div className="flex flex-wrap items-center gap-2">
-              {configuration.missing.map((item) => (
-                <Badge
-                  key={item}
-                  variant="outline"
-                  className="border-amber-300 bg-white/70 text-amber-900"
-                >
-                  {item}
-                </Badge>
-              ))}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="ml-auto border-amber-300 bg-white/70"
-                disabled={backups.isFetching}
-                onClick={() => void backups.refetch()}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {configuration.missing.map((item) => (
+              <Badge
+                key={item}
+                variant="warning"
+                className="font-mono"
               >
-                <RefreshCw
-                  className={`h-4 w-4 ${backups.isFetching ? "animate-spin" : ""}`}
-                />
-                {t("backups.checkAgain")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+                {item}
+              </Badge>
+            ))}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="ml-auto"
+              disabled={backups.isFetching}
+              onClick={() => void backups.refetch()}
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${backups.isFetching ? "animate-spin" : ""}`}
+              />
+              {t("backups.checkAgain")}
+            </Button>
+          </div>
+        </Alert>
       )}
 
-      <Card className="rounded-3xl border-0 bg-white p-6">
-        <CardHeader className="py-0">
-          <CardTitle>{t("backups.automatic")}</CardTitle>
-          <CardDescription>
-            {t("backups.scheduleNote")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5 pt-5">
+      <Panel className="space-y-5">
+        <SectionHeading level={2} title={t("backups.automatic")} description={t("backups.scheduleNote")} />
+        <div className="space-y-5">
           {settings && (
             <>
-              <div className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-5">
+              <div className="flex items-center justify-between gap-4 border-t border-line-subtle pt-5">
                 <Label htmlFor="automatic-backup-switch">{t("backups.enableAutomatic")}</Label>
                 <Switch
                   id="automatic-backup-switch"
@@ -300,8 +295,7 @@ export default function BackupsPage() {
                               scheduleValue: Number(event.target.value),
                             })
                           }
-                          
-                        className="px-3 py-2 text-sm"
+                          className="px-3 py-2 text-sm"
                         >
                           {WEEKDAYS.map((day) => (
                             <option key={day.value} value={day.value}>
@@ -338,7 +332,7 @@ export default function BackupsPage() {
                     )}
                   </div>
 
-                  <div className="grid gap-4 border-t border-neutral-100 pt-5">
+                  <div className="grid gap-4 border-t border-line-subtle pt-5">
                     <div className="flex items-center justify-between gap-4">
                       <Label htmlFor="retention-switch">{t("backups.deleteOld")}</Label>
                       <Switch
@@ -358,7 +352,7 @@ export default function BackupsPage() {
                       <Label htmlFor="retention-days">
                         {t("backups.deleteOlderThan")}
                       </Label>
-                      <div className="flex w-1/2 max-w-52 shrink-0 items-center gap-2 relative">
+                      <div className="relative flex w-1/2 max-w-52 shrink-0 items-center gap-2">
                         <Input
                           id="retention-days"
                           className="min-w-0"
@@ -378,7 +372,7 @@ export default function BackupsPage() {
                             else setSettings({ ...settings, retentionDays: lastSavedSettings()?.retentionDays ?? 30 });
                           }}
                         />
-                        <span className="text-sm text-neutral-500 absolute z-10 right-6">{t("backups.days")}</span>
+                        <span className="absolute right-6 z-10 text-sm text-fg-muted">{t("backups.days")}</span>
                       </div>
                     </div>
                   </div>
@@ -386,75 +380,79 @@ export default function BackupsPage() {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </Panel>
 
-      <section className="overflow-hidden rounded-3xl bg-white">
-        <div className="flex items-center gap-3 border-b border-neutral-100 px-4 py-4">
-          <DatabaseBackup className="h-5 w-5 text-neutral-500" />
-          <h2 className="font-semibold text-neutral-900">{t("backups.history")}</h2>
-        </div>
-        <div className="grid grid-cols-[1fr_110px_110px_170px_120px] gap-4 border-b border-neutral-100 bg-neutral-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-          <span>{t("backups.col.file")}</span>
-          <span>{t("backups.col.status")}</span>
-          <span>{t("backups.col.size")}</span>
-          <span>{t("backups.col.created")}</span>
-          <span>{t("backups.col.actions")}</span>
-        </div>
-        {backups.isLoading && <SkeletonRows count={5} />}
-        {!backups.isLoading && (backups.data?.backups ?? []).length === 0 && (
-          <p className="px-4 py-6 text-sm text-neutral-500">{t("backups.none")}</p>
-        )}
-        {(backups.data?.backups ?? []).map((backup: BackupItem) => (
-          <div
-            key={backup.id}
-            className="grid grid-cols-[1fr_110px_110px_170px_120px] items-center gap-4 border-b border-neutral-100 px-4 py-3 last:border-b-0"
-          >
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-neutral-900">
-                {backup.filename ?? backup.id}
-              </p>
-              <p className="truncate text-xs text-neutral-500">
-                {backup.trigger === "manual" ? t("backups.manual") : t("backups.scheduled")}
-                {backup.error ? `: ${backup.error}` : ""}
-              </p>
-            </div>
-            <Badge variant="outline" className={getStatusClass(backup.status)}>
-              {t(`backups.status.${backup.status}` as TranslationKey)}
-            </Badge>
-            <span className="text-sm text-neutral-600">
-              {formatBackupSize(backup.size)}
-            </span>
-            <span className="text-sm text-neutral-600">
-              {formatBackupDate(backup.createdAt)}
-            </span>
-            <div className="flex gap-1">
-              <Button
-                size="sm"
-                variant="ghost"
-                title={t("backups.download")}
-                disabled={backup.status !== "completed" || download.isPending}
-                onClick={() => download.mutate(backup)}
-              >
-                <Download className="h-4 w-4" />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                title={t("backups.delete")}
-                disabled={
-                  deleteBackup.isPending ||
-                  backup.status === "queued" ||
-                  backup.status === "running"
-                }
-                onClick={() => deleteBackup.mutate(backup.id)}
-              >
-                <Trash2 className="h-4 w-4 text-red-600" />
-              </Button>
-            </div>
+      <Panel asChild padding="none" className="overflow-x-auto">
+        <section>
+          <div className="flex items-center gap-3 border-b border-line-subtle px-5 py-4">
+            <DatabaseBackup className="h-5 w-5 text-fg-muted" />
+            <h2 className="font-semibold tracking-tight text-fg">{t("backups.history")}</h2>
           </div>
-        ))}
-      </section>
+          <div className="min-w-[680px]">
+            <div className="grid grid-cols-[1fr_110px_110px_170px_120px] gap-4 border-b border-line-subtle bg-surface-subtle px-5 py-2.5 text-xs font-medium uppercase tracking-wide text-fg-muted">
+              <span>{t("backups.col.file")}</span>
+              <span>{t("backups.col.status")}</span>
+              <span>{t("backups.col.size")}</span>
+              <span>{t("backups.col.created")}</span>
+              <span>{t("backups.col.actions")}</span>
+            </div>
+            {backups.isLoading && <SkeletonRows count={5} />}
+            {!backups.isLoading && (backups.data?.backups ?? []).length === 0 && (
+              <EmptyState>{t("backups.none")}</EmptyState>
+            )}
+            {(backups.data?.backups ?? []).map((backup: BackupItem) => (
+              <div
+                key={backup.id}
+                className="grid grid-cols-[1fr_110px_110px_170px_120px] items-center gap-4 border-b border-line-subtle px-5 py-3 last:border-b-0"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-sm font-medium text-fg">
+                    {backup.filename ?? backup.id}
+                  </p>
+                  <p className="truncate text-xs text-fg-muted">
+                    {backup.trigger === "manual" ? t("backups.manual") : t("backups.scheduled")}
+                    {backup.error ? `: ${backup.error}` : ""}
+                  </p>
+                </div>
+                <Badge variant="outline" className={getStatusClass(backup.status)}>
+                  {t(`backups.status.${backup.status}` as TranslationKey)}
+                </Badge>
+                <span className="text-sm tabular-nums text-fg-body">
+                  {formatBackupSize(backup.size)}
+                </span>
+                <span className="text-sm text-fg-body">
+                  {formatBackupDate(backup.createdAt)}
+                </span>
+                <div className="flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    title={t("backups.download")}
+                    disabled={backup.status !== "completed" || download.isPending}
+                    onClick={() => download.mutate(backup)}
+                  >
+                    <Download className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    title={t("backups.delete")}
+                    disabled={
+                      deleteBackup.isPending ||
+                      backup.status === "queued" ||
+                      backup.status === "running"
+                    }
+                    onClick={() => deleteBackup.mutate(backup.id)}
+                  >
+                    <Trash2 className="h-4 w-4 text-danger-text" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </Panel>
     </div>
   );
 }

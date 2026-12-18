@@ -1,14 +1,11 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { isHtmlSignature } from "@/components/compose/rich-text-utils";
 import { EmailHtmlRenderer } from "@/components/messages/email-html-renderer";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Label, Skeleton, Textarea } from "@/design-system";
 import { updateMailboxSignature } from "./utils";
 
 export function MailboxSignatureForm() {
@@ -46,14 +43,14 @@ export function MailboxSignatureForm() {
 		}
 	}
 
-	if (!isLoading && !selectedMailbox) return <p className="text-sm text-neutral-500">{t("settings.signature.selectInbox")}</p>;
+	if (!isLoading && !selectedMailbox) return <p className="text-sm text-fg-muted">{t("settings.signature.selectInbox")}</p>;
 	if (isLoading || !selectedMailbox) {
 		return (
 			<div className="space-y-4">
 				<div className="space-y-2">
 					<Skeleton className="h-4 w-56" />
 					<Skeleton className="h-36 w-full" />
-					<p className="text-xs leading-5 text-neutral-500">{t("settings.signature.hint")}</p>
+					<p className="text-xs leading-5 text-fg-muted">{t("settings.signature.hint")}</p>
 				</div>
 				<Button type="button" disabled>{t("settings.signature.save")}</Button>
 			</div>
@@ -75,15 +72,15 @@ export function MailboxSignatureForm() {
 					rows={6}
 					disabled={!canManage || saving}
 				/>
-				<p className="text-xs leading-5 text-neutral-500">
+				<p className="text-xs leading-5 text-fg-muted">
 					{t("settings.signature.hint")}
 				</p>
 			</div>
 			{isHtmlSignature(signature) && (
 				<div className="space-y-2">
-					<p className="text-xs font-medium text-neutral-500">{t("settings.signature.preview")}</p>
+					<p className="text-xs font-medium text-fg-muted">{t("settings.signature.preview")}</p>
 					<EmailHtmlRenderer
-						className="rounded-md border border-neutral-200 bg-white p-4 text-sm text-neutral-900"
+						className="rounded-md border border-line bg-surface p-4 text-sm text-fg"
 						html={signature}
 					/>
 				</div>
@@ -92,8 +89,8 @@ export function MailboxSignatureForm() {
 				<Button type="submit" disabled={!canManage || saving || signature.trim() === savedSignature}>
 					{saving ? t("common.saving") : t("settings.signature.save")}
 				</Button>
-				{!canManage && <p className="text-sm text-neutral-500">{t("settings.signature.needFullAccess")}</p>}
-				{status && <p role="status" className="text-sm text-neutral-500">{status}</p>}
+				{!canManage && <p className="text-sm text-fg-muted">{t("settings.signature.needFullAccess")}</p>}
+				{status && <p role="status" className="text-sm text-fg-muted">{status}</p>}
 			</div>
 		</form>
 	);

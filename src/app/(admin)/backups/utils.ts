@@ -84,8 +84,8 @@ export function formatBackupSize(value: number | null): string {
 }
 
 export function getStatusClass(status: BackupItem["status"]): string {
-	if (status === "completed") return "border-green-200 bg-green-50 text-green-700";
-	if (status === "failed") return "border-red-200 bg-red-50 text-red-700";
-	if (status === "running") return "border-blue-200 bg-blue-50 text-blue-700";
-	return "border-amber-200 bg-amber-50 text-amber-700";
+	if (status === "completed") return "border-success-line bg-success-tint text-success";
+	if (status === "failed") return "border-danger-line bg-danger-tint text-danger-text";
+	if (status === "running") return "border-accent-selected bg-accent-tint text-accent-strong";
+	return "border-warning-line bg-warning-tint text-warning";
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { LanguageSelector } from "@/components/language-selector";
+import { Alert, Panel, PanelSection } from "@/design-system";
 import { ForwardingEmailForm } from "./forwarding-email-form";
 import { MailboxSignatureForm } from "./mailbox-signature-form";
 import { ProfileForm } from "./profile-form";
@@ -33,44 +34,34 @@ export function AccountSettings() {
 	}, [t]);
 
 	if (error) {
-		return <p role="alert" className="py-8 text-sm text-red-600">{error}</p>;
+		return <Alert tone="danger" role="alert" className="my-4">{error}</Alert>;
 	}
 
 	return (
 		<div className="space-y-8 pb-4">
 			<h1 className="sr-only">{t("settings.nav.account")}</h1>
-			{/* <div>
-				<h1 className="text-2xl md:text-3xl font-medium text-neutral-900">Account</h1>
-				<p className="mt-1 text-sm text-neutral-500">Manage your account details and sign-in password.</p>
-			</div> */}
 
 			<section className="space-y-4">
 				<SettingsHeading title={t("settings.account.detailsTitle")} description={t("settings.account.detailsDescription")} />
-				<div className="space-y-1 overflow-hidden rounded-3xl">
+				<Panel className="divide-y divide-line-subtle">
 					<ProfileForm initialResetEmail={user ? user.resetEmail ?? "" : undefined} />
 					{user?.canForwardEmail && (
 						<ForwardingEmailForm initialForwardingEmail={user.forwardingEmail ?? ""} />
 					)}
-
-					<div className="space-y-4 rounded-b-3xl rounded-t-lg bg-white p-6">
-						<div>
-							<h3 className="text-lg font-semibold text-neutral-900">{t("settings.account.signatureTitle")}</h3>
-							<p className="mt-1 text-sm text-neutral-500">{t("settings.account.signatureDescription")}</p>
-						</div>
-					<MailboxSignatureForm />
-					</div>
-				</div>
+					<PanelSection title={t("settings.account.signatureTitle")} description={t("settings.account.signatureDescription")}>
+						<MailboxSignatureForm />
+					</PanelSection>
+				</Panel>
 			</section>
 
 			<section className="space-y-4">
 				<SettingsHeading title={t("settings.account.generalTitle")} description={t("settings.account.generalDescription")} />
-				<div className="space-y-1 overflow-hidden rounded-3xl">
-					<div className="rounded-t-3xl rounded-b-lg bg-white p-6">
-						<h3 className="mb-3 text-lg font-semibold text-neutral-900">{t("language.label")}</h3>
+				<Panel className="divide-y divide-line-subtle">
+					<PanelSection title={t("language.label")}>
 						<div className="max-w-xs [&>div]:px-0 [&_label]:sr-only"><LanguageSelector /></div>
-					</div>
+					</PanelSection>
 					<TimeZoneForm userId={user?.id} initialTimeZone={user?.timeZone} />
-				</div>
+				</Panel>
 			</section>
 		</div>
 	);

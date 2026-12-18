@@ -19,15 +19,15 @@ function RecordStatusIcon({ status }: { status: string }) {
 	return (
 		<Tooltip label={label} className="self-start justify-self-end">
 			<span role="img" aria-label={label} tabIndex={0} className="flex">
-				{status === "verified" ? <Check className="h-4 w-4 text-green-600" />
-					: status === "pending" ? <Clock1 className="h-4 w-4 text-amber-500" />
-					: <AlertTriangle className="h-4 w-4 text-red-600" />}
+				{status === "verified" ? <Check className="h-4 w-4 text-success" />
+					: status === "pending" ? <Clock1 className="h-4 w-4 text-warning-accent" />
+					: <AlertTriangle className="h-4 w-4 text-danger" />}
 			</span>
 		</Tooltip>
 	);
 }
 
-export default function DnsRecordTable({ records, hostname, rowClassName = "bg-white", className }: { records: DnsTableRecord[]; hostname: string; rowClassName?: string; className?: string }) {
+export default function DnsRecordTable({ records, hostname, rowClassName = "border border-line bg-surface", className }: { records: DnsTableRecord[]; hostname: string; rowClassName?: string; className?: string }) {
 	const { t } = useLanguage();
 	const hasPriority = records.some((record) => record.priority != null);
 	const hasStatus = records.some((record) => record.status);
@@ -48,7 +48,7 @@ export default function DnsRecordTable({ records, hostname, rowClassName = "bg-w
 		<Button
 			variant="ghost"
 			size="icon"
-			className="min-w-0 items-start justify-start whitespace-normal break-all rounded text-left text-xs font-normal"
+			className="min-w-0 items-start justify-start whitespace-normal break-all rounded text-left font-mono text-xs font-normal text-fg"
 			title={t("common.copy")}
 			onClick={() => void copy(text)}
 		>
@@ -57,10 +57,10 @@ export default function DnsRecordTable({ records, hostname, rowClassName = "bg-w
 	);
 
 	return (
-		<ul className={cn("space-y-1 text-xs text-neutral-600", className)}>
+		<ul className={cn("space-y-1 text-xs text-fg-secondary", className)}>
 			{sortDnsRecords(records, hostname).map((record) => (
 				<li key={`${record.type}-${record.name}-${record.value}`} className={cn("grid items-start gap-1 rounded-xl px-4 py-2 sm:gap-3", columns, rowClassName)}>
-					<span className="font-medium">{record.type}</span>
+					<span className="font-mono font-medium text-fg">{record.type}</span>
 					{isRootName(record.name, hostname) ? copyCell("@", <em>@</em>) : copyCell(record.name)}
 					{hasPriority && (record.priority != null ? copyCell(String(record.priority)) : <span />)}
 					{copyCell(record.value)}

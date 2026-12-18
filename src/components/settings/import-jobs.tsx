@@ -1,20 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Alert, Button, Input, ProgressBar, Spinner } from "@/design-system";
 import type { ImportJobSummary } from "@/lib/import/jobs-types";
 import { fetchImportJobs, removeImportJob, resumeImportJob } from "@/app/(settings)/settings/import/utils";
 import { getImportJobPercent, IMPORT_JOBS_POLL_MS, isImportJobActive } from "./import-jobs-utils";
 
 const STATUS_STYLE: Record<ImportJobSummary["status"], string> = {
-	queued: "bg-neutral-100 text-neutral-600",
-	running: "bg-blue-50 text-blue-700",
-	completed: "bg-green-50 text-green-700",
-	failed: "bg-red-50 text-red-700",
-	cancelled: "bg-amber-50 text-amber-700",
+	queued: "bg-surface-muted text-fg-secondary",
+	running: "bg-accent-tint text-accent-strong",
+	completed: "bg-success-tint text-success",
+	failed: "bg-danger-tint text-danger-text",
+	cancelled: "bg-warning-tint text-warning",
 };
 
 /** Imports run on the server; this lists them and follows the ones still working. `refreshKey` forces a reload. */
@@ -92,22 +90,27 @@ export function ImportJobs({ refreshKey }: { refreshKey: number }) {
 	return (
 		<section className="space-y-4" aria-live="polite">
 			{hasActive && (
-				<p className="flex items-center gap-2 text-sm text-neutral-600">
-					<Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+				<p className="flex items-center gap-2 text-sm text-fg-secondary">
+					<Spinner />
 					{t("importJobs.running")}
 				</p>
 			)}
-			{removeError && <p role="alert" className="text-sm text-red-700">{removeError}</p>}
+			{removeError && <Alert tone="danger" role="alert">{removeError}</Alert>}
 			<ul className="space-y-3">
 				{jobs.map((job) => {
 					const percent = getImportJobPercent(job);
 					const active = isImportJobActive(job);
+					const progressLabel = job.currentSource
+						? t("importPage.importingSource", { source: job.currentSource })
+						: job.status === "queued"
+							? t("importJobs.waiting")
+							: t("importPage.importingMessages");
 					return (
-						<li key={job.id} className="space-y-3 rounded-2xl bg-white p-4">
+						<li key={job.id} className="space-y-3 rounded-xl border border-line bg-surface p-4">
 							<div className="flex items-start justify-between gap-3">
 								<div className="min-w-0">
-									<p className="truncate text-sm font-medium text-neutral-900">{job.label}</p>
-									<p className="text-xs text-neutral-500">
+									<p className="truncate text-sm font-medium text-fg">{job.label}</p>
+									<p className="text-xs text-fg-muted">
 										{job.kind === "imap" ? t("importPage.imap") : t("importPage.backupFile")} ·{" "}
 										{new Date(job.createdAt).toLocaleString()}
 									</p>
@@ -127,29 +130,24 @@ export function ImportJobs({ refreshKey }: { refreshKey: number }) {
 								</div>
 							</div>
 							{active && (
-								<div className="space-y-1 text-xs text-neutral-500">
+								<div className="space-y-1 text-xs text-fg-muted">
 									<div className="flex justify-between gap-3">
-										<span className="truncate">
-											{job.currentSource
-												? t("importPage.importingSource", { source: job.currentSource })
-												: job.status === "queued"
-													? t("importJobs.waiting")
-													: t("importPage.importingMessages")}
-										</span>
-										<span>{percent === null ? "…" : `${percent}%`}</span>
+										<span className="truncate">{progressLabel}</span>
+										<span className="font-mono">{percent === null ? "…" : `${percent}%`}</span>
 									</div>
-									<div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-										<div
-											className={`h-full bg-blue-600 transition-[width] ${percent === null ? "w-1/3 animate-pulse" : ""}`}
-											style={percent === null ? undefined : { width: `${percent}%` }}
-										/>
-									</div>
+									{percent === null ? (
+										<div className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
+											<div className="h-full w-1/3 animate-pulse bg-primary" />
+										</div>
+									) : (
+										<ProgressBar value={percent} aria-label={progressLabel} />
+									)}
 								</div>
 							)}
-							<p className="text-xs text-neutral-500">
+							<p className="text-xs text-fg-muted">
 								{active && job.total <= 0 ? (
 									<span className="inline-flex items-center gap-1.5">
-										<Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+										<Spinner size="sm" />
 										{t("importJobs.counting")}
 									</span>
 								) : (
@@ -182,12 +180,12 @@ export function ImportJobs({ refreshKey }: { refreshKey: number }) {
 									</Button>
 								</form>
 							)}
-							{resuming === job.id && resumeError && <p className="text-xs text-red-700">{resumeError}</p>}
+							{resuming === job.id && resumeError && <p className="text-xs text-danger-text">{resumeError}</p>}
 							{job.error && (
-								<p className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-700">{job.error}</p>
+								<Alert tone="danger" className="px-3 py-2 text-xs">{job.error}</Alert>
 							)}
 							{job.errorCount > 0 && (
-								<details className="text-xs text-neutral-600">
+								<details className="text-xs text-fg-secondary">
 									<summary className="cursor-pointer">{t("importJobs.errors", { count: job.errorCount })}</summary>
 									<ul className="mt-2 list-disc space-y-1 pl-5">
 										{job.errors.slice(0, 5).map((item) => (

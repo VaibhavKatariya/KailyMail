@@ -4,7 +4,7 @@ import { SettingsHeading } from "@/components/settings/settings-heading";
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
-import { Button } from "@/components/ui/button";
+import { Alert, Button, Panel } from "@/design-system";
 import type { ExportState } from "./types";
 import { exportMailbox } from "./utils";
 
@@ -37,16 +37,16 @@ export default function SettingsExportPage() {
 
 			<section className="space-y-4">
 				<SettingsHeading title={t("export.title")} description={t("export.description")} />
-				<div className="space-y-3 rounded-3xl bg-white p-6">
+				<Panel className="space-y-3">
 					<Button type="button" variant="outline" disabled={!selectedMailbox || exportState.loading} onClick={onExport}>
 						{exportState.loading ? t("export.preparing") : t("export.download")}
 					</Button>
 					{exportState.error && (
-						<p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+						<Alert tone="danger" role="alert">
 							{exportState.error}
-						</p>
+						</Alert>
 					)}
-				</div>
+				</Panel>
 			</section>
 		</div>
 	);

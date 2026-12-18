@@ -1,25 +1,30 @@
 "use client";
 
 import { mobilePrimaryActionClass } from "@/components/page-header-utils";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Copy, KeyRound, Plus, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
+	Alert,
+	Badge,
+	Button,
+	Checkbox,
+	confirmDestructive,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { List, ListRow } from "@/components/ui/list";
+	EmptyState,
+	Input,
+	Label,
+	List,
+	ListRow,
+	PageHeader,
+	Panel,
+} from "@/design-system";
 import { SectionRowSkeleton } from "@/components/page-skeletons";
 import { McpAgentInstructions } from "@/components/settings/mcp-agent-instructions";
 import { authFetch } from "@/lib/auth/client";
@@ -84,7 +89,7 @@ export default function ApiKeysPage() {
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center justify-between gap-4">
-				<h1 className="text-2xl md:text-3xl font-medium">{t("admin.section.apiKeysTitle")}</h1>
+				<PageHeader eyebrow="API Keys" title={t("admin.section.apiKeysTitle")} />
 				<Dialog open={createOpen} onOpenChange={(open) => { if (create.isPending) return; setCreateOpen(open); if (!open) { setNewKey(null); setCopied(false); } }}>
 					<DialogTrigger asChild>
 						<Button className={mobilePrimaryActionClass}>
@@ -92,7 +97,7 @@ export default function ApiKeysPage() {
 							{t("apiKeys.new")}
 						</Button>
 					</DialogTrigger>
-					<DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto">
+					<DialogContent>
 						<DialogHeader>
 							<DialogTitle>{newKey ? t("apiKeys.createdTitle") : t("apiKeys.createTitle")}</DialogTitle>
 							<DialogDescription>{newKey ? t("apiKeys.copyNow") : t("apiKeys.nameAndAccess")}</DialogDescription>
@@ -102,9 +107,9 @@ export default function ApiKeysPage() {
 							<Label htmlFor="admin-key-name">{t("apiKeys.keyName")}</Label>
 							<Input id="admin-key-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder={t("adminKeys.namePlaceholder")} />
 						</div>
-						<label className="flex items-start gap-3 text-sm"><Checkbox checked={mcpAllowed} onChange={(event) => setMcpAllowed(event.target.checked)} /><span><strong>{t("apiKeys.allowMcp")}</strong><span className="mt-1 block text-neutral-500">{t("adminKeys.allowMcpHint")}</span></span></label>
+						<label className="flex items-start gap-3 text-sm"><Checkbox checked={mcpAllowed} onChange={(event) => setMcpAllowed(event.target.checked)} /><span><strong className="text-fg">{t("apiKeys.allowMcp")}</strong><span className="mt-1 block text-fg-muted">{t("adminKeys.allowMcpHint")}</span></span></label>
 						<fieldset className="space-y-2">
-							<legend className="text-sm font-medium">{t("apiKeys.permissions")}</legend>
+							<legend className="text-sm font-medium text-fg">{t("apiKeys.permissions")}</legend>
 							<div className="space-y-2">
 								{ADMIN_KEY_PERMISSIONS.map((scope) => (
 									<label key={scope.value} className="flex items-start gap-3 text-sm">
@@ -119,13 +124,13 @@ export default function ApiKeysPage() {
 												)
 											}
 										/>
-										<span><strong>{t(scope.labelKey)}</strong><span className="block text-neutral-500">{t(scope.descriptionKey)}</span></span>
+										<span><strong className="text-fg">{t(scope.labelKey)}</strong><span className="block text-fg-muted">{t(scope.descriptionKey)}</span></span>
 									</label>
 								))}
 							</div>
 						</fieldset>
 						{create.isError && (
-							<p role="alert" className="text-sm text-red-600">{(create.error as Error).message}</p>
+							<Alert tone="danger" role="alert">{(create.error as Error).message}</Alert>
 						)}
 						<Button
 							onClick={() => setConfirming(true)}
@@ -134,7 +139,7 @@ export default function ApiKeysPage() {
 							{create.isPending ? t("accounts.creating") : t("adminKeys.createKey")}
 						</Button>
 						</div>}
-						{newKey && <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50 p-4"><code className="block break-all rounded bg-white p-2 text-xs">{newKey}</code>{createdMcpAllowed && <McpAgentInstructions mode="admin" apiKey={newKey} />}<div className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(newKey).then(() => setCopied(true))}><Copy className="h-4 w-4" />{copied ? t("common.copied") : t("apiKeys.copyKey")}</Button><Button type="button" size="sm" variant="ghost" onClick={() => { setCreateOpen(false); setNewKey(null); setCopied(false); }}>{t("common.done")}</Button></div></div>}
+						{newKey && <div className="space-y-3 rounded-xl border border-line bg-surface-subtle p-4"><code className="block break-all rounded-md border border-line bg-surface p-2 font-mono text-xs text-fg">{newKey}</code>{createdMcpAllowed && <McpAgentInstructions mode="admin" apiKey={newKey} />}<div className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(newKey).then(() => setCopied(true))}><Copy className="h-4 w-4" />{copied ? t("common.copied") : t("apiKeys.copyKey")}</Button><Button type="button" size="sm" variant="ghost" onClick={() => { setCreateOpen(false); setNewKey(null); setCopied(false); }}>{t("common.done")}</Button></div></div>}
 					</DialogContent>
 				</Dialog>
 				<StepUpDialog
@@ -149,14 +154,16 @@ export default function ApiKeysPage() {
 				/>
 			</div>
 			<section className="space-y-3">
-				{revoke.isError && <p role="alert" className="text-sm text-red-600">{revoke.error.message}</p>}
+				{revoke.isError && <Alert tone="danger" role="alert">{revoke.error.message}</Alert>}
 				{isLoading && (
 					<SectionRowSkeleton />
 				)}
 				{!isLoading && (data?.apiKeys ?? []).length === 0 && (
-					<p className="rounded-2xl bg-white px-5 py-4 text-sm text-neutral-500">
-						{t("apiKeys.none")}
-					</p>
+					<Panel padding="md">
+						<EmptyState className="py-2 text-left text-sm">
+							{t("apiKeys.none")}
+						</EmptyState>
+					</Panel>
 				)}
 				<List>
 					{(data?.apiKeys ?? []).map((key) => (
@@ -164,15 +171,15 @@ export default function ApiKeysPage() {
 							key={key.id}
 							className="px-5 py-4"
 						>
-							<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+							<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line bg-surface-subtle text-fg">
 								<KeyRound className="h-5 w-5" />
 							</span>
 							<span className="min-w-0 flex-1 space-y-2">
-								<span className="flex min-w-0 flex-wrap items-center gap-2"><strong className="truncate text-sm font-semibold text-neutral-900">{key.name}</strong>{key.kind === "mcp" && <Badge variant="outline">MCP</Badge>}</span>
-								<span className="block truncate no-font-mono text-sm text-neutral-500">{key.prefix}...</span>
+								<span className="flex min-w-0 flex-wrap items-center gap-2"><strong className="truncate text-sm font-semibold text-fg">{key.name}</strong>{key.kind === "mcp" && <Badge variant="outline">MCP</Badge>}</span>
+								<span className="block truncate font-mono text-xs text-fg-muted">{key.prefix}...</span>
 								<span className="flex flex-wrap gap-1">
 									{parseApiKeyScopes(key.scopes).map((scope) => (
-										<Badge key={scope} variant="outline">
+										<Badge key={scope} variant="outline" className="font-mono">
 											{scope}
 										</Badge>
 									))}

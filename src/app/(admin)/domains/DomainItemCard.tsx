@@ -1,9 +1,16 @@
 import { Fragment } from "react";
 import { useLanguage } from "@/components/language-provider";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ListRow } from "@/components/ui/list";
+import {
+  Alert,
+  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  IconButton,
+  ListRow,
+} from "@/design-system";
 import { cn } from "@/lib/utils";
 import DomainDnsDetails from "./DomainDnsDetails";
 import DomainDnsSkeleton from "./DomainDnsSkeleton";
@@ -23,16 +30,14 @@ import type { DomainItemCardProps } from "./types";
 import { defaultReceivingCopy } from "./platform-utils";
 import { useProviderChecks } from "./use-provider-checks";
 
-const menuItemClass = "flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-neutral-700 outline-none hover:bg-neutral-100 focus:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
-
 /** Badge colour for a provider status; neutral while it is unknown. */
 function statusVariant(ready: boolean | null) {
   return ready === null ? "secondary" : ready ? "success" : "warning";
 }
 
 function StatusIcon({ ok, className }: { ok: boolean; className?: string }) {
-  if (ok) return <Check className={cn(className, "text-green-600")} />;
-  return <AlertTriangle className={cn(className, "text-amber-500")} />;
+  if (ok) return <Check className={cn(className, "text-success-accent")} />;
+  return <AlertTriangle className={cn(className, "text-warning-accent")} />;
 }
 
 export default function DomainItemCard({
@@ -82,9 +87,9 @@ export default function DomainItemCard({
   ];
 
   return (
-    <ListRow className="group relative flex-col items-stretch gap-3 max-md:rounded-none max-md:border-b max-md:border-neutral-100 max-md:px-0 max-md:py-4 max-md:last:border-b-0">
+    <ListRow className="group relative flex-col items-stretch gap-3 max-md:rounded-none max-md:border-b max-md:border-line-subtle max-md:px-0 max-md:py-4 max-md:last:border-b-0">
       <div className="flex flex-col items-start gap-3 md:flex-row md:gap-4">
-        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-100 text-neutral-600">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted text-fg-secondary">
           <Globe2 className="h-5 w-5" />
           <img
             src={`https://${item.hostname}/favicon.ico`}
@@ -96,7 +101,7 @@ export default function DomainItemCard({
 
         <div className="flex w-full min-w-0 flex-1 flex-col gap-2">
           <div className="flex min-w-0 items-center gap-2 pr-10">
-            <span className="min-w-0 truncate text-sm font-semibold text-neutral-900">
+            <span className="min-w-0 truncate font-mono text-sm font-semibold text-fg">
               {item.hostname}
             </span>
             {item.isPrimary && <Badge variant="outline" className="shrink-0 px-1.5 py-0">{t("domains.badge.primary")}</Badge>}
@@ -169,17 +174,20 @@ export default function DomainItemCard({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             {rowChecks.map((check, index) => (
               <Fragment key={check.id}>
-                {index > 0 && <span className="text-neutral-300">|</span>}
-                <span className="flex items-center gap-1 text-neutral-500" title={check.title}>
+                {index > 0 && <span className="text-line-strong">|</span>}
+                <span className="flex items-center gap-1 text-fg-muted" title={check.title}>
                   <span>{check.label}</span>
                   <StatusIcon ok={check.ok} className="h-3.5 w-3.5" />
                 </span>
               </Fragment>
             ))}
             <span className="flex-1" />
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => onToggleDns(item.id)}
-              className="flex cursor-pointer items-center gap-0.5 text-xs text-blue-600 hover:text-blue-800"
+              className="h-auto gap-0.5 px-1.5 py-0.5 text-xs text-accent hover:bg-transparent hover:text-accent-strong"
             >
               {expanded ? (
                 <>
@@ -190,7 +198,7 @@ export default function DomainItemCard({
                   {t("domains.showDetails")} <ChevronDown className="h-3 w-3" />
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -215,62 +223,52 @@ export default function DomainItemCard({
             setupMessage={setupMessage}
           />
         ) : dnsError ? (
-          <div className="px-4 pb-4 pt-4 text-sm text-red-600 sm:px-5 sm:pb-5">
-            {dnsError}
+          <div className="px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
+            <Alert tone="danger" role="alert">{dnsError}</Alert>
           </div>
         ) : dnsLoading ? (
           <DomainDnsSkeleton />
         ) : null)}
 
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="absolute right-4 top-4 h-8 w-8 p-0"
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton
+            className="absolute right-4 top-4"
             disabled={removing}
             aria-label={t("domains.actionsFor", { host: item.hostname })}
           >
             <MoreVertical className="h-4 w-4" />
-          </Button>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            align="end"
-            sideOffset={6}
-            className="z-50 min-w-40 rounded-lg border border-neutral-200 bg-white p-1 text-sm shadow-lg"
+          </IconButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" sideOffset={6} className="min-w-40">
+          <DropdownMenuItem
+            disabled={rechecking}
+            onSelect={() => onRecheckDns(item.id)}
+            icon={<RefreshCw className={cn("h-4 w-4", rechecking && "animate-spin")} />}
           >
-            <DropdownMenu.Item
-              disabled={rechecking}
-              onSelect={() => onRecheckDns(item.id)}
-              className={menuItemClass}
+            {t("domains.recheckDns")}
+          </DropdownMenuItem>
+          {canSetPrimary && !item.pendingDeletion && (
+            <DropdownMenuItem
+              disabled={item.isPrimary || settingPrimary}
+              onSelect={() => onSetPrimary(item)}
+              icon={<Star className="h-4 w-4" />}
             >
-              <RefreshCw className={cn("h-4 w-4", rechecking && "animate-spin")} />
-              {t("domains.recheckDns")}
-            </DropdownMenu.Item>
-            {canSetPrimary && !item.pendingDeletion && (
-              <DropdownMenu.Item
-                disabled={item.isPrimary || settingPrimary}
-                onSelect={() => onSetPrimary(item)}
-                className={menuItemClass}
-              >
-                <Star className="h-4 w-4" />
-                {t("domains.setPrimary")}
-              </DropdownMenu.Item>
-            )}
-            {!item.pendingDeletion && (
-              <DropdownMenu.Item
-                disabled={removing}
-                onSelect={() => onRemove(item)}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-red-600 outline-none hover:bg-red-50 focus:bg-red-50 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
-              >
-                <Trash2 className="h-4 w-4" />
-                {t("domains.removeDomain")}
-              </DropdownMenu.Item>
-            )}
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+              {t("domains.setPrimary")}
+            </DropdownMenuItem>
+          )}
+          {!item.pendingDeletion && (
+            <DropdownMenuItem
+              destructive
+              disabled={removing}
+              onSelect={() => onRemove(item)}
+              icon={<Trash2 className="h-4 w-4" />}
+            >
+              {t("domains.removeDomain")}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </ListRow>
   );
 }

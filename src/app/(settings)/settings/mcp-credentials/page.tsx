@@ -9,7 +9,7 @@ export default function McpCredentialsSettingsPage() {
 	const { t } = useLanguage();
 	return <div className="space-y-4 pb-4">
 		<SettingsHeading title={t("mcp.settings.title")} description={t("mcp.settings.description")} />
-		<Panel radius="3xl" padding="lg">
+		<Panel padding="lg">
 			<McpCredentialsSettings />
 		</Panel>
 	</div>;

@@ -1,9 +1,8 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Switch } from "@/components/ui/switch";
+import { Alert, InfoRow, Skeleton, Switch } from "@/design-system";
 import {
 	disablePushNotifications,
 	enablePushNotifications,
@@ -67,31 +66,33 @@ export function PushNotificationSettings() {
 
 	return (
 		<div>
-			<label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4">
-				<span className="flex-1">
-					<span className="block text-sm font-medium text-neutral-900">{t("settings.push.title")}</span>
-					<span className="mt-1 block text-sm text-neutral-500">{description}</span>
-				</span>
-				{state === initialState ? <Skeleton className="h-6 w-11 rounded-full" /> : <Switch
-					checked={state.subscribed}
-					disabled={disabled}
-					onCheckedChange={(enabled) => {
-						setState((current) => ({ ...current, loading: true, error: null }));
-						void (enabled ? enablePushNotifications() : disablePushNotifications())
-							.then(() => getPushState())
-							.then((next) => setState({ ...next, loading: false, error: null }))
-							.catch((error) => {
-								setState((current) => ({
-									...current,
-									loading: false,
-									error: error instanceof Error ? error.message : t("settings.push.updateFailed"),
-								}));
-							});
-					}}
-					aria-label={t("settings.push.toggleLabel")}
-				/>}
-			</label>
-			{state.error && <p role="alert" className="mt-2 px-4 text-sm text-red-600">{state.error}</p>}
+			<InfoRow asChild>
+				<label>
+					<span className="flex-1">
+						<span className="block text-sm font-medium text-fg">{t("settings.push.title")}</span>
+						<span className="mt-1 block text-sm text-fg-muted">{description}</span>
+					</span>
+					{state === initialState ? <Skeleton className="h-6 w-11 rounded-full" /> : <Switch
+						checked={state.subscribed}
+						disabled={disabled}
+						onCheckedChange={(enabled) => {
+							setState((current) => ({ ...current, loading: true, error: null }));
+							void (enabled ? enablePushNotifications() : disablePushNotifications())
+								.then(() => getPushState())
+								.then((next) => setState({ ...next, loading: false, error: null }))
+								.catch((error) => {
+									setState((current) => ({
+										...current,
+										loading: false,
+										error: error instanceof Error ? error.message : t("settings.push.updateFailed"),
+									}));
+								});
+						}}
+						aria-label={t("settings.push.toggleLabel")}
+					/>}
+				</label>
+			</InfoRow>
+			{state.error && <Alert tone="danger" role="alert" className="mt-2">{state.error}</Alert>}
 		</div>
 	);
 }

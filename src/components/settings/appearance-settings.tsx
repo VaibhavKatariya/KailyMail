@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { useLanguage } from "@/components/language-provider";
 import type { TranslationKey } from "@/lib/i18n/types";
-import { Select } from "@/components/ui/select";
+import { InfoRow, Select } from "@/design-system";
 import {
 	isThemePreference,
 	readThemePreference,
@@ -30,29 +30,31 @@ export function AppearanceSettings() {
 	const preference = useSyncExternalStore(subscribeThemePreference, readThemePreference, serverThemePreference);
 
 	return (
-		<label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4">
-			<span className="flex-1">
-				<span className="block text-sm font-medium text-neutral-900">{t("settings.theme.label")}</span>
-				<span className="mt-1 block text-sm text-neutral-500">
-					{t("settings.theme.description")}
+		<InfoRow asChild>
+			<label>
+				<span className="flex-1">
+					<span className="block text-sm font-medium text-fg">{t("settings.theme.label")}</span>
+					<span className="mt-1 block text-sm text-fg-muted">
+						{t("settings.theme.description")}
+					</span>
 				</span>
-			</span>
-			<Select
-				value={preference}
-				aria-label={t("settings.theme.label")}
-				className="py-1.5 text-sm text-neutral-900"
-				onChange={(event) => {
-					const next = event.target.value;
-					if (!isThemePreference(next)) return;
-					saveThemePreference(next);
-				}}
-			>
-				{OPTIONS.map((option) => (
-					<option key={option.value} value={option.value}>
-						{t(option.labelKey)}
-					</option>
-				))}
-			</Select>
-		</label>
+				<Select
+					value={preference}
+					aria-label={t("settings.theme.label")}
+					className="py-1.5 text-sm text-fg"
+					onChange={(event) => {
+						const next = event.target.value;
+						if (!isThemePreference(next)) return;
+						saveThemePreference(next);
+					}}
+				>
+					{OPTIONS.map((option) => (
+						<option key={option.value} value={option.value}>
+							{t(option.labelKey)}
+						</option>
+					))}
+				</Select>
+			</label>
+		</InfoRow>
 	);
 }

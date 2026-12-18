@@ -5,8 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/components/language-provider";
 import { DomainRouting } from "@/components/settings/domain-routing/domain-routing";
 import { RoutingRuleSelect } from "@/components/settings/domain-routing/routing-rule-select";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, Label, PageHeader, Panel, SectionHeading, Skeleton } from "@/design-system";
 import { fetchAdminRoutingDomains } from "./utils";
 
 export default function RoutingPage() {
@@ -21,25 +20,17 @@ export default function RoutingPage() {
 
 	return (
 		<div className="space-y-8">
-			<div>
-				<h1 className="text-2xl md:text-3xl font-medium text-neutral-900">{t("routingAdmin.title")}</h1>
-				<p className="mt-1 text-sm text-neutral-500">
-					{t("routingAdmin.description")}
-				</p>
-			</div>
+			<PageHeader eyebrow="Routing" title={t("routingAdmin.title")} description={t("routingAdmin.description")} />
 
 			<section className="space-y-4">
-				<div>
-					<h2 className="text-xl font-semibold text-neutral-900">{t("routingAdmin.domain")}</h2>
-					<p className="mt-1 text-sm text-neutral-500">{t("routingAdmin.chooseDomain")}</p>
-				</div>
-				<div className="rounded-3xl bg-white p-6">
+				<SectionHeading level={2} title={t("routingAdmin.domain")} description={t("routingAdmin.chooseDomain")} />
+				<Panel>
 					{domains.isLoading ? (
 						<Skeleton className="h-10 w-full" />
 					) : domains.isError ? (
-						<p role="alert" className="text-sm text-red-600">{domains.error.message}</p>
+						<Alert tone="danger" role="alert">{domains.error.message}</Alert>
 					) : availableDomains.length === 0 ? (
-						<p className="text-sm text-neutral-500">{t("routingAdmin.addDomainFirst")}</p>
+						<p className="text-sm text-fg-muted">{t("routingAdmin.addDomainFirst")}</p>
 					) : (
 						<div className="grid gap-2">
 							<Label htmlFor="routing-domain">{t("routingAdmin.managedDomain")}</Label>
@@ -56,7 +47,7 @@ export default function RoutingPage() {
 							</RoutingRuleSelect>
 						</div>
 					)}
-				</div>
+				</Panel>
 			</section>
 
 			{selectedDomain && <DomainRouting key={selectedDomain.id} domain={selectedDomain} />}
