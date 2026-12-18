@@ -1,8 +1,8 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { Alert, InfoRow, Input, Skeleton } from "@/design-system";
 import {
 	loadRemoteContentPolicy,
 	updateRemoteContentMode,
@@ -50,19 +50,22 @@ export function RemoteContentSettings() {
 		<div>
 			<div role="radiogroup" aria-label={t("settingsPage.inbox.remoteContent")} className="space-y-3">
 				{OPTIONS.map((option) => (
-					<label key={option.mode} className="flex cursor-pointer items-center gap-3 rounded-xl bg-neutral-50 p-4">
-						{loading ? <Skeleton className="h-4 w-4 rounded-full" /> : <input
-							type="radio"
-							name="remote-content-mode"
-														checked={mode === option.mode}
-							disabled={loading || saving}
-							onChange={() => choose(option.mode)}
-						/>}
-						<span className="flex-1 text-sm font-medium text-neutral-900">{t(option.title)}</span>
-					</label>
+					<InfoRow asChild key={option.mode}>
+						<label className="cursor-pointer items-center">
+							{loading ? <Skeleton className="h-4 w-4 rounded-full" /> : <Input
+								type="radio"
+								name="remote-content-mode"
+								checked={mode === option.mode}
+								disabled={loading || saving}
+								onChange={() => choose(option.mode)}
+								className="h-4 w-4 shrink-0 border-0 bg-transparent p-0 accent-primary shadow-none"
+							/>}
+							<span className="flex-1 text-sm font-medium text-fg">{t(option.title)}</span>
+						</label>
+					</InfoRow>
 				))}
 			</div>
-			{error && <p role="alert" className="mt-2 px-4 text-sm text-red-600">{error}</p>}
+			{error && <Alert tone="danger" role="alert" className="mt-2">{error}</Alert>}
 		</div>
 	);
 }

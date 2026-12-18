@@ -2,8 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+	Alert,
+	Button,
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+	Spinner,
+} from "@/design-system";
 import type { DmarcPlan } from "./types";
 import { errorKey } from "./dmarc-utils";
 import { putReports } from "./utils";
@@ -44,19 +52,19 @@ export function DmarcRecordPreviewDialog({ domainId, enable, onClose, onDone }: 
 	}
 
 	return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-		<DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto">
+		<DialogContent>
 			<DialogHeader>
 				<DialogTitle>{t(enable ? "dmarc.turnOn" : "dmarc.turnOff")}</DialogTitle>
 				<DialogDescription>{t(enable ? "dmarc.preview.on.intro" : "dmarc.preview.off.intro", { address: plan?.address ?? "kailymail-reports" })}</DialogDescription>
 			</DialogHeader>
 			{plan && <div className="space-y-4 text-sm">
-				<div><p className="font-semibold text-neutral-900">{t("dmarc.preview.before")}</p><pre className="mt-1 whitespace-pre-wrap break-all rounded-lg bg-neutral-100 p-3 text-xs">{plan.before ?? t("dmarc.preview.none")}</pre></div>
-				<div><p className="font-semibold text-neutral-900">{t("dmarc.preview.after")}</p><pre className="mt-1 whitespace-pre-wrap break-all rounded-lg bg-neutral-100 p-3 text-xs">{plan.after ?? t("dmarc.preview.none")}</pre></div>
-				{!plan.changed && <p className="text-neutral-600">{t("dmarc.preview.unchanged")}</p>}
-				{plan.changed && plan.manual && <p className="text-neutral-600">{t("dmarc.preview.manual")}</p>}
+				<div><p className="font-semibold text-fg">{t("dmarc.preview.before")}</p><pre className="mt-1 whitespace-pre-wrap break-all rounded-lg border border-line bg-surface-subtle p-3 font-mono text-xs text-fg">{plan.before ?? t("dmarc.preview.none")}</pre></div>
+				<div><p className="font-semibold text-fg">{t("dmarc.preview.after")}</p><pre className="mt-1 whitespace-pre-wrap break-all rounded-lg border border-line bg-surface-subtle p-3 font-mono text-xs text-fg">{plan.after ?? t("dmarc.preview.none")}</pre></div>
+				{!plan.changed && <p className="text-fg-secondary">{t("dmarc.preview.unchanged")}</p>}
+				{plan.changed && plan.manual && <p className="text-fg-secondary">{t("dmarc.preview.manual")}</p>}
 			</div>}
-			{!plan && !error && <p className="text-sm text-neutral-500" role="status">{t("deliverability.loading")}</p>}
-			{error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+			{!plan && !error && <div className="flex items-center gap-2 text-sm text-fg-muted" role="status"><Spinner />{t("deliverability.loading")}</div>}
+			{error && <Alert tone="danger" role="alert" className="mt-3">{error}</Alert>}
 			<div className="mt-6 flex justify-end gap-3">
 				<Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t("dmarc.preview.cancel")}</Button>
 				<Button type="button" disabled={!plan || busy} onClick={() => void confirm()}>{busy ? t("dmarc.preview.working") : t(enable ? "dmarc.preview.confirmOn" : "dmarc.preview.confirmOff")}</Button>

@@ -27,11 +27,11 @@ export function getDnsAuthStatusLabel(status: DnsAuthStatus, t: Translator = def
 export function getDnsAuthItemClass(status: DnsAuthStatus): string {
 	switch (status) {
 		case "ok":
-			return "bg-green-50 text-green-800";
+			return "border border-success-line bg-success-tint text-success";
 		case "missing":
-			return "bg-red-50 text-red-800";
+			return "border border-danger-line bg-danger-tint text-danger-text";
 		default:
-			return "bg-neutral-100 text-neutral-600";
+			return "border border-line bg-surface-muted text-fg-secondary";
 	}
 }
 

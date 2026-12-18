@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Alert, Button, Field, Input } from "@/design-system";
+import { Alert, Button, Field, Input, PanelSection } from "@/design-system";
 import { useSecurityStatus } from "./security-status-store";
 import { StepUpDialog } from "./step-up-dialog";
 import type { ForwardingEmailFormProps } from "./types";
@@ -64,14 +64,11 @@ export function ForwardingEmailForm({ initialForwardingEmail }: ForwardingEmailF
 	}
 
 	return (
-		<>
-			<form onSubmit={onSubmit} className="space-y-4 rounded-lg bg-surface p-6">
-				<div>
-					<h3 className="text-lg font-semibold text-fg">Email forwarding</h3>
-					<p className="mt-1 text-sm text-fg-muted">
-						Automatically forward a copy of incoming mail to an external address.
-					</p>
-				</div>
+		<PanelSection
+			title="Email forwarding"
+			description="Automatically forward a copy of incoming mail to an external address."
+		>
+			<form onSubmit={onSubmit} className="space-y-4">
 				<Field
 					label={t("account.forwardingOptional")}
 					htmlFor="personal-forwarding-email"
@@ -84,6 +81,7 @@ export function ForwardingEmailForm({ initialForwardingEmail }: ForwardingEmailF
 						value={forwardingEmail}
 						onChange={(event) => setForwardingEmail(event.target.value)}
 						placeholder="destination@example.com"
+						className="font-mono"
 						disabled={saving}
 					/>
 				</Field>
@@ -116,6 +114,6 @@ export function ForwardingEmailForm({ initialForwardingEmail }: ForwardingEmailF
 				}}
 				onAuthorized={commitForwarding}
 			/>
-		</>
+		</PanelSection>
 	);
 }

@@ -10,19 +10,24 @@ import { useState } from "react";
 import { Plus } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSettingsModal } from "@/components/settings/settings-modal-context";
-import { Button } from "@/components/ui/button";
 import {
+	Alert,
+	Badge,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { List, ListRow } from "@/components/ui/list";
+	EmptyState,
+	Input,
+	Label,
+	List,
+	ListRow,
+	Panel,
+	Select,
+} from "@/design-system";
 import { SectionRowSkeleton } from "@/components/page-skeletons";
 import { clearMailboxesCache } from "@/components/mailbox-provider-utils";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
@@ -33,9 +38,9 @@ import { getMailboxAddress, getMailboxesBase, getMailboxName } from "./utils";
 
 const COLUMNS = "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
 const STATUS_STYLES = {
-	active: "bg-green-600/10 text-green-800",
-	disabled: "bg-neutral-100 text-neutral-600",
-	pendingDeletion: "bg-red-100 text-red-700",
+	active: "border-success-line bg-success-tint text-success",
+	disabled: "border-line bg-surface-muted text-fg-muted",
+	pendingDeletion: "border-danger-line bg-danger-tint text-danger-text",
 };
 
 export default function MailboxesPage() {
@@ -148,7 +153,7 @@ export default function MailboxesPage() {
 	return (
 		<div className="space-y-6">
 			<div className={cn("flex items-center justify-end gap-4", headerClass)}>
-				<h1 className={settingsModal ? "mr-auto text-xl font-semibold text-fg" : "mr-auto text-2xl md:text-3xl font-medium"}>{t("mailboxes.title")}</h1>
+				<h1 className={settingsModal ? "mr-auto text-xl font-semibold tracking-tight text-fg" : "mr-auto text-2xl font-semibold tracking-tight text-fg md:text-3xl"}>{t("mailboxes.title")}</h1>
 				<Dialog open={createOpen} onOpenChange={setCreateOpen}>
 					<DialogTrigger asChild>
 						<Button className={mobilePrimaryActionClass}>
@@ -169,8 +174,6 @@ export default function MailboxesPage() {
 										id="mailbox-type"
 										value={mailboxType}
 										onChange={(event) => setMailboxType(event.target.value as "personal" | "shared")}
-										containerClassName="flex w-full rounded-none border-0 p-0"
-										className="h-10 rounded-md border border-neutral-200 bg-white px-3 text-sm shadow-sm shadow-neutral-200/50 focus-visible:border-blue-600"
 									>
 										<option value="personal">{t("mailboxes.personalInbox")}</option>
 										<option value="shared">{t("mailboxes.sharedInbox")}</option>
@@ -188,8 +191,6 @@ export default function MailboxesPage() {
 										setOwnerUserId(event.target.value);
 										if (owner) setDisplayName(owner.name);
 									}}
-									containerClassName="flex w-full rounded-none border-0 p-0"
-										className="h-10 rounded-md border border-neutral-200 bg-white px-3 text-sm shadow-sm shadow-neutral-200/50 focus-visible:border-blue-600"
 								>
 									{mailboxOwners.map((owner) => (
 										<option key={owner.id} value={owner.id}>
@@ -199,7 +200,7 @@ export default function MailboxesPage() {
 								</Select>
 							</div>
 							) : (
-								<p className="rounded-2xl bg-blue-50 px-4 py-3 text-sm text-blue-800">
+								<p className="rounded-xl border border-line bg-surface-subtle px-4 py-3 text-sm text-fg-body">
 									{t("mailboxes.sharedHint")}
 								</p>
 							)}
@@ -214,19 +215,19 @@ export default function MailboxesPage() {
 							</div>
 							<div className="space-y-2">
 								<Label htmlFor="mailbox-username">{t("mailboxes.emailAddress")}</Label>
-								<div className="flex h-10 overflow-hidden rounded-md border border-neutral-200 bg-white shadow-sm shadow-neutral-200/50 focus-within:border-blue-600">
+								<div className="flex h-10 overflow-hidden rounded-md border border-line bg-surface focus-within:border-line-strong focus-within:ring-2 focus-within:ring-focus/20">
 									<Input
 										id="mailbox-username"
 										value={localPart}
 										onChange={(event) => setLocalPart(event.target.value)}
 										placeholder={t("mailboxes.localPlaceholder")}
-										className="min-w-0 flex-1 rounded-none border-0 shadow-none focus-visible:border-0"
+										className="min-w-0 flex-1 rounded-none border-0 font-mono shadow-none focus-visible:border-0 focus-visible:ring-0"
 									/>
-									<span className="flex items-center text-sm text-neutral-500">@</span>
+									<span className="flex items-center text-sm text-fg-muted">@</span>
 									<Select
 										aria-label={t("accounts.domain")}
-										containerClassName="max-w-[55%] rounded-none border-0 p-0"
-						className="h-full rounded-none border-0 bg-transparent px-3 text-sm text-neutral-700 shadow-none"
+										containerClassName="max-w-[55%] rounded-none border-0 bg-transparent p-0 focus-within:ring-0"
+										className="h-full rounded-none border-0 bg-transparent px-3 font-mono text-sm text-fg shadow-none"
 										value={selectedDomainId}
 										onChange={(event) => setDomainId(event.target.value)}
 									>
@@ -240,7 +241,7 @@ export default function MailboxesPage() {
 								</div>
 							</div>
 							{create.isError && (
-								<p role="alert" className="text-sm text-red-600">{(create.error as Error).message}</p>
+								<Alert tone="danger" role="alert">{(create.error as Error).message}</Alert>
 							)}
 							<Button
 								onClick={() => create.mutate()}
@@ -253,21 +254,18 @@ export default function MailboxesPage() {
 				</Dialog>
 			</div>
 			<section className="space-y-3">
-				{/* <div className="flex items-center justify-between">
-					<span className="text-sm text-neutral-500">
-						{(mailboxes.data?.mailboxes ?? []).length} total
-					</span>
-				</div> */}
 				{mailboxes.isLoading && (
 					<SectionRowSkeleton />
 				)}
 				{!mailboxes.isLoading && (mailboxes.data?.mailboxes ?? []).length === 0 && (
-					<p className="rounded-2xl bg-white px-5 py-4 text-sm text-neutral-500">
-						{t("mailboxes.none")}
-					</p>
+					<Panel padding="md">
+						<EmptyState className="py-2 text-left text-sm">
+							{t("mailboxes.none")}
+						</EmptyState>
+					</Panel>
 				)}
 				<List>
-					<div className={`${COLUMNS} bg-white px-5 py-3 text-xs font-medium uppercase text-neutral-500`}>
+					<div className={`${COLUMNS} bg-surface px-5 py-3 text-xs font-medium uppercase tracking-wide text-fg-muted`}>
 						<span className="w-10" />
 						<span>{t("common.name")}</span>
 						<span className="hidden md:block">{t("mailboxes.type")}</span>
@@ -284,9 +282,9 @@ export default function MailboxesPage() {
 							<ListRow key={mailbox.id} asChild className={`${COLUMNS} px-5 py-4`}>
 								<Link
 									href={`${base}/${mailbox.id}`}
-									className="group transition-colors hover:bg-blue-50/40"
+									className="group transition-colors hover:bg-canvas-hover"
 								>
-									<span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
+									<span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-surface-subtle text-sm font-semibold text-fg">
 										{getMailboxName(mailboxWithHostname).trim().charAt(0).toUpperCase() || "?"}
 										{mailbox.hasAvatar && (
 											<ProgressiveAvatarImage
@@ -298,25 +296,25 @@ export default function MailboxesPage() {
 									</span>
 									<span className="min-w-0">
 										<span className="flex min-w-0 items-center gap-2">
-											<span className="block truncate text-sm font-semibold text-neutral-900">
+											<span className="block truncate text-sm font-semibold text-fg">
 												{getMailboxName(mailboxWithHostname)}
 											</span>
 										</span>
-										<span className="block truncate no-font-mono text-sm text-neutral-500">
+										<span className="block truncate font-mono text-xs text-fg-muted">
 											{getMailboxAddress(mailboxWithHostname)}
 										</span>
 									</span>
 									<span className="hidden md:block">
-										<span className={`rounded-full px-2 py-0.5 text-xs font-medium ${mailbox.type === "shared" ? "bg-blue-50 text-blue-700" : "bg-neutral-100 text-neutral-600"}`}>
+										<Badge variant={mailbox.type === "shared" ? "secondary" : "outline"}>
 											{mailbox.type === "shared" ? t("mailboxes.sharedInbox") : t("mailboxes.personalInbox")}
-										</span>
+										</Badge>
 									</span>
 									<span className="hidden md:block">
-										<span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[mailbox.status ?? "active"]}`}>
+										<Badge variant="outline" className={STATUS_STYLES[mailbox.status ?? "active"]}>
 											{t(`accounts.status.${mailbox.status ?? "active"}`, { date: "" })}
-										</span>
+										</Badge>
 									</span>
-									<span className="hidden text-sm text-neutral-500 md:block">
+									<span className="hidden text-sm text-fg-muted md:block">
 										{mailbox.type === "shared" ? "—" : mailbox.lastSignInAt ? formatAccountDateTime(mailbox.lastSignInAt) : t("accounts.neverSignedIn")}
 									</span>
 								</Link>

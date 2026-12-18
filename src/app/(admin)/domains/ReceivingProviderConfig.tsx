@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Alert, Button, IconButton, Spinner } from "@/design-system";
 import { RefreshCw } from "@/components/icons";
 import type { ReceivingChecklistView } from "./types";
 import AwsCredentialsPanel from "./AwsCredentialsPanel";
@@ -94,10 +94,10 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 	const resendDisabled = isResend && view?.steps.find((step) => step.key === "domain")?.ok === false;
 	const resendActions = (
 		<>
-			<Button size="sm" variant="ghost" aria-label={t("aws.recheck")} title={t("aws.recheck")} disabled={busy || loading} onClick={() => refresh(true)}>
+			<IconButton aria-label={t("aws.recheck")} title={t("aws.recheck")} disabled={busy || loading} onClick={() => refresh(true)}>
 				<RefreshCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
-			</Button>
-			{needsSetup && <Button size="sm" variant="outline" className="bg-white" disabled={busy || loading} onClick={() => void setup()}>{busy ? t("domains.working") : t("domains.setup")}</Button>}
+			</IconButton>
+			{needsSetup && <Button size="sm" variant="outline" disabled={busy || loading} onClick={() => void setup()}>{busy ? t("domains.working") : t("domains.setup")}</Button>}
 		</>
 	);
 	return (
@@ -111,7 +111,7 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 				)}
 			{credentials && (
 				<ul className="space-y-2">
-					{loading && !view && <li className="list-none text-sm text-neutral-500">{t("domains.checking")}</li>}
+					{loading && !view && <li className="flex list-none items-center gap-2 text-sm text-fg-muted"><Spinner />{t("domains.checking")}</li>}
 					{view?.steps.filter((step) => provider !== "resend" || step.key !== "key").map((step) => (
 						<StatusRow
 							key={step.key}
@@ -126,22 +126,22 @@ export default function ReceivingProviderConfig({ domainId, provider, onReady }:
 					))}
 				</ul>
 			)}
-			{credentials && view?.restrictedKey && <p className="text-xs text-neutral-500">{t("domains.restrictedKey", { webhook: "\u0001" }).split("\u0001").flatMap((part, index) => index === 0 ? [part] : [<code key={index}>email.received</code>, part])}</p>}
+			{credentials && view?.restrictedKey && <p className="text-xs text-fg-muted">{t("domains.restrictedKey", { webhook: "\u0001" }).split("\u0001").flatMap((part, index) => index === 0 ? [part] : [<code key={index} className="font-mono text-fg">email.received</code>, part])}</p>}
 			{credentials && !view?.restrictedKey && isResend && view && (
-				<p className="text-xs text-neutral-500">{t(COPY.resend.hint)}</p>
+				<p className="text-xs text-fg-muted">{t(COPY.resend.hint)}</p>
 			)}
 			{/* Without a checklist (the provider could not be read) this is the only way to retry. */}
 			{credentials && !view?.restrictedKey && (!isResend || (!loading && !view)) && (
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<p className="text-xs text-neutral-500">{t(COPY[provider].hint)}</p>
+					<p className="text-xs text-fg-muted">{t(COPY[provider].hint)}</p>
 					<span className="flex gap-2">
-						<Button size="sm" variant="outline" className="bg-white" disabled={busy || loading} onClick={() => refresh(true)}>{loading ? t("domains.checking") : t("aws.recheck")}</Button>
+						<Button size="sm" variant="outline" disabled={busy || loading} onClick={() => refresh(true)}>{loading ? t("domains.checking") : t("aws.recheck")}</Button>
 						{needsSetup && <Button size="sm" disabled={busy || loading} onClick={() => void setup()}>{busy ? t("domains.working") : t("domains.setup")}</Button>}
 					</span>
 				</div>
 			)}
-			{notice && <p role="status" className="text-xs text-green-700">{notice}</p>}
-			{error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+			{notice && <Alert tone="success" role="status">{notice}</Alert>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 		</ProviderSetupGate>
 	);
 }

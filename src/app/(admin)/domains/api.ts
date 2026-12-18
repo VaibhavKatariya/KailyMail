@@ -1,5 +1,5 @@
 import { defaultTranslator } from "@/lib/i18n/utils";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
+import { confirmDestructive } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 
 /** A rejected response, keeping the parsed body so callers can read fields beyond `error`. */

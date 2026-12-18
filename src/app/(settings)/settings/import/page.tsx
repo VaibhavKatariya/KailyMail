@@ -3,16 +3,24 @@
 import { SettingsHeading } from "@/components/settings/settings-heading";
 import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
-import { Upload } from "@/components/icons";
+import { ChevronDown, Upload } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  Input,
+  Label,
+  Panel,
+  ProgressBar,
+  Select,
+} from "@/design-system";
 import { ImportJobs } from "@/components/settings/import-jobs";
 import { importMessageFiles } from "@/components/settings/import-messages-utils";
 import { TakeoutDataImport } from "@/components/settings/takeout-data-import";
@@ -197,8 +205,7 @@ export default function SettingsImportPage() {
 
       <section className="space-y-4">
         <SettingsHeading title={t("importPage.title")} description={t("importPage.description")} />
-        <div className="space-y-1 overflow-hidden rounded-3xl">
-          <CardContent className="space-y-6 rounded-b-lg rounded-t-3xl bg-white p-6">
+        <Panel className="space-y-6">
             <div className="flex flex-col gap-2">
               <Label htmlFor="import-source">{t("importPage.source")}</Label>
               <Select
@@ -207,8 +214,8 @@ export default function SettingsImportPage() {
                 onChange={(event) =>
                   setActiveTab(event.target.value as ImportTab)
                 }
-                className="text-sm w-full py-2"
-                // className="h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-900 shadow-sm shadow-neutral-200/50 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                containerClassName="w-full"
+                className="py-2 text-sm"
               >
                 <option value="file">{t("importPage.backupFile")}</option>
                 <option value="imap">{t("importPage.imap")}</option>
@@ -225,39 +232,33 @@ export default function SettingsImportPage() {
             <div className="space-y-2">
               <Label>{t("importPage.chooseSections")}</Label>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setSourceDropdownOpen((open) => !open)}
-                  className="flex w-full items-center justify-between rounded-md border border-neutral-200 bg-white px-3 py-2 text-left text-sm shadow-sm shadow-neutral-200/50"
-                >
-                  <label className="flex-1">{t("importPage.selected")}</label>
-                  <span className="truncate">{sourceSummary}</span>
-                  <span className="text-neutral-500 px-2">▾</span>
-                </button>
-                {sourceDropdownOpen && (
-                  <div className="absolute z-20 mt-2 w-full rounded-xl border border-neutral-200 bg-white p-2 shadow-lg">
-                    {importSourceOptions.map((option) => (
-                      <label
-                        key={option.value}
-                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50"
-                      >
-                        <Checkbox
-                          checked={selectedSections.includes(option.value)}
-                          onChange={(event) =>
-                            toggleSection(option.value, event.target.checked)
-                          }
-                        />
-                        {t(SECTION_LABEL_KEYS[option.value])}
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {/* <p className="text-xs leading-5 text-neutral-500">
-            Select Folders to import every source IMAP folder into matching
-            KailyMail folders.
-          </p> */}
+              <DropdownMenu open={sourceDropdownOpen} onOpenChange={setSourceDropdownOpen}>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-auto w-full justify-between px-3 py-2 text-left font-normal"
+                  >
+                    <span className="flex-1 text-fg-secondary">{t("importPage.selected")}</span>
+                    <span className="truncate text-fg">{sourceSummary}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-fg-muted" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent variant="raised" align="start" className="w-72">
+                  {importSourceOptions.map((option) => (
+                    <DropdownMenuCheckboxItem
+                      key={option.value}
+                      checked={selectedSections.includes(option.value)}
+                      onSelect={(event) => event.preventDefault()}
+                      onCheckedChange={(checked) =>
+                        toggleSection(option.value, checked === true)
+                      }
+                    >
+                      {t(SECTION_LABEL_KEYS[option.value])}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {activeTab === "file" ? (
@@ -273,16 +274,16 @@ export default function SettingsImportPage() {
                       onChange={(event) =>
                         setFiles(Array.from(event.target.files ?? []))
                       }
-                      className="block w-full rounded-md border border-neutral-200 bg-white px-3 py-1 text-sm shadow-sm shadow-neutral-200/50 file:mr-3 file:rounded-md file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                      className="h-auto py-1.5 file:mr-3 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-fg"
                     />
-                    <p className="text-xs leading-5 text-neutral-500">
+                    <p className="text-xs leading-5 text-fg-muted">
                       {t("importPage.fileHint", { section: sourceLabel(fileImportSource) })}
                     </p>
                   </div>
                   {selectedSections.includes("others") && (
-                    <p className="rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+                    <Alert tone="warning">
                       {t("importPage.othersNote")}
-                    </p>
+                    </Alert>
                   )}
                   <Button
                     type="submit"
@@ -297,30 +298,25 @@ export default function SettingsImportPage() {
                   </Button>
                   {fileProgress && (
                     <div
-                      className="space-y-1 text-xs text-neutral-500"
+                      className="space-y-1 text-xs text-fg-muted"
                       aria-live="polite"
                     >
                       <div className="flex justify-between">
                         <span>{fileProgress.label}</span>
-                        <span>{fileProgress.completed}%</span>
+                        <span className="font-mono">{fileProgress.completed}%</span>
                       </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-                        <div
-                          className="h-full bg-blue-600 transition-[width]"
-                          style={{ width: `${fileProgress.completed}%` }}
-                        />
-                      </div>
+                      <ProgressBar value={fileProgress.completed} aria-label={fileProgress.label} />
                     </div>
                   )}
                   {fileStarted && (
-                    <p className="rounded-lg border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-700">
+                    <Alert tone="success" role="status">
                       {t("importJobs.started")}
-                    </p>
+                    </Alert>
                   )}
                   {fileError && (
-                    <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <Alert tone="danger" role="alert">
                       {fileError}
-                    </p>
+                    </Alert>
                   )}
                 </form>
               </>
@@ -405,7 +401,7 @@ export default function SettingsImportPage() {
                         }
                       />
                     </div>
-                    <label className="flex items-end gap-2 pb-2 text-sm text-neutral-700">
+                    <label className="flex items-end gap-2 pb-2 text-sm text-fg-body">
                       <Checkbox
                         checked={imapForm.importAll}
                         onChange={(event) =>
@@ -417,7 +413,7 @@ export default function SettingsImportPage() {
                       />
                       {t("importPage.importAll")}
                     </label>
-                    <label className="flex items-end gap-2 pb-2 text-sm text-neutral-700">
+                    <label className="flex items-end gap-2 pb-2 text-sm text-fg-body">
                       <Checkbox
                         checked={imapForm.secure}
                         onChange={(event) =>
@@ -430,7 +426,7 @@ export default function SettingsImportPage() {
                       {t("importPage.useTls")}
                     </label>
                   </div>
-                  <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs leading-5 text-neutral-500">
+                  <p className="rounded-lg border border-line bg-surface-subtle px-4 py-3 text-xs leading-5 text-fg-muted">
                     {t("importPage.imapNote")}
                   </p>
                   <Button
@@ -449,42 +445,37 @@ export default function SettingsImportPage() {
                   </Button>
                   {imapProgress && (
                     <div
-                      className="space-y-1 text-xs text-neutral-500"
+                      className="space-y-1 text-xs text-fg-muted"
                       aria-live="polite"
                     >
                       <div className="flex justify-between">
                         <span>{imapProgress.label}</span>
-                        <span>
+                        <span className="font-mono">
                           {imapProgress.completed}/{imapProgress.total}
                         </span>
                       </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-                        <div
-                          className="h-full bg-blue-600 transition-[width]"
-                          style={{
-                            width: `${Math.round((imapProgress.completed / imapProgress.total) * 100)}%`,
-                          }}
-                        />
-                      </div>
+                      <ProgressBar
+                        value={Math.round((imapProgress.completed / imapProgress.total) * 100)}
+                        aria-label={imapProgress.label}
+                      />
                     </div>
                   )}
                   {imapStarted && (
-                    <p className="rounded-lg border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-700">
+                    <Alert tone="success" role="status">
                       {t("importJobs.started")}
-                    </p>
+                    </Alert>
                   )}
                   {imapError && (
-                    <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <Alert tone="danger" role="alert">
                       {imapError}
-                    </p>
+                    </Alert>
                   )}
                 </form>
               </>
             )}
             </>
             )}
-          </CardContent>
-        </div>
+        </Panel>
       </section>
     </div>
   );

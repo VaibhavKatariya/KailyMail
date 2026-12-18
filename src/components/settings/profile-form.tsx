@@ -1,12 +1,9 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, Field, Input, PanelSection, Skeleton } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 import { dispatchProfileNameChanged } from "@/lib/profile/name-client";
 import { InboxSwitcher } from "./inbox-switcher";
@@ -128,7 +125,7 @@ export function ProfileForm({
   }
 
   if (!isLoading && !selectedMailbox) {
-    return <p className="rounded-t-3xl rounded-b-lg bg-white p-6 text-sm text-neutral-500">{t("settings.signature.selectInbox")}</p>;
+    return <p className="pb-6 text-sm text-fg-muted">{t("settings.signature.selectInbox")}</p>;
   }
 
   const loading = isLoading || !selectedMailbox;
@@ -139,9 +136,9 @@ export function ProfileForm({
     <>
       <form
         onSubmit={onProfileSubmit}
-        className="space-y-6 rounded-b-lg rounded-t-3xl bg-white p-6"
+        className="space-y-6 pb-6"
       >
-        {loading ? <Skeleton className="h-16 w-full rounded-2xl" /> : <InboxSwitcher />}
+        {loading ? <Skeleton className="h-16 w-full rounded-xl" /> : <InboxSwitcher />}
         <div className="flex items-center gap-4">
           {selectedMailbox && !isLoading ? (
             <ProfileAvatarForm
@@ -154,17 +151,16 @@ export function ProfileForm({
             <Skeleton className="h-20 w-20 rounded-full" />
           )}
           <div>
-            <p className="text-sm font-medium text-neutral-900">
+            <p className="text-sm font-medium text-fg">
               {t("settings.profile.pictureTitle")}
             </p>
-            <p className="mt-1 text-sm text-neutral-500">
+            <p className="mt-1 text-sm text-fg-muted">
               {t("settings.profile.pictureDescription")}
             </p>
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="name">{t("common.name")}</Label>
+        <Field label={t("common.name")} htmlFor="name" spacing="md">
           {loading ? <Skeleton className="h-10 w-full" /> : <Input
             id="name"
             autoComplete="name"
@@ -174,9 +170,8 @@ export function ProfileForm({
             required={isPrimary}
             disabled={!canManage || savingProfile}
           />}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="accountEmail">{t("settings.profile.currentEmail")}</Label>
+        </Field>
+        <Field label={t("settings.profile.currentEmail")} htmlFor="accountEmail" spacing="md">
           {loading ? <Skeleton className="h-10 w-full" /> : <Input
             id="accountEmail"
             autoComplete="email"
@@ -184,9 +179,9 @@ export function ProfileForm({
             type="email"
             readOnly
             aria-readonly="true"
-            className="bg-neutral-50"
+            className="bg-surface-subtle font-mono"
           />}
-        </div>
+        </Field>
 
         <div className="flex items-center gap-3">
           <Button
@@ -196,56 +191,48 @@ export function ProfileForm({
             {savingProfile ? t("common.saving") : t("settings.profile.save")}
           </Button>
           {profileStatus && (
-            <p className="text-sm text-neutral-500">{profileStatus}</p>
+            <p role="status" className="text-sm text-fg-muted">{profileStatus}</p>
           )}
         </div>
       </form>
 
-      {isPrimary && <form
-        onSubmit={onRecoverySubmit}
-        className="space-y-4 rounded-lg bg-white p-6"
-      >
-        <div>
-          <h3 className="text-lg font-semibold text-neutral-900">
-            {t("settings.profile.recoveryTitle")}
-          </h3>
-          <p className="mt-1 text-sm text-neutral-500">
-            {t("settings.profile.recoveryDescription")}
-          </p>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="resetEmail">{t("settings.profile.emailAddress")}</Label>
-          {initialResetEmail === undefined ? <Skeleton className="h-10 w-full" /> : <Input
-            id="resetEmail"
-            autoComplete="email"
-            value={resetEmail}
-            onChange={(event) => setResetEmail(event.target.value)}
-            type="email"
-            placeholder="recovery@example.com"
-          />}
-        </div>
-        <div className="flex items-center gap-3">
-          <Button
-            type="submit"
-            disabled={savingRecovery || resetEmail.trim() === savedResetEmail}
-          >
-            {savingRecovery ? t("common.saving") : t("settings.profile.saveRecovery")}
-          </Button>
-          {recoveryStatus && (
-            <p className="text-sm text-neutral-500">{recoveryStatus}</p>
-          )}
-        </div>
-      </form>}
-      <StepUpDialog
-        open={confirmingRecovery}
-        hasPassword={securityStatus?.passwordSet ?? true}
-        hasPasskey={(securityStatus?.passkeys.length ?? 0) > 0}
-        requireSecondFactor={securityStatus?.requireSecondFactor ?? false}
-        totpEnabled={securityStatus?.totpEnabled ?? false}
-        action="profile.recovery_email"
-        onOpenChange={setConfirmingRecovery}
-        onAuthorized={saveRecovery}
-      />
+      {isPrimary && (
+        <PanelSection title={t("settings.profile.recoveryTitle")} description={t("settings.profile.recoveryDescription")}>
+          <form onSubmit={onRecoverySubmit} className="space-y-4">
+            <Field label={t("settings.profile.emailAddress")} htmlFor="resetEmail" spacing="md">
+              {initialResetEmail === undefined ? <Skeleton className="h-10 w-full" /> : <Input
+                id="resetEmail"
+                autoComplete="email"
+                value={resetEmail}
+                onChange={(event) => setResetEmail(event.target.value)}
+                type="email"
+                placeholder="recovery@example.com"
+              />}
+            </Field>
+            <div className="flex items-center gap-3">
+              <Button
+                type="submit"
+                disabled={savingRecovery || resetEmail.trim() === savedResetEmail}
+              >
+                {savingRecovery ? t("common.saving") : t("settings.profile.saveRecovery")}
+              </Button>
+              {recoveryStatus && (
+                <p role="status" className="text-sm text-fg-muted">{recoveryStatus}</p>
+              )}
+            </div>
+          </form>
+          <StepUpDialog
+            open={confirmingRecovery}
+            hasPassword={securityStatus?.passwordSet ?? true}
+            hasPasskey={(securityStatus?.passkeys.length ?? 0) > 0}
+            requireSecondFactor={securityStatus?.requireSecondFactor ?? false}
+            totpEnabled={securityStatus?.totpEnabled ?? false}
+            action="profile.recovery_email"
+            onOpenChange={setConfirmingRecovery}
+            onAuthorized={saveRecovery}
+          />
+        </PanelSection>
+      )}
     </>
   );
 }

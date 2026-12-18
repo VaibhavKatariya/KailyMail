@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/design-system";
+import { Alert, Button } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 import type { BrevoDomainView } from "@/lib/domains/brevo-domain-types";
 import BrevoKeyRow from "./BrevoKeyRow";
@@ -129,14 +129,13 @@ export default function BrevoDomainSection({ domainId, hostname, onStatus }: { d
 						title={t("resend.domain")}
 						hint={t("brevo.domainHint")}
 						action={verified ? (
-							<Button size="sm" variant="outline" className="bg-surface" disabled={busy !== null} onClick={() => void sendTest()}>
+							<Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void sendTest()}>
 								{busy === "test" ? t("resend.sending") : t("resend.sendTest")}
 							</Button>
 						) : domainButton && !loading ? (
 							<Button
 								size="sm"
 								variant="outline"
-								className="bg-surface"
 								disabled={busy !== null}
 								onClick={() => void domainAction(view?.registered && (!view.dnsManaged || view.missingDns === 0) ? "verify" : "setup")}
 							>
@@ -155,8 +154,8 @@ export default function BrevoDomainSection({ domainId, hostname, onStatus }: { d
 			{view && view.records.length > 0 && !verified && (
 				<DnsRecordTable hostname={hostname} records={view.records} />
 			)}
-			{notice && <p role="status" className="text-xs text-success">{notice}</p>}
-			{error && <p role="alert" className="text-xs text-danger">{error}</p>}
+			{notice && <Alert tone="success" role="status">{notice}</Alert>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 		</ProviderSetupGate>
 	);
 }
