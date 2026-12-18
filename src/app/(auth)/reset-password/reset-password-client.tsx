@@ -6,9 +6,7 @@ import { useState } from "react";
 import { LockKeyhole } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Alert, Button, Input, Label } from "@/design-system";
 import { confirmPasswordReset } from "./utils";
 
 export function ResetPasswordClient() {
@@ -45,7 +43,7 @@ export function ResetPasswordClient() {
 	if (!token) {
 		return (
 			<AuthShell icon={LockKeyhole} title={t("auth.reset.linkMissing")} description={t("auth.reset.linkMissingDescription")}>
-				<Link href="/forgot-password" className="text-sm text-blue-600 hover:underline">
+				<Link href="/forgot-password" className="text-sm font-medium text-accent hover:text-accent-strong hover:underline">
 					{t("auth.reset.requestNew")}
 				</Link>
 			</AuthShell>
@@ -63,7 +61,7 @@ export function ResetPasswordClient() {
 			}
 			footer={
 				done ? (
-					<Link href="/login" className="text-sm font-medium text-blue-600 hover:underline">
+					<Link href="/login" className="text-sm font-medium text-accent hover:text-accent-strong hover:underline">
 						{t("auth.reset.goToSignIn")}
 					</Link>
 				) : undefined
@@ -97,9 +95,9 @@ export function ResetPasswordClient() {
 						/>
 					</div>
 					{error && (
-						<p role="alert" className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>
+						<Alert tone="danger" role="alert">{error}</Alert>
 					)}
-					<Button type="submit" className="h-11 w-full rounded-full px-6 active:scale-[0.98]" disabled={loading}>
+					<Button type="submit" className="w-full" disabled={loading}>
 						{loading ? t("common.saving") : t("auth.reset.setNew")}
 					</Button>
 				</form>
