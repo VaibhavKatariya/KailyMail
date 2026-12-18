@@ -12,9 +12,7 @@ import {
 import { KeyRound, Mail, ShieldCheck } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Alert, Button, Input, Label } from "@/design-system";
 import { TurnstileField } from "@/components/auth/turnstile";
 import { authErrorText } from "@/lib/auth/error-messages";
 import { isPasskeyCancellation } from "@/lib/auth/webauthn/browser-errors";
@@ -197,7 +195,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
             <div className="space-y-4">
               <Button
                 type="button"
-                className="h-11 w-full rounded-full"
+                className="w-full"
                 disabled={loading}
                 onClick={() => void onPasskeyMfa()}
               >
@@ -205,7 +203,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
                 {t("passkey.usePasskey")}
               </Button>
               {hasCodeMethods && (
-                <p className="text-center text-xs uppercase tracking-wide text-neutral-400">{t("passkey.orCode")}</p>
+                <p className="text-center font-mono text-xs uppercase tracking-wide text-fg-muted">{t("passkey.orCode")}</p>
               )}
             </div>
           )}
@@ -230,22 +228,23 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
                   required={hasCodeMethods}
                 />
               </div>
-              <Button type="submit" className="h-11 w-full rounded-full px-6 active:scale-[0.98]" disabled={loading}>
+              <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? t("auth.verifying") : t("auth.verify")}
               </Button>
             </>
           )}
           {error && (
-            <p id="mfa-error" role="alert" className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            <Alert id="mfa-error" tone="danger" role="alert">
               {error}
-            </p>
+            </Alert>
           )}
           {!hasCodeMethods && (
-            <p className="text-xs leading-5 text-neutral-500">{t("passkey.lostAllHint")}</p>
+            <p className="text-xs leading-5 text-fg-muted">{t("passkey.lostAllHint")}</p>
           )}
-          <button
+          <Button
             type="button"
-            className="w-full text-center text-sm text-neutral-500 hover:text-neutral-800"
+            variant="ghost"
+            className="w-full"
             onClick={() => {
               setChallengeToken(null);
               setMethods([]);
@@ -254,7 +253,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
             }}
           >
             {t("auth.backToSignIn")}
-          </button>
+          </Button>
         </form>
       </AuthShell>
     );
@@ -286,7 +285,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="password">{t("auth.password")}</Label>
-            <Link href="/forgot-password" className="text-xs font-medium text-blue-600 hover:underline">
+            <Link href="/forgot-password" className="text-xs font-medium text-accent hover:text-accent-strong hover:underline">
               {t("auth.forgotPassword")}
             </Link>
           </div>
@@ -301,23 +300,23 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
           />
         </div>
         {error && (
-          <p id="login-error" role="alert" className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          <Alert id="login-error" tone="danger" role="alert">
             {error}
-          </p>
+          </Alert>
         )}
         <TurnstileField resetSignal={turnstileReset} />
         <Button
           type="submit"
-          className="h-11 w-full rounded-full px-6 active:scale-[0.98]"
+          className="w-full"
           disabled={loading}
         >
           {loading ? t("auth.signingIn") : t("auth.signIn")}
         </Button>
-        <p className="text-center text-xs uppercase tracking-wide text-neutral-400">{t("passkey.or")}</p>
+        <p className="text-center font-mono text-xs uppercase tracking-wide text-fg-muted">{t("passkey.or")}</p>
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full rounded-full"
+          className="w-full"
           disabled={loading}
           onClick={() => void onPasskey()}
         >
@@ -325,10 +324,10 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
           {t("passkey.signIn")}
         </Button>
         <details className="text-center">
-          <summary className="cursor-pointer list-none text-xs font-medium text-neutral-500 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-800 [&::-webkit-details-marker]:hidden">
+          <summary className="cursor-pointer list-none text-xs font-medium text-fg-muted underline decoration-line-strong underline-offset-2 hover:text-fg [&::-webkit-details-marker]:hidden">
             {t("passkey.cantUse")}
           </summary>
-          <p className="mt-2 rounded-2xl border border-neutral-100 bg-neutral-50/60 px-4 py-3 text-left text-xs leading-5 text-neutral-500">
+          <p className="mt-2 rounded-xl border border-line bg-surface-subtle px-4 py-3 text-left text-xs leading-5 text-fg-muted">
             {t("passkey.lostAllHint")}
           </p>
         </details>

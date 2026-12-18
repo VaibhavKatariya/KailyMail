@@ -6,9 +6,7 @@ import { KeyRound } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { TurnstileField } from "@/components/auth/turnstile";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Alert, Button, Input, Label } from "@/design-system";
 import { requestPasswordReset } from "./utils";
 
 export function ForgotPasswordClient() {
@@ -46,28 +44,28 @@ export function ForgotPasswordClient() {
 				sent ? undefined : t("auth.forgot.description")
 			}
 			footer={
-				<Link href="/login" className="text-sm text-neutral-500 hover:text-neutral-800">
+				<Link href="/login" className="text-sm font-medium text-accent hover:text-accent-strong hover:underline">
 					{t("auth.backToSignIn")}
 				</Link>
 			}
 		>
 			{sent && (
-				<p role="status" className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+				<Alert tone="success" role="status">
 					{t("auth.forgot.sent")}
-				</p>
+				</Alert>
 			)}
 			{!sent && (
 				<form onSubmit={onSubmit} className="space-y-5">
 					<div className="space-y-2">
 						<Label htmlFor="email">{t("auth.email")}</Label>
 						<Input id="email" name="email" type="email" autoComplete="email" required autoFocus />
-						<p className="text-xs text-neutral-500">{t("auth.forgot.hint")}</p>
+						<p className="text-xs text-fg-muted">{t("auth.forgot.hint")}</p>
 					</div>
 					{error && (
-						<p role="alert" className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>
+						<Alert tone="danger" role="alert">{error}</Alert>
 					)}
 					<TurnstileField resetSignal={turnstileReset} />
-					<Button type="submit" className="h-11 w-full rounded-full px-6 active:scale-[0.98]" disabled={loading}>
+					<Button type="submit" className="w-full" disabled={loading}>
 						{loading ? t("auth.sending") : t("auth.sendReset")}
 					</Button>
 				</form>

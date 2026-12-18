@@ -15,9 +15,9 @@ import {
 import { slugify } from "@/lib/utils";
 import { gallerySections } from "./gallery-utils";
 
-const buttonVariants = ["default", "outline", "ghost", "round", "destructive", "secondary"] as const;
+const buttonVariants = ["default", "outline", "ghost", "round", "destructive", "secondary", "pill", "pillOutline"] as const;
 const buttonSizes = ["default", "sm", "lg", "roundedSM", "icon", "round"] as const;
-const badgeVariants = ["success", "default", "secondary", "outline"] as const;
+const badgeVariants = ["success", "warning", "default", "secondary", "outline"] as const;
 const tones = ["danger", "warning", "success"] as const;
 
 function Demo({ title, children }: { title: string; children: ReactNode }) {
@@ -78,8 +78,18 @@ export function Gallery() {
 					))}
 					<Demo title="Spacing">{spacingSteps.map((name) => <div key={name} className="text-center text-xs text-fg-muted"><div className={`mx-auto h-4 bg-primary ${name}`} />{name.slice(2)}</div>)}</Demo>
 					<Demo title="Radius">{radiusSteps.map((name) => <div key={name} className={`border border-line-strong p-4 text-xs text-fg ${name}`}>{name}</div>)}</Demo>
-					<Demo title="Shadow">{shadowSteps.map((name) => <div key={name} className={`rounded-lg bg-surface p-4 text-xs text-fg ${name}`}>{name}</div>)}</Demo>
-					<Demo title="Type">{[...textSteps, ...weightSteps].map((name) => <span key={name} className={`text-fg ${name}`}>{name}</span>)}</Demo>
+					<Demo title="Shadow">
+						<div className="rounded-xl border border-line bg-surface p-4 text-xs text-fg">Level 0 — Flat (border-line)</div>
+						<div className="rounded-xl border border-line bg-surface p-4 text-xs text-fg shadow-whisper">Level 1 — Whisper (shadow-whisper)</div>
+						<div className="rounded-xl border border-line bg-surface p-4 text-xs text-fg shadow-floating">Level 2 — Floating (shadow-floating)</div>
+						{shadowSteps.map((name) => <div key={name} className={`rounded-lg border border-line bg-surface p-4 text-xs text-fg ${name}`}>{name}</div>)}
+					</Demo>
+					<Demo title="Type">
+						<span className="text-eyebrow">text-eyebrow</span>
+						<span className="text-5xl font-semibold leading-none tracking-[-0.05em] text-fg">Display XL</span>
+						<span className="text-3xl font-semibold tracking-tight text-fg">Heading LG</span>
+						{[...textSteps, ...weightSteps].map((name) => <span key={name} className={`text-fg ${name}`}>{name}</span>)}
+					</Demo>
 					<Demo title="Layers and motion">
 						<p className="text-xs text-fg-muted">{Object.entries(zLayer).map(([key, value]) => `${key}: ${value}`).join(", ")}</p>
 						{[...durationSteps, easeEmphasized].map((name) => <div key={name} className={`rounded-md bg-surface-muted p-3 text-xs text-fg transition-transform hover:translate-x-4 ${name}`}>{name}</div>)}
@@ -89,9 +99,17 @@ export function Gallery() {
 				<div id="primitives"><SectionHeading title="Primitives" /></div>
 				<Panel className="divide-y divide-line-subtle">
 					<Demo title="Button">
-						{buttonVariants.map((variant) => <Button key={variant} variant={variant}>{variant}</Button>)}
-						{buttonSizes.map((size) => <Button key={size} variant="outline" size={size}>{size}</Button>)}
-						<Button disabled>disabled</Button>
+						<div className="flex w-full flex-wrap items-center gap-3">
+							<span className="text-eyebrow">App controls (6px)</span>
+							{buttonVariants.filter((variant) => variant !== "pill" && variant !== "pillOutline").map((variant) => <Button key={variant} variant={variant}>{variant}</Button>)}
+							{buttonSizes.map((size) => <Button key={size} variant="outline" size={size}>{size}</Button>)}
+							<Button disabled>disabled</Button>
+						</div>
+						<div className="flex w-full flex-wrap items-center gap-3 border-t border-line-subtle pt-3">
+							<span className="text-eyebrow">Marketing pills</span>
+							<Button variant="pill" size="lg">pill (lg)</Button>
+							<Button variant="pillOutline" size="lg">pillOutline (lg)</Button>
+						</div>
 					</Demo>
 					<Demo title="Badge">{badgeVariants.map((variant) => <Badge key={variant} variant={variant}>{variant}</Badge>)}</Demo>
 					<Demo title="Input, Textarea, Label, Select">
@@ -120,7 +138,7 @@ export function Gallery() {
 						<Card className="w-full"><CardHeader><CardTitle>Card title</CardTitle><CardDescription>Description</CardDescription></CardHeader><CardContent><p className="text-sm text-fg">Content</p></CardContent></Card>
 					</Demo>
 					<Demo title="List">
-						<List className="w-full rounded-3xl bg-surface-muted p-2"><ListRow>First</ListRow><ListRow>Second</ListRow></List>
+						<List className="w-full rounded-xl border border-line bg-surface-subtle p-2"><ListRow>First</ListRow><ListRow>Second</ListRow></List>
 					</Demo>
 					<Demo title="Skeleton"><Skeleton className="h-4 w-32" /><div className="w-full"><SkeletonRows count={2} /><SkeletonRows count={2} compact /></div></Demo>
 					<Demo title="ResizeHandle">
@@ -131,11 +149,11 @@ export function Gallery() {
 				<div id="patterns"><SectionHeading title="Patterns" /></div>
 				<Panel className="divide-y divide-line-subtle">
 					<Demo title="Panel">
-						<Panel radius="2xl" padding="md" className="border border-line">2xl, md</Panel>
-						<Panel className="border border-line">3xl, lg</Panel>
-						<Panel padding="none" className="border border-line">none</Panel>
+						<Panel radius="2xl" padding="md">2xl, md</Panel>
+						<Panel>xl, lg (default)</Panel>
+						<Panel padding="none">none</Panel>
 					</Demo>
-					<Demo title="Headings"><PageHeader title="Page header" description="Description" /><SectionHeading title="Level 2" description="Description" /><SectionHeading level={3} title="Level 3" description="Description" /></Demo>
+					<Demo title="Headings"><PageHeader eyebrow="Geist Mono Eyebrow" title="Page header" description="Description" /><SectionHeading eyebrow="Section Eyebrow" title="Level 2" description="Description" /><SectionHeading level={3} title="Level 3" description="Description" /></Demo>
 					<Demo title="Field"><Field label="Field" htmlFor="gallery-field" hint="Hint"><Input id="gallery-field" /></Field><Field label="Spacing md" htmlFor="gallery-field-md" spacing="md"><Input id="gallery-field-md" /></Field></Demo>
 					<Demo title="Alert">{tones.flatMap((tone) => (["inline", "banner"] as const).map((shape) => <Alert key={`${tone}-${shape}`} tone={tone} shape={shape}>{tone} {shape}</Alert>))}</Demo>
 					<Demo title="InfoRow and EmptyState"><InfoRow><Archive className="h-4 w-4" /><span className="text-sm text-fg">Information</span></InfoRow><EmptyState>Nothing here.</EmptyState></Demo>
