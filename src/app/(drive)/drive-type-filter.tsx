@@ -1,10 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import clsx from "clsx";
-import { Check, ListFilter } from "@/components/icons";
+import { ListFilter } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
+import {
+	Badge,
+	Button,
+	DropdownMenu,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/design-system";
 import { DRIVE_CATEGORIES } from "@/lib/drive/category-names";
 import type { DriveCategory } from "@/lib/drive/category-names";
 
@@ -23,34 +32,30 @@ export function DriveTypeFilter({ value: applied, onChange }: { value: DriveCate
 	const labels: Record<DriveCategory, string> = { photos: t("drive.photos"), videos: t("drive.videos"), documents: t("drive.documents"), others: t("drive.others") };
 	const active = value.length > 0;
 	return (
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger asChild>
-				<button type="button" aria-label={t("drive.typeFilter")} className={clsx("flex h-9 shrink-0 items-center gap-2 rounded-full border px-3 text-sm", active ? "border-blue-200 bg-blue-50 text-blue-800" : "border-neutral-200 text-neutral-700 hover:bg-neutral-100")}>
-					<ListFilter size={16} />{t("drive.typeFilter")}{active && <span className="rounded-full bg-blue-600 px-1.5 text-xs text-white">{value.length}</span>}
-				</button>
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Portal>
-				<DropdownMenu.Content align="end" sideOffset={6} className="z-[200] min-w-48 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-xl">
-					{DRIVE_CATEGORIES.map((category) => (
-						<DropdownMenu.CheckboxItem
-							key={category}
-							checked={value.includes(category)}
-							onCheckedChange={(checked) => update(checked ? [...value, category] : value.filter((entry) => entry !== category))}
-							onSelect={(event) => event.preventDefault()}
-							className="relative flex cursor-pointer items-center rounded-lg py-2 pl-8 pr-3 text-sm text-neutral-700 outline-none data-[highlighted]:bg-neutral-100"
-						>
-							<DropdownMenu.ItemIndicator className="absolute left-2.5"><Check size={14} className="text-blue-600" /></DropdownMenu.ItemIndicator>
-							{labels[category]}
-						</DropdownMenu.CheckboxItem>
-					))}
-					{active && (
-						<>
-							<DropdownMenu.Separator className="my-1 h-px bg-neutral-100" />
-							<DropdownMenu.Item onSelect={() => update([])} className="cursor-pointer rounded-lg px-3 py-2 text-sm text-neutral-700 outline-none data-[highlighted]:bg-neutral-100">{t("drive.clearFilter")}</DropdownMenu.Item>
-						</>
-					)}
-				</DropdownMenu.Content>
-			</DropdownMenu.Portal>
-		</DropdownMenu.Root>
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Button type="button" variant={active ? "secondary" : "outline"} size="sm" aria-label={t("drive.typeFilter")} className={clsx("h-9 shrink-0 gap-2", active && "border border-line-strong text-fg")}>
+					<ListFilter size={16} />{t("drive.typeFilter")}{active && <Badge variant="default" className="px-1.5 py-0">{value.length}</Badge>}
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" variant="raised" className="min-w-48">
+				{DRIVE_CATEGORIES.map((category) => (
+					<DropdownMenuCheckboxItem
+						key={category}
+						checked={value.includes(category)}
+						onCheckedChange={(checked) => update(checked ? [...value, category] : value.filter((entry) => entry !== category))}
+						onSelect={(event) => event.preventDefault()}
+					>
+						{labels[category]}
+					</DropdownMenuCheckboxItem>
+				))}
+				{active && (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem onSelect={() => update([])}>{t("drive.clearFilter")}</DropdownMenuItem>
+					</>
+				)}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
