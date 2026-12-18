@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { Button } from "@/design-system";
+import { cn } from "@/lib/utils";
 import type { CommandItem } from "./types";
 
 interface CommandPaletteItemProps {
@@ -21,39 +23,39 @@ export function CommandPaletteItem({
   const Icon = item.icon;
 
   return (
-    <button
+    <Button
       id={id}
       type="button"
+      variant="ghost"
       role="option"
       aria-selected={isActive}
       tabIndex={-1}
       onClick={onSelect}
       onMouseEnter={onHover}
-      className={`w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between transition-colors ${
+      className={cn(
+        "h-auto w-full justify-between rounded-md px-3 py-2 text-left font-normal transition-colors",
         isActive
-          ? "bg-blue-600 text-white"
-          : "text-neutral-800 hover:bg-neutral-100"
-      }`}
+          ? "bg-surface-muted text-fg hover:bg-surface-muted"
+          : "text-fg-body hover:bg-surface-subtle hover:text-fg",
+      )}
     >
       <div className="flex items-center gap-3 min-w-0">
         {Icon && (
           <Icon
-            className={`w-4 h-4 shrink-0 ${
-              isActive
-                ? "text-white"
-                : "text-neutral-500"
-            }`}
+            className={cn(
+              "w-4 h-4 shrink-0",
+              isActive ? "text-fg" : "text-fg-muted",
+            )}
           />
         )}
         <div className="truncate">
           <span className="text-sm font-medium">{item.title}</span>
           {item.subtitle && (
             <span
-              className={`ml-2 text-xs truncate ${
-                isActive
-                  ? "text-white"
-                  : "text-neutral-500"
-              }`}
+              className={cn(
+                "ml-2 text-xs truncate",
+                isActive ? "text-fg-secondary" : "text-fg-muted",
+              )}
             >
               {item.subtitle}
             </span>
@@ -62,15 +64,16 @@ export function CommandPaletteItem({
       </div>
       {item.shortcut && (
         <kbd
-          className={`text-xs px-2 py-0.5 rounded-md font-mono font-medium shrink-0 ${
+          className={cn(
+            "text-xs px-1.5 py-0.5 rounded font-mono font-medium shrink-0 border border-line",
             isActive
-              ? "bg-blue-700 text-white"
-              : "bg-neutral-100 text-neutral-500 border border-neutral-200"
-          }`}
+              ? "bg-surface text-fg"
+              : "bg-surface-subtle text-fg-muted",
+          )}
         >
           {item.shortcut}
         </kbd>
       )}
-    </button>
+    </Button>
   );
 }

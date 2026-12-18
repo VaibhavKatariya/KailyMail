@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { zLayer } from "@/design-system";
 import { cn } from "@/lib/utils";
 import { moveItem, readStorage, resolveLayout, writeStorage } from "./reorderable-list-utils";
 import type { ReorderableDrag, ReorderableDropTarget, ReorderableLayout, ReorderableListProps } from "./reorderable-list-types";
@@ -148,11 +149,11 @@ export function ReorderableList({ lists, storageKey, enabled = true }: Reorderab
 				);
 			})}
 			{drag && target && createPortal(
-				<div aria-hidden="true" className="pointer-events-none fixed z-[300] h-0.5 rounded-full bg-blue-600" style={{ left: drag.listLeft, width: drag.listWidth, top: target.lineY - 1 }} />,
+				<div aria-hidden="true" className={cn("pointer-events-none fixed h-0.5 rounded-full bg-accent", zLayer.select)} style={{ left: drag.listLeft, width: drag.listWidth, top: target.lineY - 1 }} />,
 				document.body,
 			)}
 			{drag && createPortal(
-				<div aria-hidden="true" className="pointer-events-none fixed z-[301] cursor-grabbing overflow-hidden rounded-r-full bg-white opacity-90 shadow-lg ring-1 ring-neutral-200" style={{ left: drag.left, width: drag.width, top: drag.pointerY - drag.offsetY }}>
+				<div aria-hidden="true" className={cn("pointer-events-none fixed cursor-grabbing overflow-hidden rounded-md bg-surface opacity-90 shadow-floating ring-1 ring-line", zLayer.confirm)} style={{ left: drag.left, width: drag.width, top: drag.pointerY - drag.offsetY }}>
 					{nodes.get(drag.id)}
 				</div>,
 				document.body,

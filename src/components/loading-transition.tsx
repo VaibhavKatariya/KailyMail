@@ -6,6 +6,8 @@ import { useLanguage } from "@/components/language-provider";
 import { PageLoadingContext } from "@/components/page-loading";
 import { RouteLoadingBar } from "@/components/route-loading-bar";
 import { RouteSkeleton } from "@/components/route-skeleton";
+import { zLayer } from "@/design-system";
+import { cn } from "@/lib/utils";
 import type { LoadingTransitionProps } from "./loading-transition-types";
 
 const MINIMUM_LOADING_TIME = 600;
@@ -122,7 +124,7 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 
 	return (
 		<PageLoadingContext.Provider value={loadingContext}>
-			<div className="relative min-h-dvh bg-[#f6f8fc]">
+			<div className="relative min-h-dvh bg-canvas">
 				<style dangerouslySetInnerHTML={{ __html: SPLASH_GUARD_STYLE }} />
 				<script dangerouslySetInnerHTML={{ __html: SPLASH_GUARD_SCRIPT }} suppressHydrationWarning />
 				{showTopLoadingBar && <RouteLoadingBar />}
@@ -136,9 +138,11 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 				)}
 				<div
 					role="status"
-					className={`splash-overlay fixed inset-0 z-[100] flex items-center justify-center bg-[#f6f8fc] transition-opacity duration-300 ${
-						loaderVisible ? "opacity-100" : "pointer-events-none opacity-0"
-					}`}
+					className={cn(
+						"splash-overlay fixed inset-0 flex items-center justify-center bg-canvas transition-opacity duration-300",
+						zLayer.tooltip,
+						loaderVisible ? "opacity-100" : "pointer-events-none opacity-0",
+					)}
 				>
 					<span className="sr-only">{loaderVisible ? t("nav.loading") : ""}</span>
 					<div aria-hidden="true" className="flex w-64 flex-col items-center gap-6">
@@ -148,9 +152,9 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 							className="h-20 w-20 rounded-2xl object-contain"
 						/>
 						<div className="w-full">
-							<div className="h-1.5 overflow-hidden rounded-full bg-blue-100">
+							<div className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
 								<div
-									className="h-full rounded-full bg-blue-600 transition-[width] duration-200 ease-out"
+									className="h-full rounded-full bg-primary transition-[width] duration-200 ease-out"
 									style={{ width: `${progress}%` }}
 								/>
 							</div>

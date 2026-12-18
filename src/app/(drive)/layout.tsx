@@ -19,7 +19,7 @@ function DriveFrame({ children }: { children: React.ReactNode }) {
 	const { mobile, toggle } = useSidebar();
 	// Same grid and sidebar width as the dashboard, so the menu and the search line up and resizing carries over.
 	return (
-		<div className="safe-area grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden bg-[#f6f8fc] transition-[grid-template-columns] md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]" style={{ transitionDuration: "var(--sidebar-transition-duration)" }}>
+		<div className="safe-area grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden bg-canvas transition-[grid-template-columns] md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]" style={{ transitionDuration: "var(--sidebar-transition-duration)" }}>
 			<SkipToContent />
 			<SidebarAside>
 				<div className="flex h-full min-h-0 flex-col">
@@ -28,13 +28,13 @@ function DriveFrame({ children }: { children: React.ReactNode }) {
 				</div>
 				<SidebarResizeBoundary />
 			</SidebarAside>
-			<div className="flex min-h-0 min-w-0 flex-col">
-				<header className="flex h-16 w-full shrink-0 items-center gap-3 pr-4 text-sm">
+			<div className="flex min-h-0 min-w-0 flex-col md:border-l md:border-line">
+				<header className="flex h-16 w-full shrink-0 items-center gap-3 border-b border-line bg-canvas pr-4 md:pl-4 text-sm">
 					<MobileMenuButton className="ml-2" />
 					<div id="drive-header-slot" className="flex min-w-0 flex-1 items-center" />
 					<MailboxSelector />
 				</header>
-				<main id="main-content" tabIndex={-1} className="focus:outline-none min-h-0 min-w-0 flex-1 overflow-hidden md:pr-4">{children}</main>
+				<main id="main-content" tabIndex={-1} className="focus:outline-none min-h-0 min-w-0 flex-1 overflow-hidden bg-surface">{children}</main>
 			</div>
 		</div>
 	);
