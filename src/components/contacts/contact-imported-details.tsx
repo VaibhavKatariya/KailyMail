@@ -15,19 +15,19 @@ export function ContactImportedDetails({ details, address }: ContactImportedDeta
 
 	const row = (label: string, children: React.ReactNode, className = "") => (
 		<div className={`min-w-0 ${className}`.trim()}>
-			<dt className="text-xs font-medium uppercase text-neutral-500">{label}</dt>
-			<dd className="mt-1 space-y-1 break-words text-neutral-700">{children}</dd>
+			<dt className="text-xs font-medium uppercase text-fg-muted">{label}</dt>
+			<dd className="mt-1 space-y-1 break-words text-fg-body">{children}</dd>
 		</div>
 	);
 	const typed = (type: string, text: string) => (
 		<p key={`${type}:${text}`}>
 			{text}
-			{type && <span className="ml-2 text-xs text-neutral-500">{type}</span>}
+			{type && <span className="ml-2 text-xs text-fg-muted">{type}</span>}
 		</p>
 	);
 
 	return (
-		<dl className="grid gap-3 rounded-lg bg-neutral-50 p-3 text-sm sm:grid-cols-2">
+		<dl className="grid gap-3 rounded-xl border border-line bg-surface-subtle p-3 text-sm sm:grid-cols-2">
 			{work && row(t("contact.organization"), <p>{work}</p>)}
 			{details?.birthday && row(t("contact.birthday"), <p>{formatBirthday(details.birthday, locale)}</p>)}
 			{phones.length > 0 && row(t("contact.phones"), phones.map((phone) => typed(phone.type, phone.value)))}

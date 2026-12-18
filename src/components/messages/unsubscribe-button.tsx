@@ -4,9 +4,7 @@ import { useState } from "react";
 import { BellOff, MailCheck } from "@/components/icons";
 import { useCompose } from "@/components/compose/compose-context";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Tooltip } from "@/design-system";
 import { openUnsubscribeUrl } from "@/components/message-actions/utils";
 import { isMessageUnsubscribed, markMessageUnsubscribed, requestUnsubscribe } from "./unsubscribe-button-utils";
 
@@ -54,7 +52,7 @@ export function MessageUnsubscribeButton({ messageId, variant = "header", iconOn
 					<span
 						role="status"
 						aria-label={t("actions.unsubscribed")}
-						className="flex h-8 w-8 items-center justify-center text-green-700"
+						className="flex h-8 w-8 items-center justify-center text-success"
 					>
 						<MailCheck className="h-4 w-4" aria-hidden="true" />
 					</span>
@@ -62,7 +60,7 @@ export function MessageUnsubscribeButton({ messageId, variant = "header", iconOn
 			);
 		}
 		return (
-			<span role="status" className="flex items-center gap-1 px-1 text-xs font-medium text-green-700">
+			<span role="status" className="flex items-center gap-1 px-1 text-xs font-medium text-success">
 				<MailCheck className="h-3.5 w-3.5" aria-hidden="true" />
 				{t("actions.unsubscribed")}
 			</span>
@@ -71,9 +69,9 @@ export function MessageUnsubscribeButton({ messageId, variant = "header", iconOn
 	const trigger = (
 		<Button
 			type="button"
-			variant={iconOnly ? "round" : "ghost"}
+			variant={iconOnly ? "round" : row ? "outline" : "ghost"}
 			size={iconOnly ? "round" : "sm"}
-			className={iconOnly ? undefined : row ? "h-5 border border-neutral-300 px-2 text-xs" : "h-5 px-2 text-xs text-[var(--primary)] hover:text-[var(--primary)]"}
+			className={iconOnly ? undefined : row ? "h-6 px-2 text-xs" : "h-6 px-2 text-xs text-accent hover:text-accent-strong"}
 			disabled={pending}
 			aria-label={iconOnly ? t("actions.unsubscribe") : undefined}
 			onClick={(event) => {

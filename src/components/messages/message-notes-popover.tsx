@@ -5,6 +5,8 @@ import type { MouseEvent, SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { Note } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
+import { Button, zLayer } from "@/design-system";
+import { cn } from "@/lib/utils";
 import { ConversationNotesProvider, useConversationNotes } from "./conversation-notes-context";
 import { NotesBody } from "./conversation-notes";
 
@@ -123,7 +125,7 @@ export function MessageNotesPopover({ messageId, conversationKey, count, preview
 				onKeyDown={contain}
 				onDragStart={contain}
 				onContextMenu={contain}
-				className="fixed z-[100] flex flex-col overflow-hidden rounded-lg border border-amber-200 bg-amber-50 text-left text-sm font-normal shadow-lg"
+				className={cn("fixed flex flex-col overflow-hidden rounded-xl border border-warning-line bg-warning-tint text-left text-sm font-normal shadow-floating", zLayer.tooltip)}
 				style={{
 					left: placement?.left ?? 0,
 					top: placement?.top,
@@ -175,16 +177,18 @@ function Trigger({ fallbackCount, label, expanded, onToggle }: { fallbackCount: 
 function TriggerButton({ count, label, expanded, onToggle }: { count: number; label: string; expanded: boolean; onToggle: () => void }) {
 	if (count === 0) return null;
 	return (
-		<button
+		<Button
 			type="button"
+			variant="ghost"
+			size="sm"
 			onClick={onToggle}
 			aria-label={label}
 			aria-expanded={expanded}
-			className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-xs font-normal text-amber-700 transition-colors hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+			className="inline-flex h-auto items-center gap-0.5 rounded-md px-1 py-0.5 text-xs font-normal text-warning hover:bg-warning-tint hover:text-warning focus-visible:outline-2 focus-visible:outline-focus"
 		>
 			<Note className="h-3.5 w-3.5" aria-hidden="true" />
 			{count}
-		</button>
+		</Button>
 	);
 }
 
@@ -195,7 +199,7 @@ function PopoverBody({ fallback, onEmpty }: { fallback?: string; onEmpty: () => 
 		if (empty) onEmpty();
 	}, [empty, onEmpty]);
 	if (!notes || notes.loading) {
-		return <p className="whitespace-pre-line px-3 py-2 text-xs text-amber-900/80">{fallback}</p>;
+		return <p className="whitespace-pre-line px-3 py-2 text-xs text-warning">{fallback}</p>;
 	}
 	return <NotesBody bare />;
 }
@@ -205,7 +209,7 @@ export function NoteBadge({ count, className = "mr-1.5" }: { count?: number; cla
 	const { t } = useLanguage();
 	if (!count) return null;
 	return (
-		<span className={`${className} inline-flex items-center gap-0.5 align-middle text-xs font-normal text-amber-700`} role="img" aria-label={t("note.count", { count })}>
+		<span className={`${className} inline-flex items-center gap-0.5 align-middle text-xs font-normal text-warning`} role="img" aria-label={t("note.count", { count })}>
 			<Note className="h-3 w-3" aria-hidden="true" />
 			{count}
 		</span>

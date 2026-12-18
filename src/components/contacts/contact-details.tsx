@@ -3,18 +3,9 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { formatUserDate } from "@/lib/time/utils";
-import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label } from "@/design-system";
 import { ContactAvatarForm } from "./contact-avatar-form";
 import { ContactImportedDetails } from "./contact-imported-details";
-import { Label } from "@/components/ui/label";
 import type { ContactDetailsRecord, ContactDetailsTriggerProps } from "./contact-details-types";
 import {
 	fetchContactDetails,
@@ -91,13 +82,14 @@ export function ContactDetailsTrigger({
 
 	return (
 		<>
-			<button
+			<Button
 				type="button"
+				variant="ghost"
 				onClick={() => handleOpenChange(true)}
-				className={`${className ?? ""} rounded-sm text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200`}
+				className={`${className ?? ""} h-auto rounded-md px-0 py-0 text-left font-inherit text-inherit hover:bg-transparent hover:underline focus-visible:ring-2 focus-visible:ring-focus/40`}
 			>
 				{shownName}
-			</button>
+			</Button>
 			<Dialog open={open} onOpenChange={handleOpenChange}>
 				<DialogContent>
 					<DialogHeader>
@@ -131,23 +123,23 @@ export function ContactDetailsTrigger({
 								disabled
 							/>
 						</div>
-						<div className="grid gap-3 rounded-lg bg-neutral-50 p-3 text-sm sm:grid-cols-2">
+						<div className="grid gap-3 rounded-xl border border-line bg-surface-subtle p-3 text-sm sm:grid-cols-2">
 							<div>
-								<p className="text-xs font-medium uppercase text-neutral-500">{t("contact.source")}</p>
-								<p className="mt-1 capitalize text-neutral-700">{contact?.source === "import" ? t("contact.sourceImport") : contact?.source ?? t("contact.sourceEmail")}</p>
+								<p className="text-xs font-medium uppercase text-fg-muted">{t("contact.source")}</p>
+								<p className="mt-1 capitalize text-fg-body">{contact?.source === "import" ? t("contact.sourceImport") : contact?.source ?? t("contact.sourceEmail")}</p>
 							</div>
 							<div>
-								<p className="text-xs font-medium uppercase text-neutral-500">{t("contact.lastSeen")}</p>
-								<p className="mt-1 text-neutral-700">
+								<p className="text-xs font-medium uppercase text-fg-muted">{t("contact.lastSeen")}</p>
+								<p className="mt-1 text-fg-body">
 									{contact?.lastSeenAt ? formatUserDate(contact.lastSeenAt, { month: "short", day: "2-digit", year: "numeric" }) : t("contact.unknown")}
 								</p>
 							</div>
 							{contact?.blocked && (
-								<p className="text-sm font-medium text-red-600">{t("contact.blocked")}</p>
+								<p className="text-sm font-medium text-danger-text">{t("contact.blocked")}</p>
 							)}
 						</div>
 						<ContactImportedDetails details={contact?.details} address={address} />
-						{error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+						{error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
 						<Button
 							type="button"
 							onClick={saveContact}

@@ -2,7 +2,7 @@
 
 import { Mail, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system";
 import { MessageUnsubscribeButton } from "./unsubscribe-button";
 
 /**
@@ -13,8 +13,8 @@ import { MessageUnsubscribeButton } from "./unsubscribe-button";
 export function MailingListBanner({ messageId, onDismiss }: { messageId: string; onDismiss: () => void }) {
 	const { t } = useLanguage();
 	return (
-		<div className="mx-4 mb-3 flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-100 px-4 py-2.5 text-sm text-neutral-700 sm:mx-0 sm:ml-[var(--reader-indent,30px)]">
-			<Mail className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden="true" />
+		<div className="mx-4 mb-3 flex items-center gap-3 rounded-xl border border-line bg-surface-subtle px-4 py-2.5 text-sm text-fg-body sm:mx-0 sm:ml-[var(--reader-indent,30px)]">
+			<Mail className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
 			<span className="min-w-0 flex-1">{t("message.mailingListNotice")}</span>
 			<MessageUnsubscribeButton messageId={messageId} variant="row" />
 			<Button
@@ -23,7 +23,7 @@ export function MailingListBanner({ messageId, onDismiss }: { messageId: string;
 				onClick={onDismiss}
 				variant="round"
 				size="round"
-				className="text-neutral-500 before:bg-neutral-200 hover:text-neutral-700"
+				className="text-fg-muted hover:text-fg"
 			>
 				<X className="h-4 w-4" aria-hidden="true" />
 			</Button>

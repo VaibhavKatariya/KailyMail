@@ -1,15 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { confirmDestructive, alertDialog } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { Archive, Calendar04, ChevronLeft, ChevronRight, ListFilter, Mail, MailOpen, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Tooltip } from "@/components/ui/tooltip";
+import { alertDialog, Button, Checkbox, confirmDestructive, Tooltip } from "@/design-system";
 import { useMailSearch } from "@/components/mail-search/mail-search-context";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { SELECTED_MAILBOX_STORAGE_KEY } from "@/components/mailbox-provider-utils";
@@ -185,7 +182,7 @@ function MessageListRowComponent({
 		void moveMessagesToCategory({ messageIds: getRowMessageIds(message), target: promotionTarget, mailboxId: message.mailboxId, senderAddress: message.senderAddress });
 	}, [message, promotionTarget]);
 	const promotionChip = showsPromotionChip({ folder: config.folder, folderId: config.folderId, mode: promotionMode, category: message.category })
-		? <span className="ms-2 inline-flex shrink-0 items-center rounded-md bg-amber-50 px-1.5 text-[11px] font-medium leading-5 text-amber-800 ring-1 ring-inset ring-amber-200">{t("promotions.chip")}</span>
+		? <span className="ms-2 inline-flex shrink-0 items-center rounded-md border border-line bg-surface-subtle px-1.5 text-xs font-medium leading-5 text-fg-secondary">{t("promotions.chip")}</span>
 		: null;
 
 	const swipeable = compact && (config.folder === "inbox" || config.folder === "snoozed") && message.direction === "inbound";
@@ -214,10 +211,10 @@ function MessageListRowComponent({
 			<div
 				role={swipeable ? undefined : "listitem"}
 				className={`group relative grid grid-cols-[20px_minmax(0,1fr)] gap-3 border-l-2 px-4 py-3 bg-(--row-bg) transition-colors ${active || opening
-					? "border-l-blue-600 [--row-bg:var(--color-blue-50)]"
+					? "border-l-primary [--row-bg:var(--ds-surface-muted)]"
 					: selected
-						? "border-l-transparent [--row-bg:var(--color-neutral-50)]"
-						: "border-l-transparent [--row-bg:var(--color-white)] hover:[--row-bg:var(--color-neutral-50)] focus-within:[--row-bg:var(--color-neutral-50)]"
+						? "border-l-transparent [--row-bg:var(--ds-surface-muted)]"
+						: "border-l-transparent [--row-bg:var(--ds-surface)] hover:[--row-bg:var(--ds-canvas-hover)] focus-within:[--row-bg:var(--ds-canvas-hover)]"
 					} ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`}
 				draggable={draggable}
 				onDragStart={(event) => {
@@ -228,7 +225,7 @@ function MessageListRowComponent({
 				<Checkbox
 					checked={selected}
 					onChange={(event) => onSelectedChange(message.id, event.target.checked)}
-					className="mt-1 h-4 w-4 rounded border-neutral-300"
+					className="mt-1"
 					aria-label={t("list.selectFrom", { sender: party })}
 				/>
 				<Link
@@ -244,29 +241,30 @@ function MessageListRowComponent({
 					className="min-w-0"
 				>
 					<span className="flex items-baseline justify-between gap-3">
-						<span className={clsx(unread && "font-semibold", getMessagePartyClassName(rowMessage, config.folder))}>
+						<span className={clsx("flex min-w-0 items-center", unread && "font-semibold", getMessagePartyClassName(rowMessage, config.folder))}>
+							{unread && <span className="mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
 							{unread && <span className="sr-only">{t("list.unread")} </span>}
-							{party}
+							<span className="truncate">{party}</span>
 
 							{(message.threadCount ?? 1) > 1 && (
-								<span className="ml-2 text-xs font-normal text-neutral-500">{message.threadCount}</span>
+								<span className="ml-2 shrink-0 text-xs font-normal text-fg-muted">{message.threadCount}</span>
 							)}
 							<NoteBadge count={message.noteCount} className="ml-2" />
 							{promotionChip}
 						</span>
-						<span className={clsx(unread ? "font-medium" : "text-neutral-500", "shrink-0 text-[11px]", "flex flex-row items-center gap-2")}>
+						<span className={clsx(unread ? "font-medium text-fg" : "text-fg-muted", "shrink-0 text-xs", "flex flex-row items-center gap-2")}>
 							<OpenedIndicator count={message.openCount} />
 							{message.hasInvite && <Calendar04 role="img" aria-label={t("list.hasInvite")} className="inline-block align-text-bottom" size={12} />}
 							{message.scheduledAt ? formatScheduledSendTime(message.scheduledAt, t) : formatMessageListTimestamp(message.createdAt, todayKey)}
 						</span>
 					</span>
 					<span
-						className={`mt-1 block truncate text-sm ${unread ? "font-semibold text-neutral-900" : "text-neutral-700"
+						className={`mt-1 block truncate text-sm ${unread ? "font-semibold text-fg" : "font-normal text-fg-body"
 							}`}
 					>
 						{message.subject ?? t("list.noSubject")}
 					</span>
-					<span className="mt-0.5 block truncate text-xs leading-5 text-neutral-500">
+					<span className="mt-0.5 block truncate text-xs leading-5 text-fg-muted">
 						{preview}
 					</span>
 				</Link>
@@ -291,13 +289,13 @@ function MessageListRowComponent({
 				startAction={{
 					label: read ? t("list.markUnread") : t("list.markRead"),
 					icon: read ? Mail : MailOpen,
-					className: "bg-blue-600",
+					className: "bg-primary text-on-fill",
 					onTrigger: () => void runRowAction(read ? "unread" : "read").catch(() => undefined),
 				}}
 				endAction={{
 					label: t("common.archive"),
 					icon: Archive,
-					className: "bg-emerald-600",
+					className: "bg-accent",
 					onTrigger: () => void runRowAction("archive").catch(() => undefined),
 				}}
 			>
@@ -307,7 +305,7 @@ function MessageListRowComponent({
 	}
 
 	const className =
-		`group relative grid min-h-12 w-full grid-cols-[24px_32px_minmax(160px,80px)_1fr_auto] items-center gap-3 px-6 text-left text-sm hover:z-10 hover:bg-[#f2f6fc] hover:shadow-sm has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-blue-600 ${active || selected || opening ? "bg-blue-50" : ""
+		`group relative grid min-h-12 w-full grid-cols-[24px_32px_minmax(160px,80px)_1fr_auto] items-center gap-3 px-6 text-left text-sm transition-colors hover:z-10 hover:bg-canvas-hover has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-focus/40 ${active || selected || opening ? "bg-surface-muted" : ""
 		} ${draggable ? "cursor-grab active:cursor-grabbing" : ""}`;
 	const content = (
 		<>
@@ -324,22 +322,23 @@ function MessageListRowComponent({
 						aria-label={t("message.star")}
 						aria-pressed={starred}
 					>
-						<Icon className={`h-4 w-4 ${starred ? "fill-amber-400 text-amber-400" : "text-neutral-300"}`} />
+						<Icon className={`h-4 w-4 ${starred ? "fill-warning-accent text-warning-accent" : "text-fg-subtle"}`} />
 					</Button>
 				</Tooltip>
 			)}
 			{(config.folder !== "inbox" || message.direction !== "inbound") && (
-				<Icon className="h-4 w-4 text-neutral-300" />
+				<Icon className="h-4 w-4 text-fg-subtle" />
 			)}
-			<span className={clsx(unread && "font-semibold", getMessagePartyClassName(rowMessage, config.folder))}>
+			<span className={clsx("flex min-w-0 items-center", unread && "font-semibold", getMessagePartyClassName(rowMessage, config.folder))}>
+				{unread && <span className="mr-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
 				{unread && <span className="sr-only">{t("list.unread")} </span>}
-				{party}
+				<span className="truncate">{party}</span>
 
 				{(message.threadCount ?? 1) > 1 && (
-					<span className="ml-2 text-xs text-neutral-500">{message.threadCount}</span>
+					<span className="ml-2 shrink-0 text-xs font-normal text-fg-muted">{message.threadCount}</span>
 				)}
 			</span>
-			<span className="flex min-w-0 items-center text-neutral-700">
+			<span className="flex min-w-0 items-center text-fg-body">
 				{/* A fixed slot keeps every subject aligned, with or without notes. */}
 				<span className="w-11 shrink-0">
 					{message.noteCount ? <MessageNotesPopover messageId={message.id} conversationKey={JSON.stringify([message.mailboxId, message.threadId ?? message.id])} count={message.noteCount} preview={message.notePreview} /> : null}
@@ -356,16 +355,16 @@ function MessageListRowComponent({
 					aria-current={active ? "true" : undefined}
 					className="min-w-0 truncate focus-visible:outline-none after:absolute after:inset-0"
 				>
-					<span className={unread ? "font-semibold text-neutral-900" : ""}>
+					<span className={unread ? "font-semibold text-fg" : "font-normal text-fg-body"}>
 						{rowMessage.subject ?? t("list.noSubject")}
 					</span>
-					<span className="text-neutral-500"> - {getMessagePreview(rowMessage, config.folder, t)}</span>
+					<span className="text-fg-muted"> - {getMessagePreview(rowMessage, config.folder, t)}</span>
 				</Link>
 				{promotionChip}
 			</span>
 			<time
 				dateTime={message.createdAt}
-				className={`min-w-[96px] whitespace-nowrap text-right text-xs group-hover:opacity-0 ${unread ? "font-semibold text-neutral-800" : "text-neutral-500"
+				className={`min-w-[96px] whitespace-nowrap text-right text-xs group-hover:opacity-0 ${unread ? "font-semibold text-fg" : "text-fg-muted"
 					}`}
 			>
 				<OpenedIndicator count={message.openCount} />
@@ -381,7 +380,7 @@ function MessageListRowComponent({
 				<Checkbox
 					checked={selected}
 					onChange={(event) => onSelectedChange(message.id, event.target.checked)}
-					className="relative z-10 h-4 w-4 rounded border-neutral-300"
+					className="relative z-10"
 					aria-label={t("list.selectMessage")}
 				/>
 				{content}
@@ -402,7 +401,7 @@ function MessageListRowComponent({
 			<Checkbox
 				checked={selected}
 				onChange={(event) => onSelectedChange(message.id, event.target.checked)}
-				className="relative z-10 h-4 w-4 rounded border-neutral-300"
+				className="relative z-10"
 				aria-label={t("list.selectFrom", { sender: party })}
 			/>
 			{content}
@@ -778,7 +777,7 @@ export function MessageFolderPage({
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<div className={`flex h-12 shrink-0 items-center justify-between border-b border-neutral-200 ${compact ? "px-4" : "px-4.5 md:px-6"}`}>
+			<div className={`flex h-12 shrink-0 items-center justify-between border-b border-line ${compact ? "px-4" : "px-4.5 md:px-6"}`}>
 				{selectedMessageId ? <h2 className="sr-only">{title}</h2> : <h1 className="sr-only">{title}</h1>}
 				<div className="flex min-w-0 flex-1 items-center gap-2">
 					<Tooltip label={t("list.selectAll")}>
@@ -786,7 +785,7 @@ export function MessageFolderPage({
 							checked={allVisibleSelected}
 							disabled={messages.length === 0}
 							onChange={(event) => toggleAllVisible(event.target.checked)}
-							className="h-4 w-4 shrink-0 rounded border-neutral-300 mr-1"
+							className="mr-1"
 							aria-label={t("list.selectAll")}
 						/>
 					</Tooltip>
@@ -802,15 +801,15 @@ export function MessageFolderPage({
 						/>
 					) : (
 						(compact || isMobile) && (
-							<p aria-hidden="true" className="min-w-0 truncate font-semibold text-neutral-900 pl-1">{title}</p>
+							<p aria-hidden="true" className="min-w-0 truncate font-semibold text-fg pl-1">{title}</p>
 						)
 					)}
 					{refreshButton}
 				</div>
 				{(selectedIds.length === 0 || compact) && (
-					<div className="flex shrink-0 items-center gap-1 pl-2 text-neutral-500">
+					<div className="flex shrink-0 items-center gap-1 pl-2 text-fg-muted">
 						{!(isLoading && messageTotal === 0) && (
-							<span className="text-xs text-neutral-500 whitespace-nowrap">
+							<span className="text-xs text-fg-muted whitespace-nowrap">
 								{messageTotal === 1 ? t("list.totalOne") : t("list.total", { total: messageTotal })}
 							</span>
 						)}
@@ -849,7 +848,7 @@ export function MessageFolderPage({
 									aria-label={t("list.showUnreadOnly")}
 									aria-pressed={unreadOnly}
 									onClick={() => setUnreadOnly((current) => !current)}
-									className={unreadOnly ? "text-blue-700 before:scale-100 before:bg-blue-100 before:opacity-100" : undefined}
+									className={unreadOnly ? "text-fg before:scale-100 before:bg-surface-muted before:opacity-100" : undefined}
 								>
 									<ListFilter className="h-4 w-4" />
 								</Button>
@@ -864,7 +863,7 @@ export function MessageFolderPage({
 									aria-label={getEmptyFolderLabel(permanentDeleteFolder, t)}
 									disabled={emptyingFolder || isLoading || total === 0}
 									onClick={() => void emptyFolder()}
-									className={clsx("gap-1.5 font-medium text-red-600 hover:text-red-700", !compact && "md:w-auto md:px-3")}
+									className={clsx("gap-1.5 font-medium text-danger-text hover:text-danger-strong", !compact && "md:w-auto md:px-3")}
 								>
 									<Trash2 className="h-4 w-4" />
 									{!compact && <span className="max-md:hidden">{emptyingFolder ? t("list.emptying") : getEmptyFolderLabel(permanentDeleteFolder, t)}</span>}
@@ -879,14 +878,14 @@ export function MessageFolderPage({
 			</div>
 
 			{actionError && (
-				<p role="alert" className="shrink-0 border-b border-red-100 bg-red-50 px-6 py-2 text-sm font-medium text-red-700">
+				<p role="alert" className="shrink-0 border-b border-danger-line bg-danger-tint px-6 py-2 text-sm font-medium text-danger-text">
 					{actionError}
 				</p>
 			)}
 
 			<div ref={setScrollElement} className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-gutter-stable">
 				{config.folder === "inbox" && !config.folderId && (lazy || offset === 0) && !mailboxesLoading && <DueFollowUps mailboxId={selectedMailbox?.id} />}
-				<div role="list" aria-label={title} className="divide-y divide-neutral-100">
+				<div role="list" aria-label={title} className="divide-y divide-line-subtle">
 					{lazy ? (
 						<MessageListPages
 							key={viewKey}
@@ -904,15 +903,15 @@ export function MessageFolderPage({
 				</div>
 				{isLoading && messages.length === 0 && <MessageListSkeleton compact={compact || isMobile} />}
 				{!isLoading && messages.length === 0 && promotionsOff && (
-					<p className="px-6 py-4 text-sm text-neutral-500">
+					<p className="px-6 py-4 text-sm text-fg-muted">
 						{t("folder.empty.promotionsOff")}{" "}
-						<Link href="?settings=inbox" className="font-medium text-blue-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+						<Link href="?settings=inbox" className="font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
 							{t("folder.empty.promotionsOffLink")}
 						</Link>
 					</p>
 				)}
 				{!isLoading && messages.length === 0 && !promotionsOff && (
-					<p className="px-6 py-4 text-sm text-neutral-500">
+					<p className="px-6 py-4 text-sm text-fg-muted">
 						{hasActiveFilters ? t("list.noMatch") : config.emptyTextKey ? t(config.emptyTextKey) : config.emptyText}
 					</p>
 				)}

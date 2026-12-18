@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Label } from "@/components/ui/label";
+import { Button, Input, Label } from "@/design-system";
 import { getEmailAddress } from "@/lib/email/address";
 import { cn } from "@/lib/utils";
 import type { RecipientInputProps } from "./recipient-input-types";
@@ -125,10 +125,10 @@ export function RecipientInput({
 
 	return (
 		<div
-			className="flex min-h-9 items-center gap-2 border-b border-neutral-100 px-4 py-1"
+			className="flex min-h-9 items-center gap-2 border-b border-line-subtle px-4 py-1"
 			onClick={() => inputRef.current?.focus()}
 		>
-			<Label htmlFor={id} className="w-8 shrink-0 text-sm text-neutral-500">
+			<Label htmlFor={id} className="w-8 shrink-0 text-sm text-fg-muted">
 				{label}
 			</Label>
 			<div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
@@ -141,28 +141,30 @@ export function RecipientInput({
 							className={cn(
 								"inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs",
 								valid
-									? "border-neutral-200 bg-neutral-50 text-neutral-800"
-									: "border-red-200 bg-red-50 text-red-700",
+									? "border-line bg-surface-subtle text-fg"
+									: "border-danger-line bg-danger-tint text-danger-text",
 							)}
 						>
 							<span className="truncate">{getRecipientLabel(entry)}</span>
 							{!disabled && (
-								<button
+								<Button
 									type="button"
+									variant="ghost"
+									size="icon"
 									aria-label={t("recipient.remove", { address: getEmailAddress(entry) })}
-									className="rounded-full p-0.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-700"
+									className="h-4 w-4 rounded-full p-0 text-fg-muted hover:bg-surface-strong hover:text-fg"
 									onClick={(event) => {
 										event.stopPropagation();
 										onChange(value.filter((item) => item !== entry));
 									}}
 								>
 									<X className="h-3 w-3" />
-								</button>
+								</Button>
 							)}
 						</span>
 					);
 				})}
-				<input
+				<Input
 					ref={inputRef}
 					id={id}
 					value={draft}
@@ -189,7 +191,7 @@ export function RecipientInput({
 					aria-controls={`${id}-suggestions`}
 					aria-activedescendant={activeSuggestion ? `${id}-suggestion-${activeIndex}` : undefined}
 					aria-autocomplete="list"
-					className="h-7 min-w-32 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-neutral-400 disabled:cursor-not-allowed"
+					className="h-7 min-w-32 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0"
 				/>
 				{mailboxId && visibleSuggestions.length > 0 && (
 					<RecipientSuggestions
@@ -205,7 +207,7 @@ export function RecipientInput({
 			{trailing && (
 				// Toggles live inside the clickable row; keep their clicks from refocusing this field.
 				<div
-					className="flex shrink-0 items-center gap-1 text-xs text-neutral-500"
+					className="flex shrink-0 items-center gap-1 text-xs text-fg-muted"
 					onClick={(event) => event.stopPropagation()}
 				>
 					{trailing}

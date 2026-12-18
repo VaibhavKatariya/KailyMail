@@ -10,9 +10,7 @@ import { authFetch } from "@/lib/auth/client";
 import { getUserTimeZone } from "@/lib/time/utils";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { useCompose } from "@/components/compose/compose-context";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { IconButton, Input } from "@/design-system";
+import { Alert, Button, IconButton, Input, Label, Panel, Select, Switch, Textarea } from "@/design-system";
 import { ChatFileChips } from "./chat-file-chips";
 import { addChatFiles, CHAT_FILE_ACCEPT } from "./chat-files";
 import type { AgentChatFile } from "@/lib/agent/types";
@@ -30,7 +28,6 @@ import { hasMcpRequest, hideSecrets, looksLikeSecret, parseMcpText } from "@/lib
 import type { McpTemporaryServer } from "@/lib/agent/mcp/types";
 import type { McpApprovalChoice, AgentConversation, AgentConversationsResponse, AgentErrorResponse, AgentEvent, AgentHistoryResponse, AgentJob, AgentJobsResponse, AgentMessage, AgentPanelProps, AgentPanelView, AgentSettings, AgentSettingsResponse, QueuedAgentMessage } from "./types";
 import { activeAgentTool, activeAgentToolLabel, agentActionProposal, appendAgentReasoning, consumeAgentStream, editQueuedAgentMessage, enqueueAgentMessage, groupAgentMessages, isAgentScrollAtBottom, markAgentDraftSent, normalizeAgentHistory, readAgentConversationId, removeQueuedAgentMessage, resizeAgentInput, saveAgentConversationId, shouldSubmitAgentInput, steerQueuedAgentMessage, uniqueAgentDraftActions } from "./utils";
-import { Select } from "@/components/ui/select";
 
 export function AgentPanel({ open, fullSize, onClose, onToggleFullSize }: AgentPanelProps) {
 	const { t } = useLanguage();
@@ -455,51 +452,426 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize }: AgentP
 
 	const draftActions = uniqueAgentDraftActions(messages);
 	const activeTool = busy ? activeAgentTool(messages) : null;
-	return <section id="email-assistant-panel" className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-3xl border border-neutral-200/70 bg-white text-neutral-900 shadow-xl shadow-neutral-300/30 max-md:rounded-b-none max-md:border-0 max-md:shadow-none" aria-label={t("agent.panel.label")}>
-		<header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-neutral-100 pl-4 pr-2">
-			<div className="flex min-w-0 items-center gap-2.5">{view === "settings" ? <button type="button" className="-ml-2 rounded-full p-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900" onClick={() => setView("chat")} aria-label={t("agent.panel.backToAssistant")} title={t("agent.panel.backToAssistant")}><ArrowLeft size={18} /></button> : <Sparkles className="h-5 w-5 shrink-0 fill-blue-400/20 text-blue-600/70" aria-hidden="true" />}<div className="min-w-0"><strong className="block truncate text-sm font-semibold">{view === "settings" ? t("agent.panel.settings") : t("agent.panel.assistant")}</strong></div></div>
-			<div className="flex shrink-0 items-center gap-0.5"><details ref={menuRef} className="relative"><summary className={`list-none cursor-pointer rounded-full p-2 hover:bg-neutral-100 [&::-webkit-details-marker]:hidden ${view === "settings" ? "text-blue-700" : "text-neutral-600 hover:text-neutral-900"}`} aria-label={t("agent.panel.menuLabel")}><Settings2 size={18} /></summary><div className="absolute -right-16 top-full z-30 mt-2 flex w-72 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white py-2 text-sm shadow-xl"><button type="button" className="flex items-center gap-2 px-4 py-2 text-left text-neutral-800 hover:bg-neutral-50" onClick={() => { abort.current?.abort(); abort.current = null; runningRef.current = false; queueGenerationRef.current += 1; queuedMessagesRef.current = []; setQueuedMessages([]); setBusy(false); selectedConversationRef.current = null; setTemporaryMcp([]); setFiles([]); resumeRef.current = false; stickToBottomRef.current = true; if (mailboxId) saveAgentConversationId(mailboxId, null); setConversationId(null); setMessages([]); setLoadingConversation(false); setInput(""); setView("chat"); menuRef.current!.open = false; }}><Plus size={16} /> {t("agent.panel.newChat")}</button><div className="mx-3 my-2 border-t border-neutral-100" />{conversations.length ? <><p className="px-4 pb-1 text-xs font-medium text-neutral-500">{t("agent.panel.previousChats")}</p><div className="max-h-64 overflow-y-auto">{conversations.map((item) => <div key={item.id} className={`group flex items-center hover:bg-neutral-50 ${conversationId === item.id ? "bg-blue-50 text-blue-700" : "text-neutral-700"}`}><button type="button" className="min-w-0 flex-1 truncate py-2 pl-4 pr-2 text-left" onClick={() => void selectConversation(item.id)}>{item.title}</button><button type="button" className="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-500 opacity-0 transition-opacity hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100" aria-label={t("agent.panel.deleteChatLabel", { title: item.title })} title={t("agent.panel.deleteChat")} disabled={deletingConversationId !== null} onClick={() => void deleteConversation(item.id)}><Trash2 size={15} /></button></div>)}</div></> : <p className="px-4 py-3 text-neutral-500">{t("agent.panel.noChats")}</p>}<div className="mx-3 my-2 border-t border-neutral-100" /><button type="button" className="flex items-center gap-2 px-4 py-2 text-left text-neutral-800 hover:bg-neutral-50" onClick={() => { setView((current) => current === "settings" ? "chat" : "settings"); menuRef.current!.open = false; }}><Settings2 size={16} /> {view === "settings" ? t("agent.panel.backToChat") : t("agent.panel.settings")}</button></div></details><button type="button" className="rounded-full p-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900" onClick={onToggleFullSize} aria-label={fullSize ? t("agent.panel.exitFull") : t("agent.panel.expandFull")} aria-pressed={fullSize} title={fullSize ? t("agent.panel.exitFullTitle") : t("agent.panel.fullTitle")}>{fullSize ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button><button type="button" className="rounded-full p-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900" onClick={onClose} aria-label={t("agent.panel.close")}><X size={18} /></button></div>
-		</header>
-		{error && <p role="alert" className="mx-4 mt-3 break-words rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-		{view === "chat" && <>
-			<div ref={chatScrollRef} onScroll={(event) => { stickToBottomRef.current = isAgentScrollAtBottom(event.currentTarget); }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 text-sm sm:px-5">
-				<div className="mx-auto max-w-3xl space-y-5">
-					{settings && !providerConfigured && <p className="rounded-2xl border border-amber-100 bg-amber-50 p-3 text-amber-800">{t("agent.panel.configureProvider")}</p>}
-					{loadingConversation && <ConversationSkeleton />}
-					{!loadingConversation && messages.length === 0 && settings && <div className="pt-3"><label className="agent-welcome-heading mt-1 font-medium leading-tight text-neutral-800">{t("agent.panel.welcome")}</label><div className="mt-7 space-y-2">{welcomePrompts.map((item) => { const Icon = item.icon; return <button key={item.label} type="button" className="agent-welcome-prompt flex w-full items-center gap-3 rounded-2xl bg-[#f0f3f9] px-3 py-3 text-left transition-colors hover:bg-[#e6ecf6] disabled:cursor-not-allowed disabled:opacity-50" disabled={!providerConfigured || busy} onClick={() => void submitMessage(item.prompt)}><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-neutral-800"><Icon size={18} /></span><span className="min-w-0"><span className="block font-medium text-neutral-800">{item.label}</span><span className="block text-xs text-neutral-500">{item.detail}</span></span></button>; })}</div></div>}
-					{groupAgentMessages(messages).map((turn) => <AgentTurnView key={turn.id} turn={turn} draftActions={draftActions} onOpenDraft={openDraftComposer} onApproveDraft={(draftId, revision) => void startDraftReview(draftId, revision)} onApproveAction={(item, choice) => void confirmAction(item, choice)} onUpdateItem={(id, content) => setMessages((current) => current.map((message) => message.id === id ? { ...message, content } : message))} approvingId={approvingId} />)}
-					{jobs.filter((job) => job.status === "completed" && job.draftId).slice(0, 5).map((job) => <div key={job.id} className="rounded-2xl border border-neutral-200 bg-white p-3"><p>{t("agent.panel.autoDraftReady")}</p><div className="mt-2 flex gap-3 text-blue-700"><button type="button" onClick={() => openDraftComposer(job.draftId!)}>{t("agent.panel.openDraft")}</button><button type="button" disabled={busy} onClick={() => void submitMessage(`Read the thread containing email ${job.sourceMessageId} and draft another reply. Preserve the existing draft.`)}>{t("agent.panel.regenerate")}</button><button type="button" className="text-red-600" onClick={() => void discardJobDraft(job.draftId!)}>{t("agent.panel.discard")}</button></div></div>)}
+	return (
+		<section id="email-assistant-panel" className="flex h-full w-full min-w-0 flex-col overflow-hidden bg-surface text-fg" aria-label={t("agent.panel.label")}>
+			<header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line pl-4 pr-2">
+				<div className="flex min-w-0 items-center gap-2.5">
+					{view === "settings" ? (
+						<IconButton
+							className="-ml-2"
+							onClick={() => setView("chat")}
+							aria-label={t("agent.panel.backToAssistant")}
+							title={t("agent.panel.backToAssistant")}
+						>
+							<ArrowLeft size={18} />
+						</IconButton>
+					) : (
+						<Sparkles className="h-4 w-4 shrink-0 text-fg-secondary" aria-hidden="true" />
+					)}
+					<div className="min-w-0">
+						<strong className="block truncate text-sm font-semibold text-fg">
+							{view === "settings" ? t("agent.panel.settings") : t("agent.panel.assistant")}
+						</strong>
+					</div>
 				</div>
-			</div>
-			<QueuedAgentMessages messages={queuedMessages} running={busy} onRemove={(id) => { queuedMessagesRef.current = removeQueuedAgentMessage(queuedMessagesRef.current, id); setQueuedMessages(queuedMessagesRef.current); }} onEdit={(id, text) => { queuedMessagesRef.current = editQueuedAgentMessage(queuedMessagesRef.current, id, text); setQueuedMessages(queuedMessagesRef.current); }} onSteer={(id) => { queuedMessagesRef.current = steerQueuedAgentMessage(queuedMessagesRef.current, id); setQueuedMessages(queuedMessagesRef.current); if (runningRef.current) abort.current?.abort(); else { const [next, ...remaining] = queuedMessagesRef.current; if (next) { queuedMessagesRef.current = remaining; setQueuedMessages(remaining); void send(next.text, next); } } }} />
-			{busy && <div role="status" aria-live="polite" className="mx-auto w-full max-w-3xl space-y-1 px-5 py-2 text-sm text-neutral-500">
-				{activeTool && <div className="flex items-center gap-2"><LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden="true" /><span>{activeAgentToolLabel(activeTool.toolName, t)}{activeTool.detail ? ` — ${activeTool.detail}` : ""}</span></div>}
-				<div className="flex items-center gap-2"><LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden="true" /><span>{t("agent.panel.working")}</span></div>
-			</div>}
-			<McpPendingServers servers={temporaryMcp} busy={savingMcp || busy} onSave={(server, always) => void saveTemporaryMcp(server, always)} onRemove={(server) => setTemporaryMcp(temporaryMcpRef.current.filter((item) => item.id !== server.id))} />
-			<ChatFileChips files={files} onRemove={(name) => setFiles(filesRef.current.filter((file) => file.name !== name))} />
-			<form className="relative mx-auto w-full max-w-3xl pb-2" onSubmit={(event) => { event.preventDefault(); void submitMessage(input); }}><textarea ref={inputRef} rows={1} className="block w-full resize-none rounded-4xl bg-blue-100/40 px-4 py-3 pr-28 text-sm leading-5 outline-none focus:border-blue-300 disabled:opacity-50" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (!shouldSubmitAgentInput(event)) return; event.preventDefault(); if ((input.trim() || files.length) && settings && providerConfigured && !loadingConversation) event.currentTarget.form?.requestSubmit(); }} placeholder={t("agent.panel.promptPlaceholder")} name="message" disabled={!settings || !providerConfigured || loadingConversation} />
-				<div className="absolute bottom-3.5 right-4 flex justify-end gap-2">
-					<Input ref={fileInputRef} type="file" multiple accept={CHAT_FILE_ACCEPT} className="hidden" onChange={(event) => { const picked = Array.from(event.target.files ?? []); event.target.value = ""; if (picked.length) void attachFiles(picked); }} />
-					<IconButton className="p-1.5" aria-label={t("agent.files.attach")} title={t("agent.files.attach")} disabled={!settings || !providerConfigured || loadingConversation} onClick={() => fileInputRef.current?.click()}><Paperclip size={18} /></IconButton>
-					{busy ? <Button type="button" variant="ghost" size="sm" onClick={() => abort.current?.abort()} className="bg-neutral-500/10 text-neutral-500 rounded-full" aria-label={t("agent.panel.stop")} title={t("agent.panel.stop")}><Pause size={16} /></Button> : <Button type="submit" variant="ghost" size="sm" disabled={(!input.trim() && !files.length) || !settings || !providerConfigured || loadingConversation} aria-label={t("agent.panel.send")} title={t("agent.panel.send")}><Send size={18} /></Button>}
+				<div className="flex shrink-0 items-center gap-0.5">
+					<details ref={menuRef} className="relative">
+						<summary
+							className={`list-none cursor-pointer rounded-full p-2 transition-colors hover:bg-surface-muted [&::-webkit-details-marker]:hidden ${view === "settings" ? "text-fg" : "text-fg-secondary hover:text-fg"}`}
+							aria-label={t("agent.panel.menuLabel")}
+						>
+							<Settings2 size={18} />
+						</summary>
+						<div className="absolute -right-16 top-full z-30 mt-2 flex w-72 flex-col overflow-hidden rounded-xl border border-line bg-surface py-2 text-sm shadow-floating">
+							<Button
+								type="button"
+								variant="ghost"
+								className="justify-start rounded-none px-4 py-2 font-normal text-fg"
+								onClick={() => {
+									abort.current?.abort();
+									abort.current = null;
+									runningRef.current = false;
+									queueGenerationRef.current += 1;
+									queuedMessagesRef.current = [];
+									setQueuedMessages([]);
+									setBusy(false);
+									selectedConversationRef.current = null;
+									setTemporaryMcp([]);
+									setFiles([]);
+									resumeRef.current = false;
+									stickToBottomRef.current = true;
+									if (mailboxId) saveAgentConversationId(mailboxId, null);
+									setConversationId(null);
+									setMessages([]);
+									setLoadingConversation(false);
+									setInput("");
+									setView("chat");
+									menuRef.current!.open = false;
+								}}
+							>
+								<Plus size={16} />
+								{t("agent.panel.newChat")}
+							</Button>
+							<div className="mx-3 my-2 border-t border-line-subtle" />
+							{conversations.length ? (
+								<>
+									<p className="px-4 pb-1 text-xs font-medium text-fg-muted">{t("agent.panel.previousChats")}</p>
+									<div className="max-h-64 overflow-y-auto">
+										{conversations.map((item) => (
+											<div
+												key={item.id}
+												className={`group flex items-center hover:bg-canvas-hover ${conversationId === item.id ? "bg-surface-muted font-medium text-fg" : "text-fg-body"}`}
+											>
+												<Button
+													type="button"
+													variant="ghost"
+													className="h-auto min-w-0 flex-1 justify-start rounded-none py-2 pl-4 pr-2 text-left font-normal hover:bg-transparent"
+													onClick={() => void selectConversation(item.id)}
+												>
+													<span className="truncate">{item.title}</span>
+												</Button>
+												<Button
+													type="button"
+													variant="ghost"
+													size="icon"
+													className="mr-2 h-8 w-8 shrink-0 rounded-md text-fg-muted opacity-0 transition-opacity hover:bg-danger-tint hover:text-danger-text focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+													aria-label={t("agent.panel.deleteChatLabel", { title: item.title })}
+													title={t("agent.panel.deleteChat")}
+													disabled={deletingConversationId !== null}
+													onClick={() => void deleteConversation(item.id)}
+												>
+													<Trash2 size={15} />
+												</Button>
+											</div>
+										))}
+									</div>
+								</>
+							) : (
+								<p className="px-4 py-3 text-fg-muted">{t("agent.panel.noChats")}</p>
+							)}
+							<div className="mx-3 my-2 border-t border-line-subtle" />
+							<Button
+								type="button"
+								variant="ghost"
+								className="justify-start rounded-none px-4 py-2 font-normal text-fg"
+								onClick={() => {
+									setView((current) => current === "settings" ? "chat" : "settings");
+									menuRef.current!.open = false;
+								}}
+							>
+								<Settings2 size={16} />
+								{view === "settings" ? t("agent.panel.backToChat") : t("agent.panel.settings")}
+							</Button>
+						</div>
+					</details>
+					<IconButton
+						onClick={onToggleFullSize}
+						aria-label={fullSize ? t("agent.panel.exitFull") : t("agent.panel.expandFull")}
+						aria-pressed={fullSize}
+						title={fullSize ? t("agent.panel.exitFullTitle") : t("agent.panel.fullTitle")}
+					>
+						{fullSize ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+					</IconButton>
+					<IconButton onClick={onClose} aria-label={t("agent.panel.close")}>
+						<X size={18} />
+					</IconButton>
 				</div>
-			</form>
-		</>}
-		{view === "settings" && <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 text-sm">
-			{!canManage && <p>{t("agent.panel.needPermission")}</p>}
-			{settings && <>
-				<label className="block">{t("agent.panel.reviewer")}<Select containerClassName="mt-2 flex w-full rounded-xl bg-white" className="p-2" value={settings.reviewerUserId ?? ""} disabled={!canManage} onChange={(event) => setSettings({ ...settings, reviewerUserId: event.target.value })}>{reviewers.map((reviewer) => <option key={reviewer.id} value={reviewer.id}>{reviewer.name} ({reviewer.email})</option>)}</Select></label>
-				<label className="block">{t("agent.panel.model")}<Select containerClassName="mt-2 flex w-full rounded-xl bg-white" className="p-2" value={settings.modelId ?? ""} disabled={!canManage || !availableModels.length} onChange={(event) => setSettings({ ...settings, modelId: event.target.value })}>{!availableModels.length && <option value="">{t("agent.panel.noModels")}</option>}{availableModels.map((model) => <option key={model} value={model}>{model}</option>)}</Select></label>
-				<div className="flex items-center justify-between gap-3"><span>{t("agent.panel.autoDraft")}</span><Switch checked={settings.autoDraftEnabled} disabled={!canManage || autoReplyEnabled} onCheckedChange={(checked) => setSettings({ ...settings, autoDraftEnabled: checked })} aria-label={t("agent.panel.autoDraft")} /></div>
-				{autoReplyEnabled && <p className="text-amber-700">{t("agent.panel.disableOoo")}</p>}
-				<label className="block">{t("agent.panel.instructions")}<textarea className="mt-2 min-h-32 w-full rounded-xl border border-neutral-200 p-2 outline-none focus:border-blue-400" value={settings.instructions} disabled={!canManage} onChange={(event) => setSettings({ ...settings, instructions: event.target.value })} /></label>
-				<label className="block">{t("agent.panel.dailyLimit")}<input className="mt-2 w-full rounded-xl border border-neutral-200 p-2 outline-none focus:border-blue-400" type="number" min="1" max="100" value={settings.dailyLimit} disabled={!canManage} onChange={(event) => setSettings({ ...settings, dailyLimit: Number(event.target.value) })} /></label>
-				<Button type="button" size="sm" disabled={!canManage || busy} onClick={() => void saveSettings()}>{t("agent.panel.save")}</Button>
-			</>}
-			<p className="text-xs text-neutral-500">{t("agent.panel.privacy")}</p>
-			{jobs.filter((job) => job.status === "failed" || job.status === "skipped").slice(0, 5).map((job) => <p key={job.id} className="text-xs">{job.status}: {job.reason}{job.status === "failed" && <button type="button" className="ml-2 text-blue-700 underline" onClick={() => void retryJob(job.id)}>{t("agent.panel.retry")}</button>}</p>)}
-		</div>}
-		{draftReview && <SendReview approvalId={draftReview.approvalId} snapshot={draftReview.snapshot} onClose={() => setDraftReview(null)} onSent={() => { setMessages((current) => markAgentDraftSent(current, draftReview.draftId)); setDraftReview(null); void refresh(); }} />}
-	</section>;
+			</header>
+			{error && <Alert tone="danger" role="alert" className="mx-4 mt-3 break-words">{error}</Alert>}
+			{view === "chat" && (
+				<>
+					<div
+						ref={chatScrollRef}
+						onScroll={(event) => { stickToBottomRef.current = isAgentScrollAtBottom(event.currentTarget); }}
+						className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 text-sm sm:px-5"
+					>
+						<div className="mx-auto max-w-3xl space-y-5">
+							{settings && !providerConfigured && (
+								<Alert tone="warning">{t("agent.panel.configureProvider")}</Alert>
+							)}
+							{loadingConversation && <ConversationSkeleton />}
+							{!loadingConversation && messages.length === 0 && settings && (
+								<div className="pt-3">
+									<p className="agent-welcome-heading mt-1 font-medium leading-tight text-fg">{t("agent.panel.welcome")}</p>
+									<div className="mt-6 space-y-2">
+										{welcomePrompts.map((item) => {
+											const Icon = item.icon;
+											return (
+												<Button
+													key={item.label}
+													type="button"
+													variant="ghost"
+													className="agent-welcome-prompt flex h-auto w-full items-center justify-start gap-3 rounded-xl border border-line bg-surface-subtle px-3 py-3 text-left whitespace-normal transition-colors hover:border-line-strong hover:bg-canvas-hover"
+													disabled={!providerConfigured || busy}
+													onClick={() => void submitMessage(item.prompt)}
+												>
+													<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-fg">
+														<Icon size={18} />
+													</span>
+													<span className="min-w-0">
+														<span className="block font-medium text-fg">{item.label}</span>
+														<span className="block text-xs font-normal text-fg-muted">{item.detail}</span>
+													</span>
+												</Button>
+											);
+										})}
+									</div>
+								</div>
+							)}
+							{groupAgentMessages(messages).map((turn) => (
+								<AgentTurnView
+									key={turn.id}
+									turn={turn}
+									draftActions={draftActions}
+									onOpenDraft={openDraftComposer}
+									onApproveDraft={(draftId, revision) => void startDraftReview(draftId, revision)}
+									onApproveAction={(item, choice) => void confirmAction(item, choice)}
+									onUpdateItem={(id, content) => setMessages((current) => current.map((message) => message.id === id ? { ...message, content } : message))}
+									approvingId={approvingId}
+								/>
+							))}
+							{jobs.filter((job) => job.status === "completed" && job.draftId).slice(0, 5).map((job) => (
+								<Panel key={job.id} padding="md" className="p-3">
+									<p className="text-fg">{t("agent.panel.autoDraftReady")}</p>
+									<div className="mt-2 flex gap-2">
+										<Button type="button" variant="ghost" size="sm" className="h-auto px-1.5 py-0.5 text-accent hover:text-accent-strong" onClick={() => openDraftComposer(job.draftId!)}>
+											{t("agent.panel.openDraft")}
+										</Button>
+										<Button type="button" variant="ghost" size="sm" className="h-auto px-1.5 py-0.5 text-accent hover:text-accent-strong" disabled={busy} onClick={() => void submitMessage(`Read the thread containing email ${job.sourceMessageId} and draft another reply. Preserve the existing draft.`)}>
+											{t("agent.panel.regenerate")}
+										</Button>
+										<Button type="button" variant="ghost" size="sm" className="h-auto px-1.5 py-0.5 text-danger-text hover:text-danger-strong" onClick={() => void discardJobDraft(job.draftId!)}>
+											{t("agent.panel.discard")}
+										</Button>
+									</div>
+								</Panel>
+							))}
+						</div>
+					</div>
+					<QueuedAgentMessages
+						messages={queuedMessages}
+						running={busy}
+						onRemove={(id) => {
+							queuedMessagesRef.current = removeQueuedAgentMessage(queuedMessagesRef.current, id);
+							setQueuedMessages(queuedMessagesRef.current);
+						}}
+						onEdit={(id, text) => {
+							queuedMessagesRef.current = editQueuedAgentMessage(queuedMessagesRef.current, id, text);
+							setQueuedMessages(queuedMessagesRef.current);
+						}}
+						onSteer={(id) => {
+							queuedMessagesRef.current = steerQueuedAgentMessage(queuedMessagesRef.current, id);
+							setQueuedMessages(queuedMessagesRef.current);
+							if (runningRef.current) abort.current?.abort();
+							else {
+								const [next, ...remaining] = queuedMessagesRef.current;
+								if (next) {
+									queuedMessagesRef.current = remaining;
+									setQueuedMessages(remaining);
+									void send(next.text, next);
+								}
+							}
+						}}
+					/>
+					{busy && (
+						<div role="status" aria-live="polite" className="mx-auto w-full max-w-3xl space-y-1 px-5 py-2 text-sm text-fg-muted">
+							{activeTool && (
+								<div className="flex items-center gap-2">
+									<LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden="true" />
+									<span>{activeAgentToolLabel(activeTool.toolName, t)}{activeTool.detail ? ` — ${activeTool.detail}` : ""}</span>
+								</div>
+							)}
+							<div className="flex items-center gap-2">
+								<LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden="true" />
+								<span>{t("agent.panel.working")}</span>
+							</div>
+						</div>
+					)}
+					<McpPendingServers
+						servers={temporaryMcp}
+						busy={savingMcp || busy}
+						onSave={(server, always) => void saveTemporaryMcp(server, always)}
+						onRemove={(server) => setTemporaryMcp(temporaryMcpRef.current.filter((item) => item.id !== server.id))}
+					/>
+					<ChatFileChips files={files} onRemove={(name) => setFiles(filesRef.current.filter((file) => file.name !== name))} />
+					<form
+						className="relative mx-auto w-full max-w-3xl px-3 pb-3 pt-1"
+						onSubmit={(event) => {
+							event.preventDefault();
+							void submitMessage(input);
+						}}
+					>
+						<Textarea
+							ref={inputRef}
+							rows={1}
+							className="min-h-0 w-full resize-none rounded-xl border border-line bg-surface-subtle px-3.5 py-3 pr-24 text-sm leading-5 text-fg placeholder:text-fg-muted focus-visible:border-line-strong focus-visible:bg-surface"
+							value={input}
+							onChange={(event) => setInput(event.target.value)}
+							onKeyDown={(event) => {
+								if (!shouldSubmitAgentInput(event)) return;
+								event.preventDefault();
+								if ((input.trim() || files.length) && settings && providerConfigured && !loadingConversation) {
+									event.currentTarget.form?.requestSubmit();
+								}
+							}}
+							placeholder={t("agent.panel.promptPlaceholder")}
+							name="message"
+							disabled={!settings || !providerConfigured || loadingConversation}
+						/>
+						<div className="absolute bottom-5 right-5 flex items-center justify-end gap-1.5">
+							<Input
+								ref={fileInputRef}
+								type="file"
+								multiple
+								accept={CHAT_FILE_ACCEPT}
+								className="hidden"
+								onChange={(event) => {
+									const picked = Array.from(event.target.files ?? []);
+									event.target.value = "";
+									if (picked.length) void attachFiles(picked);
+								}}
+							/>
+							<IconButton
+								className="p-1.5"
+								aria-label={t("agent.files.attach")}
+								title={t("agent.files.attach")}
+								disabled={!settings || !providerConfigured || loadingConversation}
+								onClick={() => fileInputRef.current?.click()}
+							>
+								<Paperclip size={16} />
+							</IconButton>
+							{busy ? (
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={() => abort.current?.abort()}
+									className="h-8 w-8 rounded-md p-0"
+									aria-label={t("agent.panel.stop")}
+									title={t("agent.panel.stop")}
+								>
+									<Pause size={15} />
+								</Button>
+							) : (
+								<Button
+									type="submit"
+									size="sm"
+									className="h-8 w-8 rounded-md p-0"
+									disabled={(!input.trim() && !files.length) || !settings || !providerConfigured || loadingConversation}
+									aria-label={t("agent.panel.send")}
+									title={t("agent.panel.send")}
+								>
+									<Send size={15} />
+								</Button>
+							)}
+						</div>
+					</form>
+				</>
+			)}
+			{view === "settings" && (
+				<div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 text-sm">
+					{!canManage && <p className="text-fg-body">{t("agent.panel.needPermission")}</p>}
+					{settings && (
+						<>
+							<div className="space-y-2">
+								<Label htmlFor="agent-panel-reviewer">{t("agent.panel.reviewer")}</Label>
+								<Select
+									id="agent-panel-reviewer"
+									containerClassName="flex w-full"
+									className="p-2"
+									value={settings.reviewerUserId ?? ""}
+									disabled={!canManage}
+									onChange={(event) => setSettings({ ...settings, reviewerUserId: event.target.value })}
+								>
+									{reviewers.map((reviewer) => (
+										<option key={reviewer.id} value={reviewer.id}>{reviewer.name} ({reviewer.email})</option>
+									))}
+								</Select>
+							</div>
+							<div className="space-y-2">
+								<Label htmlFor="agent-panel-model">{t("agent.panel.model")}</Label>
+								<Select
+									id="agent-panel-model"
+									containerClassName="flex w-full"
+									className="p-2"
+									value={settings.modelId ?? ""}
+									disabled={!canManage || !availableModels.length}
+									onChange={(event) => setSettings({ ...settings, modelId: event.target.value })}
+								>
+									{!availableModels.length && <option value="">{t("agent.panel.noModels")}</option>}
+									{availableModels.map((model) => (
+										<option key={model} value={model}>{model}</option>
+									))}
+								</Select>
+							</div>
+							<div className="flex items-center justify-between gap-3">
+								<span className="text-fg-body">{t("agent.panel.autoDraft")}</span>
+								<Switch
+									checked={settings.autoDraftEnabled}
+									disabled={!canManage || autoReplyEnabled}
+									onCheckedChange={(checked) => setSettings({ ...settings, autoDraftEnabled: checked })}
+									aria-label={t("agent.panel.autoDraft")}
+								/>
+							</div>
+							{autoReplyEnabled && <p className="text-warning">{t("agent.panel.disableOoo")}</p>}
+							<div className="space-y-2">
+								<Label htmlFor="agent-panel-instructions">{t("agent.panel.instructions")}</Label>
+								<Textarea
+									id="agent-panel-instructions"
+									className="min-h-32"
+									value={settings.instructions}
+									disabled={!canManage}
+									onChange={(event) => setSettings({ ...settings, instructions: event.target.value })}
+								/>
+							</div>
+							<div className="space-y-2">
+								<Label htmlFor="agent-panel-daily-limit">{t("agent.panel.dailyLimit")}</Label>
+								<Input
+									id="agent-panel-daily-limit"
+									type="number"
+									min="1"
+									max="100"
+									value={settings.dailyLimit}
+									disabled={!canManage}
+									onChange={(event) => setSettings({ ...settings, dailyLimit: Number(event.target.value) })}
+								/>
+							</div>
+							<Button type="button" size="sm" disabled={!canManage || busy} onClick={() => void saveSettings()}>
+								{t("agent.panel.save")}
+							</Button>
+						</>
+					)}
+					<p className="text-xs text-fg-muted">{t("agent.panel.privacy")}</p>
+					{jobs.filter((job) => job.status === "failed" || job.status === "skipped").slice(0, 5).map((job) => (
+						<p key={job.id} className="text-xs text-fg-body">
+							{job.status}: {job.reason}
+							{job.status === "failed" && (
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="ml-2 h-auto px-1 py-0 text-xs text-accent underline hover:bg-transparent hover:text-accent-strong"
+									onClick={() => void retryJob(job.id)}
+								>
+									{t("agent.panel.retry")}
+								</Button>
+							)}
+						</p>
+					))}
+				</div>
+			)}
+			{draftReview && (
+				<SendReview
+					approvalId={draftReview.approvalId}
+					snapshot={draftReview.snapshot}
+					onClose={() => setDraftReview(null)}
+					onSent={() => {
+						setMessages((current) => markAgentDraftSent(current, draftReview.draftId));
+						setDraftReview(null);
+						void refresh();
+					}}
+				/>
+			)}
+		</section>
+	);
 }

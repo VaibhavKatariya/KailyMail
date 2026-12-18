@@ -1,7 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/components/language-provider";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/design-system";
 import type { MessageListSkeletonProps } from "./message-list-skeleton-types";
 
 /** Bar widths per placeholder row, varied so the rows read like different emails. */
@@ -17,7 +17,7 @@ const ROWS = [
 export function MessageListSkeleton({ compact }: MessageListSkeletonProps) {
 	const { t } = useLanguage();
 	return (
-		<div role="status" aria-label={t("common.loading")} className="divide-y divide-neutral-100">
+		<div role="status" aria-label={t("common.loading")} className="divide-y divide-line-subtle">
 			{ROWS.map((row, index) => compact ? (
 				<div key={index} className="grid grid-cols-[20px_minmax(0,1fr)] gap-3 border-l-2 border-l-transparent px-4 py-3">
 					<Skeleton className="mt-1 h-4 w-4" />

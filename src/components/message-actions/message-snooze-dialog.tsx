@@ -3,9 +3,7 @@
 import { useState } from "react";
 import { getSnoozePresets, snoozeMessage } from "@/components/messages/message-list-row-actions-utils";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label } from "@/design-system";
 import type { MessageSnoozeDialogProps } from "./types";
 import { getUserTimeZone } from "@/lib/time/utils";
 
@@ -45,10 +43,10 @@ export function MessageSnoozeDialog({ messageId, open, onOpenChange }: MessageSn
 						))}
 					</div>
 					<div className="space-y-2">
-						<label htmlFor={`header-snooze-until-${messageId}`} className="text-sm font-medium text-neutral-700">{t("snooze.selectDateTime", { timeZone: getUserTimeZone() })}</label>
+						<Label htmlFor={`header-snooze-until-${messageId}`}>{t("snooze.selectDateTime", { timeZone: getUserTimeZone() })}</Label>
 						<Input id={`header-snooze-until-${messageId}`} type="datetime-local" value={snoozedUntil} onChange={(event) => setSnoozedUntil(event.target.value)} />
 					</div>
-					{error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+					{error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
 					<Button type="button" onClick={() => void handleSnooze()} disabled={snoozing}>
 						{snoozing ? t("common.snoozing") : t("common.snooze")}
 					</Button>

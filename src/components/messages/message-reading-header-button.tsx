@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Button, Tooltip } from "@/design-system";
 import { useMessageListVisibility } from "./message-list-visibility";
 import { ArrowLeft02 } from "@/components/icons";
 
@@ -21,7 +20,7 @@ export function MessageReadingHeaderButton() {
 				type="button"
 				variant="round"
 				size="round"
-				className="z-10 text-neutral-600 hover:text-neutral-900"
+				className="z-10 text-fg-secondary hover:text-fg"
 				onClick={() => router.push(backHref)}
 				aria-label={label}
 			>

@@ -1,11 +1,9 @@
 "use client";
 
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useRef } from "react";
 import { Ban, BellOff, MoreVertical, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Select } from "@/design-system";
 import { daysSince, formatReadRate } from "@/lib/promotions/subscriptions-ui-utils";
 import type { SubscriptionCategory, SubscriptionRowAction } from "@/lib/promotions/subscriptions-ui-types";
 import { formatUserDate } from "@/lib/time/utils";
@@ -34,17 +32,17 @@ export function SenderCell({ row, view }: Pick<SubscriptionRowProps, "row" | "vi
 	const named = row.displayName && row.displayName !== row.senderAddress;
 	return (
 		<div className="min-w-0">
-			{named && <p className="truncate font-medium text-neutral-900">{row.displayName}</p>}
-			<p className={named ? "truncate text-sm text-neutral-600" : "truncate font-medium text-neutral-900"}>{row.senderAddress}</p>
+			{named && <p className="truncate font-medium text-fg">{row.displayName}</p>}
+			<p className={named ? "truncate text-sm text-fg-secondary" : "truncate font-medium text-fg"}>{row.senderAddress}</p>
 			{(view.unsubscribedOn || view.stillSending) && (
 				<p className="mt-1 flex flex-wrap gap-1.5">
 					{view.unsubscribedOn && (
-						<span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-800">
+						<span className="rounded-md border border-success-line bg-success-tint px-2 py-0.5 text-xs font-medium text-success">
 							{t("subscriptions.unsubscribedOn", { date: formatUserDate(view.unsubscribedOn, DATE_FORMAT) })}
 						</span>
 					)}
 					{view.stillSending && (
-						<span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900" title={t("subscriptions.stillSendingHelp")}>
+						<span className="rounded-md border border-warning-line bg-warning-tint px-2 py-0.5 text-xs font-medium text-warning" title={t("subscriptions.stillSendingHelp")}>
 							{t("subscriptions.stillSending")}
 							<span className="sr-only">. {t("subscriptions.stillSendingHelp")}</span>
 						</span>
@@ -76,7 +74,7 @@ export const ReadRate = ({ rate }: { rate: number }) => <>{formatReadRate(rate)}
 export function CategoryControl({ row, view, busy, onCategory }: SubscriptionRowProps) {
 	const { t } = useLanguage();
 	const trigger = useRef<HTMLButtonElement>(null);
-	if (!view.canChange) return <span className="text-sm text-neutral-700">{t(CATEGORY_LABELS[view.category])}</span>;
+	if (!view.canChange) return <span className="text-sm text-fg-body">{t(CATEGORY_LABELS[view.category])}</span>;
 	return (
 		<Select
 			value={view.category}
@@ -84,7 +82,7 @@ export function CategoryControl({ row, view, busy, onCategory }: SubscriptionRow
 			ref={trigger}
 			onChange={(event) => onCategory(event.target.value as SubscriptionCategory, () => trigger.current?.focus())}
 			aria-label={t("subscriptions.categoryLabel", { sender: row.senderAddress })}
-			className="py-1.5 text-sm text-neutral-800"
+			className="py-1.5 text-sm"
 			containerClassName="w-full md:w-44"
 		>
 			{CATEGORIES.map((category) => <option key={category} value={category}>{t(CATEGORY_LABELS[category])}</option>)}
@@ -98,31 +96,30 @@ export function RowActions({ row, view, busy, onAction }: SubscriptionRowProps) 
 	const trigger = useRef<HTMLButtonElement>(null);
 	if (view.actions.length === 0) return null;
 	return (
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger asChild>
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
 				<Button ref={trigger} type="button" variant="ghost" size="sm" disabled={busy} className="h-9 w-9 p-0 max-md:h-11 max-md:w-11" aria-label={t("subscriptions.actionsFor", { sender: row.senderAddress })}>
 					<MoreVertical className="h-4 w-4" aria-hidden="true" />
 				</Button>
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Portal>
-				<DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-56 rounded-lg border border-neutral-200 bg-white p-1 text-sm shadow-lg">
-					{view.actions.map((action) => {
-						const Icon = ACTION_ICONS[action];
-						const danger = action === "trash" || action === "block";
-						return (
-							<DropdownMenu.Item
-								key={action}
-								disabled={busy}
-								onSelect={() => onAction(action, () => trigger.current?.focus())}
-								className={`flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 max-md:min-h-11 ${danger ? "text-red-700 hover:bg-red-50 focus:bg-red-50" : "text-neutral-800 hover:bg-neutral-100 focus:bg-neutral-100"}`}
-							>
-								<Icon className="h-4 w-4" aria-hidden="true" />
-								{t(ACTION_LABELS[action])}
-							</DropdownMenu.Item>
-						);
-					})}
-				</DropdownMenu.Content>
-			</DropdownMenu.Portal>
-		</DropdownMenu.Root>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" sideOffset={6} className="min-w-56">
+				{view.actions.map((action) => {
+					const Icon = ACTION_ICONS[action];
+					const danger = action === "trash" || action === "block";
+					return (
+						<DropdownMenuItem
+							key={action}
+							icon={<Icon className="h-4 w-4" aria-hidden="true" />}
+							destructive={danger}
+							disabled={busy}
+							onSelect={() => onAction(action, () => trigger.current?.focus())}
+							className="max-md:min-h-11"
+						>
+							{t(ACTION_LABELS[action])}
+						</DropdownMenuItem>
+					);
+				})}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }

@@ -34,10 +34,10 @@ export function formatRecipientSummary(toAddr: string, firstContactName?: string
 }
 
 export function getMessagePartyClassName(message: Message, folder: MessageFolderConfig["folder"]) {
-	if (folder === "drafts") return "truncate font-medium text-red-600";
+	if (folder === "drafts") return "truncate font-medium text-danger-text";
 
 	const unread = isMessageListRowUnread(message);
-	return `truncate ${unread ? "font-bold text-neutral-900" : "text-neutral-800"}`;
+	return `truncate ${unread ? "font-semibold text-fg" : "font-normal text-fg-body"}`;
 }
 
 /** A grouped row is read only after every message represented by it is read. */
