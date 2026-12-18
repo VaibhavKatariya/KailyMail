@@ -24,24 +24,25 @@ Use as `bg-*`, `text-*`, `border-*`, `divide-*`, `ring-*`, `outline-*`. Dark mod
 
 | Group | Purpose | Tokens |
 | --- | --- | --- |
-| Surfaces | Backgrounds | `canvas` (app), `canvas-hover`, `accent-surface`, `surface` (panels), `surface-subtle`, `surface-muted` (hover), `surface-strong` |
+| Surfaces | Backgrounds | `canvas` (`#fafafa` / `#0a0a0a`), `canvas-hover`, `accent-surface`, `surface` (`#ffffff` / `#111111`), `surface-subtle`, `surface-muted` (hover), `surface-strong` |
 | Text | Hierarchy | `fg` (titles), `fg-body`, `fg-secondary`, `fg-muted` (help), `fg-subtle` (disabled), `on-fill` (on `primary`) |
-| Lines | Borders, dividers | `line`, `line-subtle`, `line-strong` |
-| Brand | Actions | `primary`, `primary-hover` (fills); `accent`, `accent-strong` (text); `accent-tint`, `accent-selected`; `focus` |
-| Status | Feedback | `danger`, `danger-strong`, `danger-tint`, `danger-line`; `warning`, `warning-tint`, `warning-line`; `success`, `success-accent` (icons), `success-tint`, `success-line` |
+| Lines | Borders, dividers | `line` (`#ebebeb` / `#262626`), `line-subtle`, `line-strong` |
+| Brand | Actions | `primary`, `primary-hover` (monochrome ink fills); `accent`, `accent-strong` (Vercel blue links/text); `accent-tint`, `accent-selected`; `focus` |
+| Status | Feedback | `danger`, `danger-strong` (hover fill), `danger-text` (text on tint), `danger-tint`, `danger-line`; `warning`, `warning-accent`, `warning-tint`, `warning-line`; `success`, `success-accent` (icons), `success-tint`, `success-line` |
 
 ```tsx
 <p className="mt-1 text-sm text-fg-muted">{description}</p>
 ```
 
-### Scales (Tailwind's own)
+### Scales & Utilities
 
 | Group | Allowed steps | Example |
 | --- | --- | --- |
 | Spacing | 0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12 | `gap-3 px-4 py-3` |
-| Radius | `md` fields, `lg` menus and alerts, `xl` buttons and info rows, `2xl`/`3xl` panels, `full` | `rounded-3xl` |
-| Type | `xs`–`3xl`; `font-medium`, `font-semibold` | `text-sm font-medium` |
-| Shadow | `sm`, `lg`, `xl`, `2xl` | `shadow-lg` |
+| Radius | `md` (6px) app buttons and inputs, `lg` (8px) menus and inline alerts, `xl` (12px) panels, cards, tables and info rows, `2xl` (16px) large panels and dialogs, `full` pills and circular icons | `rounded-xl` |
+| Type | `xs`–`3xl`; `font-medium`, `font-semibold`; `text-eyebrow` (uppercase Geist Mono 12px eyebrow) | `text-sm font-medium` |
+| Shadow | `whisper` (Level 1 hairline lift), `floating` (Level 2 menus/dialogs/tooltips), `sm`, `lg`, `xl`, `2xl` | `shadow-floating` |
+| Decorative | `hero-mesh` (soft multi-stop mesh gradient — landing hero only) | `hero-mesh` |
 | Breakpoints | `sm`, `md`, `lg`, `max-md`, `max-sm`; phones are below 768px | `max-md:hidden` |
 | Motion | `duration-200`, `duration-300`; `easeEmphasized` | `transition-colors duration-200` |
 | Layers | `zLayer.menu`, `menuRaised`, `menuTop`, `tooltip`, `select`, `confirm` | `cn(zLayer.menu, "…")` |
@@ -55,7 +56,7 @@ Clickable action.
 
 | Prop | Type | Default |
 | --- | --- | --- |
-| `variant` | `default` \| `outline` \| `ghost` \| `round` \| `destructive` \| `secondary` | `default` |
+| `variant` | `default` \| `outline` \| `ghost` \| `round` \| `destructive` \| `secondary` \| `pill` \| `pillOutline` | `default` |
 | `size` | `default` \| `sm` \| `lg` \| `roundedSM` \| `icon` \| `round` | `default` |
 | `asChild` | `boolean` | `false` |
 
@@ -154,7 +155,7 @@ Small status label. `variant`: `success` \| `warning` \| `default` \| `secondary
 ```
 
 ### Card, CardHeader, CardTitle, CardDescription, CardContent
-Section with a top border. For a white rounded box use `Panel`.
+Hairline-bordered content card (`border border-line bg-surface rounded-xl`). For a section container with configurable radius/padding use `Panel`.
 
 ```tsx
 <Card><CardContent className="pt-6">{form}</CardContent></Card>
@@ -184,11 +185,11 @@ Column resize handle. Props: `label`, `onResize(delta)`, `onResizeStart`, `onRes
 ## Patterns
 
 ### Panel
-White rounded container.
+Hairline-bordered surface container (`border border-line bg-surface`).
 
 | Prop | Type | Default |
 | --- | --- | --- |
-| `radius` | `2xl` \| `3xl` | `3xl` |
+| `radius` | `xl` \| `2xl` \| `3xl` (deprecated alias → `2xl`) | `xl` |
 | `padding` | `none` \| `md` \| `lg` | `lg` |
 | `asChild` | `boolean` | `false` |
 
@@ -197,21 +198,21 @@ White rounded container.
 ```
 
 ### PageHeader
-Page `h1` and description. Props: `title`, `description`, `className`.
+Page `h1` (`font-semibold tracking-tight`) and description. Props: `eyebrow`, `title`, `description`, `className`.
 
 ```tsx
 <PageHeader title={t("activity.title")} description={t("activity.description")} />
 ```
 
 ### SectionHeading
-Section title. Props: `title`, `description`, `level` (`2` \| `3`, default 2), `className`.
+Section title (`font-semibold tracking-tight`). Props: `eyebrow`, `title`, `description`, `level` (`2` \| `3`, default 2), `className`.
 
 ```tsx
 <SectionHeading title={t("settingsPage.inbox.experience")} description={t("settingsPage.inbox.experienceDescription")} />
 ```
 
 ### PanelSection
-Titled group inside a divided panel. Props: `title`, `description`, `children`, `id` (anchor target), `className`.
+Titled group inside a divided panel. Props: `eyebrow`, `title`, `description`, `children`, `id` (anchor target), `className`.
 
 ```tsx
 <Panel className="divide-y divide-line-subtle">

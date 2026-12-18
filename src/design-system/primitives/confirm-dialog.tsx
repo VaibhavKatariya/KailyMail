@@ -96,7 +96,7 @@ export function ConfirmDialogHost() {
 						{options.title && <DialogTitle>{options.title}</DialogTitle>}
 						{/* Radix requires a title for screen readers; the message doubles as one when there is no heading. */}
 						{!options.title && <DialogTitle className="sr-only">{options.message}</DialogTitle>}
-						<DialogDescription className="whitespace-pre-line text-neutral-700">{options.message}</DialogDescription>
+						<DialogDescription className="whitespace-pre-line text-fg-body">{options.message}</DialogDescription>
 					</DialogHeader>
 					{needsText && (
 						<Input

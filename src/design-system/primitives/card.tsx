@@ -11,7 +11,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 	return (
 		<div
 			className={cn(
-				"border-t border-neutral-200",
+				"rounded-xl border border-line bg-surface p-6 text-fg",
 				className,
 			)}
 			{...props}
@@ -26,7 +26,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
  * <CardHeader><CardTitle>Limits</CardTitle></CardHeader>
  */
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-	return <div className={cn("flex flex-col gap-1.5 py-6", className)} {...props} />;
+	return <div className={cn("flex flex-col gap-1.5 pb-4", className)} {...props} />;
 }
 
 /**
@@ -36,7 +36,7 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
  * <CardTitle>Limits</CardTitle>
  */
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-	return <h3 className={cn("text-lg font-semibold leading-none", className)} {...props} />;
+	return <h3 className={cn("text-lg font-semibold leading-none tracking-tight text-fg", className)} {...props} />;
 }
 
 /**
@@ -46,7 +46,7 @@ export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHead
  * <CardDescription>Applies to every mailbox.</CardDescription>
  */
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-	return <p className={cn("text-sm text-neutral-500", className)} {...props} />;
+	return <p className={cn("text-sm text-fg-muted", className)} {...props} />;
 }
 
 /**

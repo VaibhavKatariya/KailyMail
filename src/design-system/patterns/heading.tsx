@@ -7,10 +7,11 @@ import type { PageHeaderProps, PanelSectionProps, SectionHeadingProps } from "./
  * @example
  * <PageHeader title={t("activity.title")} description={t("activity.description")} />
  */
-export function PageHeader({ title, description, className }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, description, className }: PageHeaderProps) {
 	return (
 		<div className={className}>
-			<h1 className="text-2xl md:text-3xl font-medium text-fg">{title}</h1>
+			{eyebrow && <p className="mb-1 text-eyebrow">{eyebrow}</p>}
+			<h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-fg">{title}</h1>
 			{description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
 		</div>
 	);
@@ -22,11 +23,12 @@ export function PageHeader({ title, description, className }: PageHeaderProps) {
  * @example
  * <SectionHeading title="Experience" description="How the inbox looks." />
  */
-export function SectionHeading({ title, description, level = 2, className }: SectionHeadingProps) {
+export function SectionHeading({ eyebrow, title, description, level = 2, className }: SectionHeadingProps) {
 	const Heading = level === 2 ? "h2" : "h3";
 	return (
 		<div className={className}>
-			<Heading className={cn(level === 2 ? "text-xl" : "text-base", "font-semibold text-fg")}>{title}</Heading>
+			{eyebrow && <p className="mb-1 text-eyebrow">{eyebrow}</p>}
+			<Heading className={cn(level === 2 ? "text-xl" : "text-base", "font-semibold tracking-tight text-fg")}>{title}</Heading>
 			{description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
 		</div>
 	);
@@ -38,10 +40,10 @@ export function SectionHeading({ title, description, level = 2, className }: Sec
  * @example
  * <PanelSection title="Appearance" description="Theme."><AppearanceSettings /></PanelSection>
  */
-export function PanelSection({ title, description, children, className, id }: PanelSectionProps) {
+export function PanelSection({ eyebrow, title, description, children, className, id }: PanelSectionProps) {
 	return (
 		<div id={id} className={cn("py-6 first:pt-0 last:pb-0", className)}>
-			<SectionHeading level={3} title={title} description={description} className="mb-4" />
+			<SectionHeading level={3} eyebrow={eyebrow} title={title} description={description} className="mb-4" />
 			{children}
 		</div>
 	);

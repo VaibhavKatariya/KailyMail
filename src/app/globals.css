@@ -8,13 +8,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-	--color-neutral-500: #6b6b6b;
-	--background: #f6f8fc;
-	--foreground: #202124;
+	--color-neutral-500: #737373;
+	--background: #fafafa;
+	--foreground: #171717;
 	--card: #ffffff;
-	--muted: #eef3fb;
-	--border: #dadce0;
-	--primary: #0b57d0;
+	--muted: #f2f2f2;
+	--border: #ebebeb;
+	--primary: #171717;
 	--primary-foreground: #ffffff;
 }
 
@@ -22,7 +22,9 @@
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--font-sans: var(--font-geist-sans);
-	--no-font-mono: var(--font-geist-mono);
+	--font-mono: var(--font-geist-mono);
+	--shadow-whisper: 0 1px 1px rgb(0 0 0 / 0.04);
+	--shadow-floating: 0 2px 2px rgb(0 0 0 / 0.04), 0 8px 16px -4px rgb(0 0 0 / 0.08);
 }
 
 body {
@@ -238,72 +240,72 @@ button {
    instead of dimming it. */
 .dark {
 	color-scheme: dark;
-	--background: #202124;
-	--foreground: #e8eaed;
-	--card: #292a2d;
-	--muted: #303134;
-	--border: #3c4043;
-	--primary: #8ab4f8;
-	--primary-foreground: #202124;
-	--color-white: #292a2d;
+	--background: #0a0a0a;
+	--foreground: #ededed;
+	--card: #111111;
+	--muted: #1c1c1c;
+	--border: #262626;
+	--primary: #ededed;
+	--primary-foreground: #0a0a0a;
+	--color-white: #111111;
 	--color-black: #000;
-	--color-neutral-50: #303134;
-	--color-neutral-100: #35363a;
-	--color-neutral-200: #3c4043;
-	--color-neutral-300: #5f6368;
-	--color-neutral-400: #9aa0a6;
-	--color-neutral-500: #a8aeb4;
-	--color-neutral-600: #bdc1c6;
-	--color-neutral-700: #dadce0;
-	--color-neutral-800: #e8eaed;
-	--color-neutral-900: #f1f3f4;
+	--color-neutral-50: #141414;
+	--color-neutral-100: #1c1c1c;
+	--color-neutral-200: #262626;
+	--color-neutral-300: #3a3a3a;
+	--color-neutral-400: #525252;
+	--color-neutral-500: #737373;
+	--color-neutral-600: #8f8f8f;
+	--color-neutral-700: #a1a1a1;
+	--color-neutral-800: #d4d4d4;
+	--color-neutral-900: #ededed;
 	--color-neutral-950: #ffffff;
-	--color-gray-50: #303134;
-	--color-gray-100: #35363a;
-	--color-gray-200: #3c4043;
-	--color-gray-300: #5f6368;
-	--color-gray-400: #80868b;
-	--color-gray-500: #9aa0a6;
-	--color-gray-600: #bdc1c6;
-	--color-gray-700: #dadce0;
-	--color-gray-800: #e8eaed;
-	--color-gray-900: #f1f3f4;
+	--color-gray-50: #141414;
+	--color-gray-100: #1c1c1c;
+	--color-gray-200: #262626;
+	--color-gray-300: #3a3a3a;
+	--color-gray-400: #525252;
+	--color-gray-500: #737373;
+	--color-gray-600: #8f8f8f;
+	--color-gray-700: #a1a1a1;
+	--color-gray-800: #d4d4d4;
+	--color-gray-900: #ededed;
 	--color-gray-950: #ffffff;
-	--color-stone-50: #303134;
-	--color-stone-100: #35363a;
-	--color-stone-200: #3c4043;
-	--color-stone-300: #5f6368;
-	--color-stone-400: #80868b;
-	--color-stone-500: #9aa0a6;
-	--color-stone-600: #bdc1c6;
-	--color-stone-700: #dadce0;
-	--color-stone-800: #e8eaed;
-	--color-stone-900: #f1f3f4;
+	--color-stone-50: #141414;
+	--color-stone-100: #1c1c1c;
+	--color-stone-200: #262626;
+	--color-stone-300: #3a3a3a;
+	--color-stone-400: #525252;
+	--color-stone-500: #737373;
+	--color-stone-600: #8f8f8f;
+	--color-stone-700: #a1a1a1;
+	--color-stone-800: #d4d4d4;
+	--color-stone-900: #ededed;
 	--color-stone-950: #ffffff;
-	--color-zinc-50: #303134;
-	--color-zinc-100: #35363a;
-	--color-zinc-200: #3c4043;
-	--color-zinc-300: #5f6368;
-	--color-zinc-400: #80868b;
-	--color-zinc-500: #9aa0a6;
-	--color-zinc-600: #bdc1c6;
-	--color-zinc-700: #dadce0;
-	--color-zinc-800: #e8eaed;
-	--color-zinc-900: #f1f3f4;
+	--color-zinc-50: #141414;
+	--color-zinc-100: #1c1c1c;
+	--color-zinc-200: #262626;
+	--color-zinc-300: #3a3a3a;
+	--color-zinc-400: #525252;
+	--color-zinc-500: #737373;
+	--color-zinc-600: #8f8f8f;
+	--color-zinc-700: #a1a1a1;
+	--color-zinc-800: #d4d4d4;
+	--color-zinc-900: #ededed;
 	--color-zinc-950: #ffffff;
-	--color-slate-50: #303134;
-	--color-slate-100: #35363a;
-	--color-slate-200: #3c4043;
-	--color-slate-300: #5f6368;
-	--color-slate-400: #80868b;
-	--color-slate-500: #9aa0a6;
-	--color-slate-600: #bdc1c6;
-	--color-slate-700: #dadce0;
-	--color-slate-800: #e8eaed;
-	--color-slate-900: #f1f3f4;
+	--color-slate-50: #141414;
+	--color-slate-100: #1c1c1c;
+	--color-slate-200: #262626;
+	--color-slate-300: #3a3a3a;
+	--color-slate-400: #525252;
+	--color-slate-500: #737373;
+	--color-slate-600: #8f8f8f;
+	--color-slate-700: #a1a1a1;
+	--color-slate-800: #d4d4d4;
+	--color-slate-900: #ededed;
 	--color-slate-950: #ffffff;
-	--color-blue-50: #2c3d57;
-	--color-blue-100: #33486a;
+	--color-blue-50: #0f223d;
+	--color-blue-100: #17345c;
 	--color-blue-200: oklch(42.4% 0.199 265.638);
 	--color-blue-300: oklch(48.8% 0.243 264.376);
 	--color-blue-400: oklch(54.6% 0.245 262.881);
@@ -497,12 +499,12 @@ button {
 .dark .bg-pink-600 { background-color: oklch(59.2% 0.249 0.584); }
 .dark .bg-orange-600 { background-color: oklch(64.6% 0.222 41.116); }
 /* Fixed-hex backgrounds (page, panels) and their hover: variants (inbox rows, mailbox selector) */
-.dark .bg-\[\#f6f8fc\], .dark .bg-\[\#f7f9fc\] { background-color: #202124; }
-.dark .bg-\[\#f2f6fc\], .dark .bg-\[\#f1f4fa\], .dark .bg-\[\#f0f3f9\] { background-color: #303134; }
-.dark .bg-\[\#eef3fb\], .dark .bg-\[\#eaf1fb\], .dark .bg-\[\#e6ecf6\] { background-color: #383a3e; }
+.dark .bg-\[\#f6f8fc\], .dark .bg-\[\#f7f9fc\] { background-color: #0a0a0a; }
+.dark .bg-\[\#f2f6fc\], .dark .bg-\[\#f1f4fa\], .dark .bg-\[\#f0f3f9\] { background-color: #161616; }
+.dark .bg-\[\#eef3fb\], .dark .bg-\[\#eaf1fb\], .dark .bg-\[\#e6ecf6\] { background-color: #1c1c1c; }
 .dark .hover\:bg-\[\#f2f6fc\]:hover,
-.dark .bg-\[\#f2f6fc\] { background-color: #35363a; }
-.dark .hover\:bg-\[\#e6ecf6\]:hover { background-color: #3c4043; }
+.dark .bg-\[\#f2f6fc\] { background-color: #161616; }
+.dark .hover\:bg-\[\#e6ecf6\]:hover { background-color: #262626; }
 /* Soft shadows turn dark */
 .dark .shadow-neutral-200, .dark .shadow-neutral-300 { --tw-shadow-color: rgb(0 0 0 / 0.6); }
 /* HTML emails assume a white background: keep them on light "paper" inside the dark theme */
@@ -537,4 +539,25 @@ button {
 	padding-right: env(safe-area-inset-right);
 	padding-bottom: env(safe-area-inset-bottom);
 	padding-left: env(safe-area-inset-left);
+}
+
+/* Uppercase Geist Mono section eyebrow (spec-sheet label). */
+@utility text-eyebrow {
+	font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	font-weight: 500;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--ds-fg-muted);
+}
+
+/* Soft multi-stop Vercel mesh gradient for the landing hero only. */
+@utility hero-mesh {
+	background-image:
+		radial-gradient(ellipse 55% 45% at 15% 20%, rgb(0 223 216 / 0.14), transparent 70%),
+		radial-gradient(ellipse 50% 45% at 85% 15%, rgb(0 112 243 / 0.14), transparent 70%),
+		radial-gradient(ellipse 45% 45% at 65% 75%, rgb(121 40 202 / 0.12), transparent 70%),
+		radial-gradient(ellipse 45% 40% at 30% 80%, rgb(255 0 128 / 0.09), transparent 70%),
+		radial-gradient(ellipse 40% 35% at 50% 45%, rgb(245 166 35 / 0.08), transparent 70%);
 }

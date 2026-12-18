@@ -1,64 +1,148 @@
 /*
- * Design tokens: the single source of truth for semantic colours.
- * Light values point at the Tailwind palette, so the `.dark` palette remap in globals.css applies to them too.
- * Only the tokens whose dark value is not a palette remap are redefined under `.dark`.
+ * Design tokens: the single source of truth for semantic colours (Vercel Geist system).
+ * Light (:root) and Dark (.dark) values are defined explicitly here so semantic tokens
+ * stay independent of legacy Tailwind palette remaps in globals.css.
  */
 :root {
-	--ds-canvas-hover: #f2f6fc;
-	--ds-accent-surface: #eaf1fb;
-	--ds-primary: var(--color-blue-600);
-	--ds-primary-hover: var(--color-blue-700);
+	/* Surfaces */
+	--ds-canvas: #fafafa;
+	--ds-canvas-hover: #f2f2f2;
+	--ds-accent-surface: #eaf3ff;
+	--ds-surface: #ffffff;
+	--ds-surface-subtle: #f7f7f7;
+	--ds-surface-muted: #f2f2f2;
+	--ds-surface-strong: #e5e5e5;
+
+	/* Text */
+	--ds-fg: #171717;
+	--ds-fg-body: #4d4d4d;
+	--ds-fg-secondary: #666666;
+	--ds-fg-muted: #8f8f8f;
+	--ds-fg-subtle: #a1a1a1;
+	--ds-on-fill: #ffffff;
+
+	/* Lines */
+	--ds-line: #ebebeb;
+	--ds-line-subtle: #f2f2f2;
+	--ds-line-strong: #d4d4d4;
+
+	/* Brand & Focus */
+	--ds-primary: #171717;
+	--ds-primary-hover: #2e2e2e;
+	--ds-accent: #0070f3;
+	--ds-accent-strong: #0761d1;
+	--ds-accent-tint: #eaf3ff;
+	--ds-accent-selected: #d3e5ff;
+	--ds-focus: #0070f3;
+
+	/* Status */
+	--ds-danger: #ee0000;
+	--ds-danger-strong: #c50000;
+	--ds-danger-text: #c50000;
+	--ds-danger-tint: #fff0f0;
+	--ds-danger-line: #ffd6d6;
+	--ds-warning: #9a5b00;
+	--ds-warning-accent: #f5a623;
+	--ds-warning-tint: #fef7e6;
+	--ds-warning-line: #fde6b0;
+	--ds-success: #0070f3;
+	--ds-success-accent: #0070f3;
+	--ds-success-tint: #f2f8ff;
+	--ds-success-line: #d3e5ff;
 }
 
 .dark {
-	--ds-canvas-hover: #35363a;
-	--ds-accent-surface: #383a3e;
-	--ds-primary: oklch(54.6% 0.245 262.881);
-	--ds-primary-hover: oklch(48.8% 0.243 264.376);
+	/* Surfaces */
+	--ds-canvas: #0a0a0a;
+	--ds-canvas-hover: #161616;
+	--ds-accent-surface: #0f223d;
+	--ds-surface: #111111;
+	--ds-surface-subtle: #141414;
+	--ds-surface-muted: #1c1c1c;
+	--ds-surface-strong: #262626;
+
+	/* Text */
+	--ds-fg: #ededed;
+	--ds-fg-body: #a1a1a1;
+	--ds-fg-secondary: #8f8f8f;
+	--ds-fg-muted: #737373;
+	--ds-fg-subtle: #525252;
+	--ds-on-fill: #0a0a0a;
+
+	/* Lines */
+	--ds-line: #262626;
+	--ds-line-subtle: #1c1c1c;
+	--ds-line-strong: #3a3a3a;
+
+	/* Brand & Focus */
+	--ds-primary: #ededed;
+	--ds-primary-hover: #d4d4d4;
+	--ds-accent: #3291ff;
+	--ds-accent-strong: #52a8ff;
+	--ds-accent-tint: #0f223d;
+	--ds-accent-selected: #17345c;
+	--ds-focus: #3291ff;
+
+	/* Status */
+	--ds-danger: #e02e2e;
+	--ds-danger-strong: #c52222;
+	--ds-danger-text: #ff8080;
+	--ds-danger-tint: #260d0f;
+	--ds-danger-line: #4d1a1f;
+	--ds-warning: #f5a623;
+	--ds-warning-accent: #f5a623;
+	--ds-warning-tint: #261a05;
+	--ds-warning-line: #4d3309;
+	--ds-success: #3291ff;
+	--ds-success-accent: #3291ff;
+	--ds-success-tint: #0f223d;
+	--ds-success-line: #17345c;
 }
 
 @theme inline {
 	/* Surfaces */
-	--color-canvas: var(--background);
+	--color-canvas: var(--ds-canvas);
 	--color-canvas-hover: var(--ds-canvas-hover);
 	--color-accent-surface: var(--ds-accent-surface);
-	--color-surface: var(--color-white);
-	--color-surface-subtle: var(--color-neutral-50);
-	--color-surface-muted: var(--color-neutral-100);
-	--color-surface-strong: var(--color-neutral-200);
+	--color-surface: var(--ds-surface);
+	--color-surface-subtle: var(--ds-surface-subtle);
+	--color-surface-muted: var(--ds-surface-muted);
+	--color-surface-strong: var(--ds-surface-strong);
 
 	/* Text */
-	--color-fg: var(--color-neutral-900);
-	--color-fg-body: var(--color-neutral-700);
-	--color-fg-secondary: var(--color-neutral-600);
-	--color-fg-muted: var(--color-neutral-500);
-	--color-fg-subtle: var(--color-neutral-400);
-	--color-on-fill: #fff;
+	--color-fg: var(--ds-fg);
+	--color-fg-body: var(--ds-fg-body);
+	--color-fg-secondary: var(--ds-fg-secondary);
+	--color-fg-muted: var(--ds-fg-muted);
+	--color-fg-subtle: var(--ds-fg-subtle);
+	--color-on-fill: var(--ds-on-fill);
 
 	/* Lines */
-	--color-line: var(--color-neutral-200);
-	--color-line-subtle: var(--color-neutral-100);
-	--color-line-strong: var(--color-neutral-300);
+	--color-line: var(--ds-line);
+	--color-line-subtle: var(--ds-line-subtle);
+	--color-line-strong: var(--ds-line-strong);
 
-	/* Brand: `primary` is for fills (fixed in dark), `accent` for text and tints (inverted in dark). */
+	/* Brand: `primary` is monochrome ink for fills, `accent` is Vercel blue for links/focus/tints. */
 	--color-primary: var(--ds-primary);
 	--color-primary-hover: var(--ds-primary-hover);
-	--color-accent: var(--color-blue-600);
-	--color-accent-strong: var(--color-blue-700);
-	--color-accent-tint: var(--color-blue-50);
-	--color-accent-selected: var(--color-blue-100);
-	--color-focus: var(--color-blue-600);
+	--color-accent: var(--ds-accent);
+	--color-accent-strong: var(--ds-accent-strong);
+	--color-accent-tint: var(--ds-accent-tint);
+	--color-accent-selected: var(--ds-accent-selected);
+	--color-focus: var(--ds-focus);
 
 	/* Status */
-	--color-danger: var(--color-red-600);
-	--color-danger-strong: var(--color-red-700);
-	--color-danger-tint: var(--color-red-50);
-	--color-danger-line: var(--color-red-100);
-	--color-warning: var(--color-amber-700);
-	--color-warning-tint: var(--color-amber-50);
-	--color-warning-line: var(--color-amber-100);
-	--color-success: var(--color-green-700);
-	--color-success-accent: var(--color-green-600);
-	--color-success-tint: var(--color-green-50);
-	--color-success-line: var(--color-green-100);
+	--color-danger: var(--ds-danger);
+	--color-danger-strong: var(--ds-danger-strong);
+	--color-danger-text: var(--ds-danger-text);
+	--color-danger-tint: var(--ds-danger-tint);
+	--color-danger-line: var(--ds-danger-line);
+	--color-warning: var(--ds-warning);
+	--color-warning-accent: var(--ds-warning-accent);
+	--color-warning-tint: var(--ds-warning-tint);
+	--color-warning-line: var(--ds-warning-line);
+	--color-success: var(--ds-success);
+	--color-success-accent: var(--ds-success-accent);
+	--color-success-tint: var(--ds-success-tint);
+	--color-success-line: var(--ds-success-line);
 }
