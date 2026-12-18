@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Loader2 } from "@/components/icons";
+import { Loader2, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
+import { Button } from "@/design-system";
 import { applyAlwaysForSender } from "@/lib/promotions/move-client";
 import { isToastPaused, remainingAfter } from "@/lib/promotions/move-utils";
 import { cn } from "@/lib/utils";
@@ -67,7 +68,13 @@ function ToastBody({ toast, text }: { toast: PromotionToastEntry; text: string }
 	}
 
 	const always = toast.always;
-	const buttonClass = "inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md bg-white/20 px-2.5 py-1 font-semibold hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900 max-md:min-h-11";
+	const isTinted = toast.tone === "error" || toast.tone === "warn";
+	const buttonClass = cn(
+		"inline-flex min-h-8 h-auto shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold max-md:min-h-11",
+		isTinted
+			? "border border-line bg-surface text-fg hover:bg-surface-muted"
+			: "bg-surface/20 text-on-fill hover:bg-surface/30 hover:text-on-fill focus-visible:ring-focus",
+	);
 	return (
 		<section
 			role="region"
@@ -84,16 +91,22 @@ function ToastBody({ toast, text }: { toast: PromotionToastEntry; text: string }
 				if (event.key === "Escape") dismiss();
 			}}
 			className={cn(
-				"fixed z-30 flex w-[calc(100vw-3rem)] items-start gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white shadow-lg ring-1 ring-black/10 backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
+				"fixed z-30 flex w-[calc(100vw-3rem)] items-start gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium shadow-floating backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
 				"inset-x-6 bottom-[max(5rem,calc(env(safe-area-inset-bottom,0px)+4.5rem))]",
 				"md:bottom-6 md:w-[min(26rem,calc(100vw-3rem))] md:[inset-inline-end:auto] md:[inset-inline-start:1.5rem]",
-				toast.tone === "error" ? "bg-red-700" : toast.tone === "warn" ? "bg-amber-800" : "bg-neutral-900/95",
+				toast.tone === "error"
+					? "border-danger-line bg-danger-tint text-danger-text"
+					: toast.tone === "warn"
+						? "border-warning-line bg-warning-tint text-warning"
+						: "border-line bg-primary text-on-fill",
 			)}
 		>
 			<p className="min-w-0 flex-1 break-words py-0.5">{text}</p>
 			{always && (
-				<button
+				<Button
 					type="button"
+					variant="ghost"
+					size="sm"
 					aria-disabled={always.working || undefined}
 					aria-label={t(always.target === "inbox" ? "promotions.always.labelInbox" : "promotions.always.labelPromotions", { sender: always.senderAddress })}
 					onClick={() => { if (!always.working) void applyAlwaysForSender(toast.id, always); }}
@@ -101,16 +114,23 @@ function ToastBody({ toast, text }: { toast: PromotionToastEntry; text: string }
 				>
 					{always.working && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
 					<span className="max-w-48 truncate">{t("promotions.always.button", { sender: always.senderAddress })}</span>
-				</button>
+				</Button>
 			)}
-			<button
+			<Button
 				type="button"
+				variant="ghost"
+				size="icon"
 				onClick={dismiss}
 				aria-label={t("promotions.toast.dismiss")}
-				className="-m-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-base leading-none text-white/75 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900 max-md:h-11 max-md:w-11"
+				className={cn(
+					"-m-1 h-8 w-8 shrink-0 rounded-md max-md:h-11 max-md:w-11",
+					isTinted
+						? "text-current opacity-80 hover:bg-surface/60 hover:text-current hover:opacity-100"
+						: "text-on-fill/80 hover:bg-surface/15 hover:text-on-fill",
+				)}
 			>
-				<span aria-hidden="true">×</span>
-			</button>
+				<X className="h-4 w-4" aria-hidden="true" />
+			</Button>
 		</section>
 	);
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useState } from "react";
 import { ChevronDown, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, Input } from "@/design-system";
 import { NewTemplateDialog } from "./new-template-dialog";
 import { TemplateMenu } from "./template-menu";
 import {
@@ -17,6 +17,8 @@ import type { ScheduleSendMenuProps } from "./schedule-send-types";
 import { useIsMobile } from "@/components/sidebar-mobile-utils";
 import { ScheduleSendSheet } from "./schedule-send-sheet";
 import { getUserTimeZone } from "@/lib/time/utils";
+
+const triggerClass = "rounded-l-none border-l border-on-fill/20 px-2 max-md:h-10 max-md:px-2.5";
 
 export function ScheduleSendMenu({ disabled, value, onChange, mailboxId, from, onApplyTemplate }: ScheduleSendMenuProps) {
 	const { t } = useLanguage();
@@ -38,9 +40,9 @@ export function ScheduleSendMenu({ disabled, value, onChange, mailboxId, from, o
 	if (isPhone) {
 		return (
 			<>
-				<button type="button" disabled={disabled} aria-label={t("schedule.optionsLabel")} onClick={() => setSheetOpen(true)} className="inline-flex h-8 items-center justify-center rounded-r-lg border-l border-blue-500 bg-blue-600 px-2 text-white max-md:h-10 max-md:px-2.5 transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50">
+				<Button type="button" size="sm" disabled={disabled} aria-label={t("schedule.optionsLabel")} onClick={() => setSheetOpen(true)} className={triggerClass}>
 					<ChevronDown className="h-4 w-4" />
-				</button>
+				</Button>
 				<ScheduleSendSheet open={sheetOpen} onOpenChange={setSheetOpen} value={value} onChange={onChange} onApplyTemplate={onApplyTemplate} onNewTemplate={() => setNewTemplateOpen(true)} />
 				<NewTemplateDialog open={newTemplateOpen} onOpenChange={setNewTemplateOpen} mailboxId={mailboxId} from={from} />
 			</>
@@ -49,53 +51,47 @@ export function ScheduleSendMenu({ disabled, value, onChange, mailboxId, from, o
 
 	return (
 		<>
-		<DropdownMenu.Root onOpenChange={() => setPickedText(null)}>
-			<DropdownMenu.Trigger
-				type="button"
-				disabled={disabled}
-				aria-label={t("schedule.optionsLabel")}
-				className="inline-flex h-8 items-center justify-center rounded-r-lg border-l border-blue-500 bg-blue-600 px-2 text-white max-md:h-10 max-md:px-2.5 transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
-			>
-				<ChevronDown className="h-4 w-4" />
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Portal>
-				<DropdownMenu.Content
-					align="start"
-					sideOffset={6}
-					className="z-50 min-w-56 rounded-lg border border-neutral-200 bg-white p-1 text-sm shadow-lg"
+		<DropdownMenu onOpenChange={() => setPickedText(null)}>
+			<DropdownMenuTrigger asChild>
+				<Button
+					type="button"
+					size="sm"
+					disabled={disabled}
+					aria-label={t("schedule.optionsLabel")}
+					className={triggerClass}
 				>
-					<TemplateMenu onApply={onApplyTemplate} onNew={() => setNewTemplateOpen(true)} />
-					<DropdownMenu.Separator className="my-1 h-px bg-neutral-100" />
-					<DropdownMenu.Label className="px-3 pb-1 pt-2 text-xs font-medium text-neutral-500">{t("schedule.heading")}</DropdownMenu.Label>
-					{value && (
-						<>
-							<DropdownMenu.Item
-								onSelect={() => onChange(null)}
-								className="flex cursor-pointer items-center rounded-md px-3 py-2 outline-none hover:bg-neutral-100 focus:bg-neutral-100"
-							>
-								<X className="mr-2 h-4 w-4" />
-								{t("schedule.clear")}
-							</DropdownMenu.Item>
-							<DropdownMenu.Separator className="my-1 h-px bg-neutral-100" />
-						</>
-					)}
-					{options.map((option) => (
-						<DropdownMenu.Item
-							key={option.labelKey}
-							onSelect={() => onChange(option.value)}
-							className="cursor-pointer rounded-md px-3 py-2 outline-none hover:bg-neutral-100 focus:bg-neutral-100"
-						>
-							{t(option.labelKey)}
-							<span className="ml-2 text-xs text-neutral-500">
-								{option.value && formatScheduledSend(option.value)}
-							</span>
-						</DropdownMenu.Item>
-					))}
-					<DropdownMenu.Separator className="my-1 h-px bg-neutral-100" />
-					<DropdownMenu.Label className="px-3 pb-1 pt-2 text-xs font-medium text-neutral-500">
-						{t("schedule.pick", { timeZone: getUserTimeZone() })}
-					</DropdownMenu.Label>
-					<input
+					<ChevronDown className="h-4 w-4" />
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="start" sideOffset={6} className="min-w-56">
+				<TemplateMenu onApply={onApplyTemplate} onNew={() => setNewTemplateOpen(true)} />
+				<DropdownMenuSeparator />
+				<DropdownMenuLabel className="text-xs">{t("schedule.heading")}</DropdownMenuLabel>
+				{value && (
+					<>
+						<DropdownMenuItem icon={<X className="h-4 w-4" />} onSelect={() => onChange(null)}>
+							{t("schedule.clear")}
+						</DropdownMenuItem>
+						<DropdownMenuSeparator />
+					</>
+				)}
+				{options.map((option) => (
+					<DropdownMenuItem
+						key={option.labelKey}
+						onSelect={() => onChange(option.value)}
+					>
+						{t(option.labelKey)}
+						<span className="ml-2 text-xs text-fg-muted">
+							{option.value && formatScheduledSend(option.value)}
+						</span>
+					</DropdownMenuItem>
+				))}
+				<DropdownMenuSeparator />
+				<DropdownMenuLabel className="text-xs">
+					{t("schedule.pick", { timeZone: getUserTimeZone() })}
+				</DropdownMenuLabel>
+				<div className="px-2 pb-2">
+					<Input
 						type="datetime-local"
 						min={formatDateTimeLocal(new Date())}
 						value={pickedText ?? (value ? formatDateTimeLocal(value) : "")}
@@ -103,12 +99,12 @@ export function ScheduleSendMenu({ disabled, value, onChange, mailboxId, from, o
 						onKeyDown={(event) => event.stopPropagation()}
 						aria-invalid={pastPicked}
 						aria-describedby={pastPicked ? "schedule-past-time" : undefined}
-						className="mx-2 mb-2 h-9 rounded-md border border-neutral-200 px-2 text-sm outline-none focus:border-blue-400"
+						className="h-9"
 					/>
-					{pastPicked && <p id="schedule-past-time" role="alert" className="mx-2 mb-2 text-xs text-red-600">{t("schedule.pastTime")}</p>}
-				</DropdownMenu.Content>
-			</DropdownMenu.Portal>
-		</DropdownMenu.Root>
+				</div>
+				{pastPicked && <p id="schedule-past-time" role="alert" className="mx-2 mb-2 text-xs text-danger-text">{t("schedule.pastTime")}</p>}
+			</DropdownMenuContent>
+		</DropdownMenu>
 		<NewTemplateDialog open={newTemplateOpen} onOpenChange={setNewTemplateOpen} mailboxId={mailboxId} from={from} />
 		</>
 	);

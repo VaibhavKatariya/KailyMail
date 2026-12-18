@@ -2,6 +2,7 @@
 
 import { ChevronDown, ShieldAlert } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
+import { Button } from "@/design-system";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { getSenderWarning, type SenderWarningReason } from "./message-details-utils";
@@ -24,7 +25,7 @@ export function SenderCheckBadge({ message, className }: SenderCheckBadgeProps) 
 	return (
 		<span
 			title={warning.reasons.map((reason) => t(reasonKeys[reason])).join(" ")}
-			className={cn("mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800", className)}
+			className={cn("mt-1 inline-flex items-center gap-1 rounded-full border border-warning-line bg-warning-tint px-2 py-0.5 text-xs font-medium text-warning", className)}
 		>
 			<ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
 			{t("message.senderCheckShort")}
@@ -47,26 +48,27 @@ export function SenderCheckNotice({
 	return (
 		<div role={announce ? "status" : undefined} className={warning ? className : undefined}>
 			{warning && (
-				<button
+				<Button
 					type="button"
+					variant="ghost"
 					onClick={onViewDetails}
 					aria-expanded={detailsOpen}
 					aria-label={t("message.senderCheckTitle")}
 					className={cn(
-						"flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-[13px] font-medium transition-colors",
-						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600",
+						"flex h-auto w-full items-center justify-start gap-2 rounded-xl border px-3 py-2 text-left text-sm font-medium whitespace-normal transition-colors",
+						"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40",
 						detailsOpen
-							? "border-amber-300 bg-amber-100 text-amber-950 hover:bg-amber-200/40"
-							: "border-amber-200/80 bg-amber-50/70 text-amber-900 hover:bg-amber-100/70",
+							? "border-warning-line bg-warning-tint text-warning hover:bg-warning-tint hover:text-warning"
+							: "border-warning-line bg-warning-tint/70 text-warning hover:bg-warning-tint hover:text-warning",
 					)}
 				>
-					<ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+					<ShieldAlert className="h-4 w-4 shrink-0 text-warning-accent" aria-hidden="true" />
 					<span className="min-w-0 flex-1 break-words">{t("message.senderCheckTitle")}</span>
 					<ChevronDown
 						aria-hidden="true"
 						className={cn("h-4 w-4 shrink-0 transition-transform", detailsOpen && "rotate-180")}
 					/>
-				</button>
+				</Button>
 			)}
 		</div>
 	);

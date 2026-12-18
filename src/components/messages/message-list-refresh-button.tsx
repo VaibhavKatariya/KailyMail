@@ -3,8 +3,7 @@
 import { useRef, useState } from "react";
 import { Refresh01 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Button, Tooltip } from "@/design-system";
 import { refreshMessageViews } from "@/hooks/message-refresh";
 
 export function MessageListRefreshButton({ disabled = false, onError }: {
