@@ -2,13 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AlertTriangle, ArrowRight, CheckCircle2, LoaderCircle, MailPlus } from "@/components/icons";
+import { AlertTriangle, ArrowRight, CheckCircle2, MailPlus } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Alert, Button, InfoRow, Input, Label, Spinner, Switch } from "@/design-system";
 import { fetchSessionInfo } from "@/hooks/use-current-user";
 import { canReceiveByDefault, defaultPlatform, defaultReceivingCopy, sendsThroughCloudflare } from "@/app/(admin)/domains/platform-utils";
 import { checkDomain, createDomain, createMailbox, getDomains } from "./utils";
@@ -159,7 +156,7 @@ export function OnboardingClient() {
 				{ label: t("onboarding.stepMailbox"), active: step === 2 },
 			]}
 			footer={
-				<span className="inline-flex items-center gap-2 text-neutral-500">
+				<span className="inline-flex items-center gap-2 text-fg-muted">
 					{t("onboarding.completesInInbox")}
 					<ArrowRight className="h-4 w-4" />
 				</span>
@@ -168,13 +165,15 @@ export function OnboardingClient() {
 			<div className="space-y-5">
 				{step === 1 && (
 					<>
-						<p className="rounded-2xl bg-[#eaf1fb] px-4 py-3 text-sm leading-6 text-neutral-700">
-							{managesDns
-								? t("onboarding.cloudflareDns", { token: "\u0001" }).split("\u0001").flatMap((part, index) => index === 0 ? [part] : [<code key={index} className="no-font-mono text-xs font-semibold text-blue-800">CF_TOKEN</code>, part])
-								: t("domains.manualDnsNote")}
-						</p>
+						<InfoRow className="text-sm leading-6 text-fg-body">
+							<span>
+								{managesDns
+									? t("onboarding.cloudflareDns", { token: "\u0001" }).split("\u0001").flatMap((part, index) => index === 0 ? [part] : [<code key={index} className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-xs font-medium text-fg">CF_TOKEN</code>, part])
+									: t("domains.manualDnsNote")}
+							</span>
+						</InfoRow>
 						{platform.runtime !== "cloudflare" && (
-							<p className="text-xs leading-5 text-neutral-500">
+							<p className="text-xs leading-5 text-fg-muted">
 								{canReceiveByDefault(platform) ? t(defaultReceivingCopy(platform).descriptionKey) : t("domains.receiveHintNone")}
 							</p>
 						)}
@@ -195,10 +194,10 @@ export function OnboardingClient() {
 								placeholder="example.com"
 							/>
 						</div>
-						<div className="flex items-center justify-between gap-4 rounded-2xl bg-neutral-50 px-4 py-3">
+						<div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface-subtle px-4 py-3">
 							<div>
 								<Label htmlFor="onboarding-skip-dns">{t("setup.skipDns")}</Label>
-								<p className="mt-1 text-xs leading-5 text-neutral-500">
+								<p className="mt-1 text-xs leading-5 text-fg-muted">
 									{skipDns ? t("setup.skipDnsOn") : t("setup.skipDnsHint")}
 								</p>
 							</div>
@@ -213,10 +212,10 @@ export function OnboardingClient() {
 							/>
 						</div>
 						{offersSending && !skipDns && (
-						<div className="flex items-center justify-between gap-4 rounded-2xl bg-neutral-50 px-4 py-3">
+						<div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface-subtle px-4 py-3">
 							<div>
 								<Label htmlFor="onboarding-enable-sending">{t("setup.enableSending")}</Label>
-								<p className="mt-1 text-xs leading-5 text-neutral-500">
+								<p className="mt-1 text-xs leading-5 text-fg-muted">
 									{domainChecking
 										? t("setup.checkingCloudflare")
 										: domainCheck
@@ -227,7 +226,7 @@ export function OnboardingClient() {
 								</p>
 							</div>
 							{domainChecking ? (
-								<LoaderCircle className="h-4 w-4 animate-spin text-neutral-500" />
+								<Spinner className="text-fg-muted" />
 							) : (
 								<Switch
 									id="onboarding-enable-sending"
@@ -239,13 +238,13 @@ export function OnboardingClient() {
 						</div>
 						)}
 						{managesDns && domainCheck && !skipDns && (
-							<div className="flex items-center gap-3 rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-700">
-								<CheckCircle2 className="h-4 w-4" />
-								{t("setup.domainFound", { zone: domainCheck.zone.name })}
-							</div>
+							<Alert tone="success" className="flex items-center gap-3">
+								<CheckCircle2 className="h-4 w-4 shrink-0" />
+								<span>{t("setup.domainFound", { zone: domainCheck.zone.name })}</span>
+							</Alert>
 						)}
 						{mxConflict && (
-							<div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-amber-900">
+							<Alert tone="warning" className="space-y-3">
 								<div className="flex items-start gap-3">
 									<AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
 									<p className="text-sm leading-6">
@@ -255,17 +254,17 @@ export function OnboardingClient() {
 								<Button
 									onClick={() => void addDomain(true)}
 									disabled={loading}
-									className="h-11 w-full rounded-full px-6 active:scale-[0.98]"
+									className="w-full"
 								>
 									{loading ? t("onboarding.replacingMx") : t("onboarding.deleteMxContinue")}
 								</Button>
-							</div>
+							</Alert>
 						)}
 						{!mxConflict && (
 							<Button
 								onClick={() => void addDomain()}
 								disabled={!hostname || loading || domainChecking}
-								className="h-11 w-full rounded-full px-6 active:scale-[0.98]"
+								className="w-full"
 							>
 								{loading ? t("onboarding.adding") : t("onboarding.addDomain")}
 							</Button>
@@ -287,22 +286,22 @@ export function OnboardingClient() {
 									onChange={(e) => setLocalPart(e.target.value)}
 									className="min-w-0"
 								/>
-								<span className="max-w-36 truncate text-sm font-medium text-neutral-500">@{hostname}</span>
+								<span className="max-w-36 truncate font-mono text-sm text-fg-muted">@{hostname}</span>
 							</div>
 						</div>
 						<Button
 							onClick={addMailbox}
 							disabled={!localPart || loading}
-							className="h-11 w-full rounded-full px-6 active:scale-[0.98]"
+							className="w-full"
 						>
 							{loading ? t("setup.creating") : t("onboarding.goToInbox")}
 						</Button>
 					</>
 				)}
 				{error && (
-					<p role="alert" className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+					<Alert tone="danger" role="alert">
 						{error}
-					</p>
+					</Alert>
 				)}
 			</div>
 		</AuthShell>
