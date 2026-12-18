@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Switch } from "@/components/ui/switch";
+import { Alert, InfoRow, Switch } from "@/design-system";
 import {
 	areBrowserNotificationsEnabled,
 	setBrowserNotificationsEnabled,
@@ -30,49 +30,51 @@ export function BrowserNotificationSettings() {
 
 	return (
 		<div>
-			<label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4">
-				<span className="flex-1">
-					<span className="block text-sm font-medium text-neutral-900">{t("settings.notifications.title")}</span>
-					<span className="mt-1 block text-sm text-neutral-500">
-						{t("settings.notifications.description")}
+			<InfoRow asChild>
+				<label>
+					<span className="flex-1">
+						<span className="block text-sm font-medium text-fg">{t("settings.notifications.title")}</span>
+						<span className="mt-1 block text-sm text-fg-muted">
+							{t("settings.notifications.description")}
+						</span>
 					</span>
-				</span>
-				<Switch
-					checked={permission === "granted" && enabled}
-					disabled={permission === "unsupported" || permission === "denied"}
-					onCheckedChange={(nextEnabled) => {
-						setError(null);
-						if (!nextEnabled) {
-							try {
-								setBrowserNotificationsEnabled(false);
-								setEnabled(false);
-							} catch {
-								setError(t("settings.notifications.saveFailed"));
+					<Switch
+						checked={permission === "granted" && enabled}
+						disabled={permission === "unsupported" || permission === "denied"}
+						onCheckedChange={(nextEnabled) => {
+							setError(null);
+							if (!nextEnabled) {
+								try {
+									setBrowserNotificationsEnabled(false);
+									setEnabled(false);
+								} catch {
+									setError(t("settings.notifications.saveFailed"));
+								}
+								return;
 							}
-							return;
-						}
-						void (async () => {
-							try {
-								const nextPermission = permission === "granted" ? permission : await Notification.requestPermission();
-								setPermission(nextPermission);
-								if (nextPermission !== "granted") return;
-								setBrowserNotificationsEnabled(true);
-								setEnabled(true);
-							} catch {
-								setError(t("settings.notifications.enableFailed"));
-							}
-						})();
-					}}
-					aria-label={t("settings.notifications.enable")}
-				/>
-			</label>
+							void (async () => {
+								try {
+									const nextPermission = permission === "granted" ? permission : await Notification.requestPermission();
+									setPermission(nextPermission);
+									if (nextPermission !== "granted") return;
+									setBrowserNotificationsEnabled(true);
+									setEnabled(true);
+								} catch {
+									setError(t("settings.notifications.enableFailed"));
+								}
+							})();
+						}}
+						aria-label={t("settings.notifications.enable")}
+					/>
+				</label>
+			</InfoRow>
 			{permission === "denied" && (
-				<p className="mt-2 px-4 text-sm text-neutral-500">{t("settings.notifications.blocked")}</p>
+				<p className="mt-2 px-4 text-sm text-fg-muted">{t("settings.notifications.blocked")}</p>
 			)}
 			{permission === "unsupported" && (
-				<p className="mt-2 px-4 text-sm text-neutral-500">{t("settings.notifications.unavailable")}</p>
+				<p className="mt-2 px-4 text-sm text-fg-muted">{t("settings.notifications.unavailable")}</p>
 			)}
-			{error && <p role="alert" className="mt-2 px-4 text-sm text-red-600">{error}</p>}
+			{error && <Alert tone="danger" role="alert" className="mt-2">{error}</Alert>}
 		</div>
 	);
 }

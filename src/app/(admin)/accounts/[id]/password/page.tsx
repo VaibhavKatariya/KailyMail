@@ -4,10 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Copy, KeyRound } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label, PageHeader, Panel, SectionHeading } from "@/design-system";
 import { StepUpDialog } from "@/components/settings/step-up-dialog";
 import { loadSecurityStatus } from "@/components/settings/passkey-settings-utils";
 import type { SecurityStatus } from "@/components/settings/passkey-settings-types";
@@ -51,60 +48,58 @@ export default function AccountPasswordPage() {
 
 	return (
 		<div className="space-y-6">
-			<div>
-				<h1 className="text-2xl md:text-3xl font-medium text-neutral-900">{t("account.password.title")}</h1>
-				<p className="mt-2 text-sm text-neutral-500">{t("account.password.resetFor", { name: account?.name ?? t("account.password.thisAccount") })}</p>
-			</div>
-			<form
-				onSubmit={(event) => {
-					event.preventDefault();
-					if (account && password.trim().length >= 8) setPendingReset(true);
-				}}
-				className="space-y-5 rounded-3xl bg-white p-6"
-			>
-				{account && !account.editable ? (
-					<p className="text-sm text-neutral-500">{t("account.password.onlyPrimary")}</p>
-				) : account && !account.passwordSet ? (
-					<p className="text-sm text-neutral-500">{t("account.recovery.usesPasskeys")}</p>
-				) : (
-					<>
-						<div className="space-y-2">
-							<Label htmlFor="account-new-password">{t("account.password.new")}</Label>
-							<Input
-								id="account-new-password"
-								type="password"
-								autoComplete="new-password"
-								minLength={8}
-								maxLength={128}
-								required
-								value={password}
-								disabled={!account || saving}
-								onChange={(event) => setPassword(event.target.value)}
-								placeholder={t("account.password.placeholder")}
-							/>
-							<p className="text-xs leading-5 text-neutral-500">
-								{t("account.password.hint")}
-							</p>
-						</div>
-						<Button type="submit" disabled={!account || saving || password.trim().length < 8}>
-							{saving ? t("account.password.resetting") : t("account.password.reset")}
-						</Button>
-					</>
-				)}
-			</form>
-			{message && <p role="status" className="text-sm text-neutral-500">{message}</p>}
+			<PageHeader
+				title={t("account.password.title")}
+				description={t("account.password.resetFor", { name: account?.name ?? t("account.password.thisAccount") })}
+			/>
+			<Panel asChild className="space-y-5">
+				<form
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (account && password.trim().length >= 8) setPendingReset(true);
+					}}
+				>
+					{account && !account.editable ? (
+						<p className="text-sm text-fg-muted">{t("account.password.onlyPrimary")}</p>
+					) : account && !account.passwordSet ? (
+						<p className="text-sm text-fg-muted">{t("account.recovery.usesPasskeys")}</p>
+					) : (
+						<>
+							<div className="space-y-2">
+								<Label htmlFor="account-new-password">{t("account.password.new")}</Label>
+								<Input
+									id="account-new-password"
+									type="password"
+									autoComplete="new-password"
+									minLength={8}
+									maxLength={128}
+									required
+									value={password}
+									disabled={!account || saving}
+									onChange={(event) => setPassword(event.target.value)}
+									placeholder={t("account.password.placeholder")}
+								/>
+								<p className="text-xs leading-5 text-fg-muted">
+									{t("account.password.hint")}
+								</p>
+							</div>
+							<Button type="submit" disabled={!account || saving || password.trim().length < 8}>
+								{saving ? t("account.password.resetting") : t("account.password.reset")}
+							</Button>
+						</>
+					)}
+				</form>
+			</Panel>
+			{message && <p role="status" className="text-sm text-fg-muted">{message}</p>}
 
 			{account?.editable && (
-				<div className="space-y-3 rounded-3xl border border-neutral-100 bg-white p-6">
-					<div>
-						<h2 className="text-lg font-semibold text-neutral-900">{t("account.recovery.title")}</h2>
-						<p className="mt-1 text-sm text-neutral-500">{t("account.recovery.description")}</p>
-					</div>
+				<Panel className="space-y-4">
+					<SectionHeading level={2} title={t("account.recovery.title")} description={t("account.recovery.description")} />
 					<Button type="button" variant="outline" onClick={() => setRecoveryOpen(true)}>
 						<KeyRound className="h-4 w-4" />
 						{t("account.recovery.create")}
 					</Button>
-				</div>
+				</Panel>
 			)}
 
 			<Dialog open={recoveryOpen} onOpenChange={setRecoveryOpen}>
@@ -160,7 +155,7 @@ export default function AccountPasswordPage() {
 						<DialogTitle>{t("account.recovery.createdTitle")}</DialogTitle>
 						<DialogDescription>{t("account.recovery.createdDescription")}</DialogDescription>
 					</DialogHeader>
-					<code className="block break-all rounded-xl bg-neutral-50 p-3 font-mono text-xs text-neutral-800">{recoveryLink}</code>
+					<code className="block break-all rounded-md border border-line bg-surface-subtle p-3 font-mono text-xs text-fg">{recoveryLink}</code>
 					<div className="flex items-center gap-3">
 						<Button
 							type="button"

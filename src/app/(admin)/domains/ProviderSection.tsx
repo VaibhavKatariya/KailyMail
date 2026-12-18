@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, Check, ChevronDown, Minus } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/design-system";
+import { Alert, Button, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/design-system";
 import type { ProviderSectionProps } from "./types";
 import { readSectionOpen, writeSectionOpen } from "./utils";
 
@@ -33,20 +33,20 @@ export default function ProviderSection<T extends string>({ title, hint, ok, val
 	}
 
 	return (
-		<section className="mt-3 rounded-xl bg-surface-subtle px-4 py-3 text-sm">
+		<section className="mt-3 rounded-xl border border-line bg-surface-subtle px-4 py-3 text-sm">
 			<div className="flex items-center justify-between gap-3">
 				<Button type="button" variant="ghost" aria-expanded={open} onClick={toggle} className="h-auto min-w-0 flex-1 justify-start gap-3 whitespace-normal p-0 text-left hover:bg-transparent">
 					{ok === null ? (
 						<span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-strong"><Minus className="h-4 w-4 text-fg-muted" /></span>
 					) : ok ? (
-						<span title={t("domains.setUp")} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-600 text-white"><Check className="h-4 w-4" /></span>
+						<span title={t("domains.setUp")} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success text-on-fill"><Check className="h-4 w-4" /></span>
 					) : (
-						<span title={t("domains.needsSetup")} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100"><AlertTriangle className="h-4 w-4 text-amber-600" /></span>
+						<span title={t("domains.needsSetup")} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-warning-line bg-warning-tint"><AlertTriangle className="h-4 w-4 text-warning-accent" /></span>
 					)}
 					{/* Same label column and type as the status cards below. */}
 					<span className="min-w-0 sm:w-56">
-						<span className="block font-medium text-neutral-900">{title}</span>
-						<span className="block text-xs font-normal text-neutral-500">{hint}</span>
+						<span className="block font-medium text-fg">{title}</span>
+						<span className="block text-xs font-normal text-fg-muted">{hint}</span>
 					</span>
 				</Button>
 				<DropdownMenu>
@@ -72,11 +72,11 @@ export default function ProviderSection<T extends string>({ title, hint, ok, val
 			</div>
 			{/* Hidden rather than unmounted: the setup inside reports the status shown above. */}
 			{selected && <div hidden={!open} className="mt-3 border-t border-line pt-3">{children}</div>}
-			{error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
+			{error && <Alert tone="danger" role="alert" className="mt-2">{error}</Alert>}
 			{open && cleanups.map((cleanup) => (
 				<div key={cleanup.title} className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-fg-muted">
 					<span>{t("domains.stillSetUp", { title: cleanup.title })}</span>
-					<Button size="sm" variant="outline" className="bg-white" disabled={cleanup.busy || cleanup.disabled} onClick={cleanup.onClick}>
+					<Button size="sm" variant="outline" disabled={cleanup.busy || cleanup.disabled} onClick={cleanup.onClick}>
 						{cleanup.busy ? t("domains.removing") : t("domains.cleanUp")}
 					</Button>
 				</div>

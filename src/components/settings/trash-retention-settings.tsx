@@ -1,12 +1,11 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { authFetch } from "@/lib/auth/client";
 import { TRASH_RETENTION_OPTIONS, describeTrashRetention } from "@/lib/email/trash-retention-utils";
 import type { TrashRetentionSettingsResponse } from "@/app/api/settings/trash-retention/types";
-import { Select } from "@/components/ui/select";
+import { Alert, InfoRow, Select, Skeleton } from "@/design-system";
 
 export function TrashRetentionSettings() {
 	const { t } = useLanguage();
@@ -55,27 +54,29 @@ export function TrashRetentionSettings() {
 
 	return (
 		<div>
-			<label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4">
-				<span className="flex-1">
-					<span className="block text-sm font-medium text-neutral-900">{t("settings.trash.title")}</span>
-					<span className="mt-1 block text-sm text-neutral-500">
-						{t("settings.trash.description")}
+			<InfoRow asChild>
+				<label>
+					<span className="flex-1">
+						<span className="block text-sm font-medium text-fg">{t("settings.trash.title")}</span>
+						<span className="mt-1 block text-sm text-fg-muted">
+							{t("settings.trash.description")}
+						</span>
 					</span>
-				</span>
-				{!loaded ? <Skeleton className="h-9 w-32" /> : <Select
-					value={days ?? ""}
-					disabled={loading}
-					onChange={(event) => void updateDays(event.target.value ? Number(event.target.value) : null)}
-					className="py-1.5 text-sm text-neutral-800"
-					aria-label={t("settings.trash.title")}
-				>
-					<option value="">{describeTrashRetention(null, t)}</option>
-					{options.map((value) => (
-						<option key={value} value={value}>{describeTrashRetention(value, t)}</option>
-					))}
-				</Select>}
-			</label>
-			{error && <p role="alert" className="mt-2 px-4 text-sm text-red-600">{error}</p>}
+					{!loaded ? <Skeleton className="h-9 w-32" /> : <Select
+						value={days ?? ""}
+						disabled={loading}
+						onChange={(event) => void updateDays(event.target.value ? Number(event.target.value) : null)}
+						className="py-1.5 text-sm text-fg"
+						aria-label={t("settings.trash.title")}
+					>
+						<option value="">{describeTrashRetention(null, t)}</option>
+						{options.map((value) => (
+							<option key={value} value={value}>{describeTrashRetention(value, t)}</option>
+						))}
+					</Select>}
+				</label>
+			</InfoRow>
+			{error && <Alert tone="danger" role="alert" className="mt-2">{error}</Alert>}
 		</div>
 	);
 }

@@ -1,17 +1,11 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, InfoRow, Input, Label, Skeleton, Switch, Textarea } from "@/design-system";
 import type { MailboxAutoReplySettings } from "./types";
 import { updateMailboxAutoReply } from "./utils";
-import { Switch } from "../ui/switch";
 
 export function MailboxAutoReplyForm() {
   const { t } = useLanguage();
@@ -78,19 +72,19 @@ export function MailboxAutoReplyForm() {
   if (isLoading)
     return (
       <div className="space-y-4">
-        <div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4">
+        <InfoRow>
           <span className="flex-1 space-y-2">
             <Skeleton className="h-4 w-56" />
-            <span className="block text-sm text-neutral-500">{t("settings.autoReply.limit")}</span>
+            <span className="block text-sm text-fg-muted">{t("settings.autoReply.limit")}</span>
           </span>
           <Skeleton className="h-6 w-11 rounded-full" />
-        </div>
+        </InfoRow>
         <Button type="button" disabled>{t("settings.autoReply.save")}</Button>
       </div>
     );
   if (!selectedMailbox)
     return (
-      <p className="text-sm text-neutral-500">
+      <p className="text-sm text-fg-muted">
         {t("settings.autoReply.selectInbox")}
       </p>
     );
@@ -101,22 +95,24 @@ export function MailboxAutoReplyForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4">
-        <span className="flex-1">
-          <span className="block text-sm font-medium text-neutral-900">
-            {t("settings.autoReply.enableFor", { address })}
+      <InfoRow asChild>
+        <label>
+          <span className="flex-1">
+            <span className="block text-sm font-medium text-fg">
+              {t("settings.autoReply.enableFor", { address })}
+            </span>
+            <span className="mt-1 block text-sm text-fg-muted">
+              {t("settings.autoReply.limit")}
+            </span>
           </span>
-          <span className="mt-1 block text-sm text-neutral-500">
-            {t("settings.autoReply.limit")}
-          </span>
-        </span>
 
-        <Switch
-          checked={settings.enabled}
-          onCheckedChange={(enabled) => setSettings({ ...settings, enabled })}
-          disabled={!canManage || saving}
-        />
-      </label>
+          <Switch
+            checked={settings.enabled}
+            onCheckedChange={(enabled) => setSettings({ ...settings, enabled })}
+            disabled={!canManage || saving}
+          />
+        </label>
+      </InfoRow>
       {settings.enabled && (
         <>
           <div className="space-y-2">
@@ -152,11 +148,11 @@ export function MailboxAutoReplyForm() {
           {saving ? t("common.saving") : t("settings.autoReply.save")}
         </Button>
         {!canManage && (
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-fg-muted">
             {t("settings.autoReply.needFullAccess")}
           </p>
         )}
-        {status && <p role="status" className="text-sm text-neutral-500">{status}</p>}
+        {status && <p role="status" className="text-sm text-fg-muted">{status}</p>}
       </div>
     </form>
   );

@@ -53,7 +53,7 @@ export function AdminUpdateCard() {
 	return (
 		<Panel className="space-y-5">
 			<div className="flex items-center gap-4">
-				<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-selected text-accent-strong">
+				<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line bg-surface-subtle text-fg">
 					<Database className="h-5 w-5" />
 				</div>
 				<div className="min-w-0 flex-1">
@@ -68,7 +68,7 @@ export function AdminUpdateCard() {
 			</div>
 
 			{(isCheckingMigrations || migrationStatus) && (
-				<div className="divide-y divide-line-subtle overflow-hidden rounded-2xl border border-line-subtle">
+				<div className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle">
 					{isCheckingMigrations && (
 						<div className="flex items-center gap-3 px-4 py-4">
 							<Skeleton className="h-4 w-4 rounded-full" />
@@ -88,7 +88,7 @@ export function AdminUpdateCard() {
 								size="sm"
 								onClick={handleMigrate}
 								disabled={isMigrating}
-								className="ml-auto shrink-0 text-accent-strong"
+								className="ml-auto shrink-0 text-accent hover:text-accent-strong"
 							>
 								{isMigrating ? t("update.updatingDatabase") : t("update.updateDatabase")}
 							</Button>
@@ -96,7 +96,7 @@ export function AdminUpdateCard() {
 					)}
 
 					{!isCheckingMigrations && !!migrationStatus?.unknown.length && (
-						<div className="flex items-center gap-3 px-4 py-4 text-sm text-danger">
+						<div className="flex items-center gap-3 px-4 py-4 text-sm text-danger-text">
 							<CircleX className="h-4 w-4 shrink-0" />
 							{t("update.deployMatching")}
 						</div>

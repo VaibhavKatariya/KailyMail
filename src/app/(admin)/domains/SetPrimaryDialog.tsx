@@ -1,8 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/design-system";
 import type { SetPrimaryDialogProps } from "./types";
 
 const BLOCKED_KEYS = {
@@ -32,7 +31,7 @@ export default function SetPrimaryDialog({ offer, busy, onClose, onConfirm }: Se
 				{loginEmail && (
 					<div className="rounded-xl border border-line bg-surface-muted px-4 py-3">
 						<p className="text-xs text-fg-muted">{t("domains.loginEmailNew")}</p>
-						<p className="mt-1 break-all text-base font-semibold text-fg">{loginEmail.next}</p>
+						<p className="mt-1 break-all font-mono text-base font-semibold text-fg">{loginEmail.next}</p>
 					</div>
 				)}
 				{loginEmail?.renamesMailbox && (

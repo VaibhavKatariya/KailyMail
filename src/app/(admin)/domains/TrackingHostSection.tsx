@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
 import { Info, Link2 } from "@/components/icons";
-import { Tooltip } from "@/design-system";
+import { Alert, Button, Tooltip } from "@/design-system";
 import { requestJson } from "./api";
 import CredentialRow from "./CredentialRow";
 import { StatusBadge, StatusRow } from "./status-row";
@@ -72,7 +71,7 @@ export default function TrackingHostSection({ domain, runtime }: { domain: Domai
 	const hostHint = t(runtime === "cloudflare" ? "domains.tracking.hostHint" : "domains.tracking.hostHintServer");
 	const info = (
 		<Tooltip label={hostHint}>
-			<span tabIndex={0} aria-label={hostHint} className="inline-flex text-neutral-400"><Info className="h-3.5 w-3.5" /></span>
+			<span tabIndex={0} aria-label={hostHint} className="inline-flex text-fg-muted"><Info className="h-3.5 w-3.5" /></span>
 		</Tooltip>
 	);
 
@@ -84,9 +83,9 @@ export default function TrackingHostSection({ domain, runtime }: { domain: Domai
 						ok={ok}
 						// Optional: unset is a normal state, so it gets a neutral icon rather than a warning.
 						badge={!saved.hostname || reachable === "checking" ? (
-							<span className="flex h-7 w-7 items-center justify-center rounded-full bg-white"><Link2 className="h-4 w-4 text-neutral-500" /></span>
+							<span className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface"><Link2 className="h-4 w-4 text-fg-muted" /></span>
 						) : <StatusBadge ok={ok} tone="neutral" />}
-						surface={ok ? "bg-green-50" : failed ? "bg-amber-50" : "bg-neutral-50"}
+						surface={ok ? "border border-success-line bg-success-tint" : failed ? "border border-warning-line bg-warning-tint" : "border border-line bg-surface-subtle"}
 						label={t("domains.tracking.host")}
 						info={info}
 						hint={t("domains.tracking.description")}
@@ -98,20 +97,20 @@ export default function TrackingHostSection({ domain, runtime }: { domain: Domai
 						busy={busy}
 						onChange={setValue}
 						onSave={() => void save(value)}
-						note={status && <p className={failed ? "mt-1 text-xs text-amber-700" : "mt-1 text-xs text-neutral-500"}>{status}</p>}
+						note={status && <p className={failed ? "mt-1 text-xs text-warning" : "mt-1 text-xs text-fg-muted"}>{status}</p>}
 						extra={saved.hostname ? (
-							<Button type="button" size="sm" variant="outline" className="bg-white" disabled={busy} onClick={() => void save(null)}>
+							<Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void save(null)}>
 								{t("domains.tracking.remove")}
 							</Button>
 						) : undefined}
 					/>
 				) : (
-					<StatusRow ok={false} surface="bg-neutral-50" title={<span className="flex items-center gap-1">{t("domains.tracking.host")}{info}</span>} hint={t("domains.tracking.description")}>
+					<StatusRow ok={false} surface="border border-line bg-surface-subtle" title={<span className="flex items-center gap-1">{t("domains.tracking.host")}{info}</span>} hint={t("domains.tracking.description")}>
 						{t("domains.tracking.migrationRequired")}
 					</StatusRow>
 				)}
 			</ul>
-			{error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
+			{error && <Alert tone="danger" role="alert" className="mt-2">{error}</Alert>}
 		</section>
 	);
 }

@@ -3,10 +3,7 @@
 import { useState } from "react";
 import { KeyRound } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Alert, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Field, Input } from "@/design-system";
 import { updatePassword } from "./utils";
 import { authErrorText } from "@/lib/auth/error-messages";
 import { ClientRequestError } from "@/lib/http/client-error";
@@ -106,7 +103,7 @@ export function PasswordSettings() {
 		}
 	}
 
-	if (!status && loadFailed) return <p role="alert" className="text-sm text-neutral-500">{t("settings.password.failed")}</p>;
+	if (!status && loadFailed) return <Alert tone="danger" role="alert">{t("settings.password.failed")}</Alert>;
 	// Most accounts have a password, so that form shows while the status loads; its buttons wait for it.
 	const passwordSet = status?.passwordSet ?? true;
 	const hasPasskeys = !status || status.passkeys.length > 0;
@@ -115,18 +112,15 @@ export function PasswordSettings() {
 		<div className="space-y-4">
 			{passwordSet ? (
 				<form onSubmit={change} className="space-y-4">
-					<div className="space-y-2">
-						<Label htmlFor="currentPassword">{t("settings.password.current")}</Label>
+					<Field label={t("settings.password.current")} htmlFor="currentPassword" spacing="md">
 						<Input id="currentPassword" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
-					</div>
-					<div className="space-y-2">
-						<Label htmlFor="newPassword">{t("settings.password.new")}</Label>
+					</Field>
+					<Field label={t("settings.password.new")} htmlFor="newPassword" spacing="md">
 						<Input id="newPassword" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
-					</div>
-					<div className="space-y-2">
-						<Label htmlFor="confirmPassword">{t("settings.password.confirm")}</Label>
+					</Field>
+					<Field label={t("settings.password.confirm")} htmlFor="confirmPassword" spacing="md">
 						<Input id="confirmPassword" type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
-					</div>
+					</Field>
 					<div className="flex flex-wrap items-center gap-3">
 						<Button type="submit" disabled={!status || busy}>{busy ? t("settings.password.changing") : t("settings.password.change")}</Button>
 						<Button
@@ -140,12 +134,12 @@ export function PasswordSettings() {
 						</Button>
 					</div>
 					{!status ? null : !hasPasskeys ? (
-						<p className="text-xs leading-5 text-neutral-500">{t("passkey.addBeforeRemovingPassword")}</p>
+						<p className="text-xs leading-5 text-fg-muted">{t("passkey.addBeforeRemovingPassword")}</p>
 					) : (
 						// Without a second step the password is the weakest factor, so the
 						// passkey-only account is the better one.
 						!status.requireSecondFactor && (
-							<p className="text-xs leading-5 text-neutral-500">{t("passkey.removePasswordRecommended")}</p>
+							<p className="text-xs leading-5 text-fg-muted">{t("passkey.removePasswordRecommended")}</p>
 						)
 					)}
 				</form>
@@ -162,15 +156,13 @@ export function PasswordSettings() {
 						setPending("set");
 					}}
 				>
-					<p className="text-sm text-neutral-500">{t("passkey.noPassword")}</p>
-					<div className="space-y-2">
-						<Label htmlFor="setPassword">{t("settings.password.new")}</Label>
+					<p className="text-sm text-fg-muted">{t("passkey.noPassword")}</p>
+					<Field label={t("settings.password.new")} htmlFor="setPassword" spacing="md">
 						<Input id="setPassword" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
-					</div>
-					<div className="space-y-2">
-						<Label htmlFor="setPasswordConfirm">{t("settings.password.confirm")}</Label>
+					</Field>
+					<Field label={t("settings.password.confirm")} htmlFor="setPasswordConfirm" spacing="md">
 						<Input id="setPasswordConfirm" type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
-					</div>
+					</Field>
 					<Button type="submit" disabled={busy}>
 						<KeyRound className="h-4 w-4" />
 						{t("passkey.setPassword")}
@@ -178,8 +170,8 @@ export function PasswordSettings() {
 				</form>
 			)}
 
-			{message && <p role="status" className="text-sm text-neutral-500">{message}</p>}
-			{error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+			{message && <p role="status" className="text-sm text-fg-muted">{message}</p>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 
 			<Dialog open={confirmRemove} onOpenChange={setConfirmRemove}>
 				<DialogContent className="sm:max-w-[440px]">
@@ -187,7 +179,7 @@ export function PasswordSettings() {
 						<DialogTitle>{t("passkey.removePasswordTitle")}</DialogTitle>
 						<DialogDescription>{t("passkey.removePasswordDescription")}</DialogDescription>
 					</DialogHeader>
-					<p className="mb-4 text-sm leading-6 text-neutral-500">{t("passkey.lostAllHint")}</p>
+					<p className="mb-4 text-sm leading-6 text-fg-muted">{t("passkey.lostAllHint")}</p>
 					<div className="flex justify-end gap-2">
 						<Button type="button" variant="outline" onClick={() => setConfirmRemove(false)}>
 							{t("common.cancel")}

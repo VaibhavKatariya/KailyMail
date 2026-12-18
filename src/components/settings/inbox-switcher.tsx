@@ -7,7 +7,9 @@ import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox, type MailboxOption } from "@/components/mailbox-provider";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import { getAccountInitial, getMailboxAddress, getMailboxName } from "@/components/mailbox-selector-utils";
+import { Button, zLayer } from "@/design-system";
 import { getAvatarColorStyle } from "@/lib/avatar-colors";
+import { cn } from "@/lib/utils";
 
 function InboxAvatar({ mailbox }: { mailbox: MailboxOption }) {
 	const name = getMailboxName(mailbox);
@@ -18,7 +20,7 @@ function InboxAvatar({ mailbox }: { mailbox: MailboxOption }) {
 			<ProgressiveAvatarImage
 				src={`/api/mailboxes/${mailbox.id}/avatar`}
 				alt={name}
-				className="h-10 w-10 shrink-0 rounded-full border border-neutral-200 object-cover"
+				className="h-10 w-10 shrink-0 rounded-full border border-line object-cover"
 				onError={() => setFailedId(mailbox.id)}
 			/>
 		);
@@ -26,7 +28,7 @@ function InboxAvatar({ mailbox }: { mailbox: MailboxOption }) {
 
 	return (
 		<div
-			className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white"
+			className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-on-fill"
 			style={getAvatarColorStyle(getMailboxAddress(mailbox))}
 			aria-hidden="true"
 		>
@@ -42,14 +44,14 @@ function InboxLabel({ mailbox }: { mailbox: MailboxOption }) {
 			<InboxAvatar mailbox={mailbox} />
 			<div className="min-w-0 flex-1 text-left">
 				<div className="flex items-center gap-1.5">
-					<p className="truncate text-sm font-semibold text-neutral-900">{getMailboxName(mailbox)}</p>
+					<p className="truncate text-sm font-semibold text-fg">{getMailboxName(mailbox)}</p>
 					{mailbox.type === "shared" && (
-						<span title={t("account.sharedInbox")} aria-label={t("account.sharedInbox")} className="shrink-0 text-blue-600">
+						<span title={t("account.sharedInbox")} aria-label={t("account.sharedInbox")} className="shrink-0 text-accent">
 							<UsersRound className="h-3.5 w-3.5" />
 						</span>
 					)}
 				</div>
-				<p className="truncate text-xs text-neutral-500">{getMailboxAddress(mailbox)}</p>
+				<p className="truncate text-xs text-fg-muted">{getMailboxAddress(mailbox)}</p>
 			</div>
 		</>
 	);
@@ -67,39 +69,41 @@ export function InboxSwitcher() {
 
 	return (
 		<div ref={ref} className="relative">
-			<button
+			<Button
 				type="button"
+				variant="outline"
 				onClick={() => setOpen((value) => !value)}
 				aria-expanded={open}
 				aria-haspopup="listbox"
 				aria-label={t("settings.account.switchInbox")}
-				className="flex w-full items-center gap-3 rounded-2xl border border-neutral-200 px-4 py-3 transition-colors hover:bg-neutral-50"
+				className="flex h-auto w-full items-center gap-3 rounded-xl px-4 py-3 text-left font-normal"
 			>
 				<InboxLabel mailbox={selectedMailbox} />
-				<ChevronDown className={`h-4 w-4 shrink-0 text-neutral-500 transition-transform ${open ? "rotate-180" : ""}`} />
-			</button>
+				<ChevronDown className={`h-4 w-4 shrink-0 text-fg-muted transition-transform ${open ? "rotate-180" : ""}`} />
+			</Button>
 			{open && (
 				<div
 					role="listbox"
-					className="absolute left-0 right-0 top-full z-50 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-1 shadow-xl shadow-neutral-900/10"
+					className={cn(zLayer.select, "absolute left-0 right-0 top-full mt-2 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-floating")}
 				>
 					{mailboxes.map((mailbox) => {
 						const selected = mailbox.id === selectedMailbox.id;
 						return (
-							<button
+							<Button
 								key={mailbox.id}
 								type="button"
+								variant="ghost"
 								role="option"
 								aria-selected={selected}
 								onClick={() => {
 									setSelectedMailbox(mailbox);
 									setOpen(false);
 								}}
-								className="flex w-full items-center gap-3 rounded-xl px-3 py-2 hover:bg-neutral-100"
+								className="flex h-auto w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-normal"
 							>
 								<InboxLabel mailbox={mailbox} />
-								{selected && <Check className="h-4 w-4 shrink-0 text-blue-600" />}
-							</button>
+								{selected && <Check className="h-4 w-4 shrink-0 text-accent" />}
+							</Button>
 						);
 					})}
 				</div>

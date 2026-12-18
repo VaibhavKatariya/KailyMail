@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
+import { Alert, Button, Field, Panel, Select } from "@/design-system";
 import type { DeliverabilitySettings, SuppressionMode } from "./types";
 import { fetchSettings, saveMode, setFeed } from "./utils";
 
@@ -31,9 +30,13 @@ export function SettingsPanel({ settings, onChange }: Props) {
 		{ id: "resend" as const, label: "Resend", connected: settings.feeds.resend },
 		{ id: "ses" as const, label: "Amazon SES", connected: !!settings.feeds.ses },
 	];
-	return <section className="space-y-5 rounded-2xl bg-white p-5">
-		<div className="space-y-2">
-			<label htmlFor="suppression-mode" className="block text-sm font-semibold text-neutral-900">{t("deliverability.mode.label")}</label>
+	return <Panel padding="md" asChild><section className="space-y-5">
+		<Field
+			label={t("deliverability.mode.label")}
+			htmlFor="suppression-mode"
+			spacing="md"
+			hint={!settings.canEdit ? t("deliverability.mode.readOnly") : undefined}
+		>
 			<Select
 				id="suppression-mode"
 				value={settings.suppressionMode}
@@ -46,18 +49,17 @@ export function SettingsPanel({ settings, onChange }: Props) {
 				<option value="record">{t("deliverability.mode.record")}</option>
 				<option value="enforce">{t("deliverability.mode.enforce")}</option>
 			</Select>
-			{!settings.canEdit && <p className="text-xs text-neutral-500">{t("deliverability.mode.readOnly")}</p>}
-		</div>
+		</Field>
 		<div className="space-y-3">
-			<h2 className="text-sm font-semibold text-neutral-900">{t("deliverability.feeds.title")}</h2>
+			<h2 className="text-sm font-semibold text-fg">{t("deliverability.feeds.title")}</h2>
 			<ul className="space-y-2">
 				{feeds.map((feed) => <li key={feed.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
-					<span><span className="font-medium text-neutral-900">{feed.label}</span> <span className="text-neutral-500">{feed.connected ? t("deliverability.feeds.connected") : t("deliverability.feeds.notConnected")}</span></span>
+					<span><span className="font-medium text-fg">{feed.label}</span> <span className="text-fg-muted">{feed.connected ? t("deliverability.feeds.connected") : t("deliverability.feeds.notConnected")}</span></span>
 					{settings.canEdit && <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void run(feed.id, () => setFeed(feed.id, !feed.connected), t("deliverability.feeds.failed"))}>{feed.connected ? t("deliverability.feeds.disconnect") : t("deliverability.feeds.connect")}</Button>}
 				</li>)}
 			</ul>
-			<p className="text-xs text-neutral-500">{t("deliverability.feeds.dsn")}</p>
+			<p className="text-xs text-fg-muted">{t("deliverability.feeds.dsn")}</p>
 		</div>
-		{error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-	</section>;
+		{error && <Alert tone="danger" role="alert">{error}</Alert>}
+	</section></Panel>;
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useSettingsHeaderClass } from "@/components/settings/settings-heading";
 import type { FormEvent } from "react";
@@ -9,18 +8,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Folder, Forward, Plus, ShieldAlert, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  Alert,
+  Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+  Input,
+  Label,
+  Panel,
+  SectionHeading,
+  Skeleton,
+} from "@/design-system";
 import { ClientRequestError } from "@/lib/http/client-error";
 import { useSecurityStatus } from "./security-status-store";
 import { StepUpDialog } from "./step-up-dialog";
@@ -151,41 +153,35 @@ export function InboxRules() {
 
   return (
     <section className="space-y-4">
-      <div className={cn("flex flex-row items-center", headerClass)}>
-        <header className="flex-1">
-          <h2 className="text-2xl font-semibold text-neutral-900">
-            {t("rules.mailboxTitle")}
-          </h2>
-          <p className="mt-1 text-sm text-neutral-500">
-            {t("rules.appliedAfterDelivery")}
-          </p>
-        </header>
+      <div className={cn("flex flex-row items-center justify-between gap-4", headerClass)}>
+        <SectionHeading title={t("rules.mailboxTitle")} description={t("rules.appliedAfterDelivery")} className="flex-1" />
 
         <Button type="button" onClick={openCreateDialog} disabled={!mailboxId}>
           <Plus className="h-4 w-4" />
           {t("rules.new")}
         </Button>
       </div>
-      <div className="rounded-3xl bg-white p-6">
+      <Panel>
         {rules.isLoading && <Skeleton className="h-14 w-full rounded-xl" />}
         {!rules.isLoading && (rules.data?.rules ?? []).length === 0 && (
-          <p className="text-sm text-neutral-500">{t("rules.none")}</p>
+          <p className="text-sm text-fg-muted">{t("rules.none")}</p>
         )}
         {remove.isError && (
-          <p role="alert" className="mb-2 text-sm text-red-600">{remove.error.message}</p>
+          <Alert tone="danger" role="alert" className="mb-2">{remove.error.message}</Alert>
         )}
-        <div className="space-y-1">
+        <div className="space-y-2">
           {(rules.data?.rules ?? []).map((rule) => (
             <div
               key={rule.id}
-              className="group relative flex items-center gap-3 rounded-xl bg-neutral-50 px-3 py-3 transition-colors hover:bg-neutral-100"
+              className="group relative flex items-center gap-3 rounded-xl border border-line bg-surface-subtle px-3 py-3 transition-colors hover:bg-surface-muted"
             >
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => openEditDialog(rule)}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-blue-200"
+                className="flex h-auto min-w-0 flex-1 items-center justify-start gap-3 rounded-lg p-0 text-left font-normal hover:bg-transparent after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:ring-0 focus-visible:after:ring-2 focus-visible:after:ring-focus/30"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-fg-secondary">
                   {rule.action === "forward" ? (
                     <Forward className="h-4 w-4" />
                   ) : rule.action === "spam" ? (
@@ -197,7 +193,7 @@ export function InboxRules() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-neutral-900">
+                  <p className="truncate text-sm font-medium text-fg">
                     {rule.matchField === "mail_type" ? getRuleFieldLabel(rule.matchField, t) : (
                       <>
                         {getRuleFieldLabel(rule.matchField, t)}{" "}
@@ -206,11 +202,11 @@ export function InboxRules() {
                       </>
                     )}
                   </p>
-                  <p className="truncate text-xs text-neutral-500">
+                  <p className="truncate text-xs text-fg-muted">
                     {getRuleDestinationLabel(rule)}
                   </p>
                 </div>
-              </button>
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -225,10 +221,10 @@ export function InboxRules() {
             </div>
           ))}
         </div>
-      </div>
+      </Panel>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto sm:max-w-[560px]">
+        <DialogContent className="sm:max-w-[560px]">
           <DialogHeader>
             <DialogTitle>
               {editingRule ? t("rules.update") : t("rules.new")}
@@ -267,7 +263,7 @@ export function InboxRules() {
                 </RoutingRuleSelect>
               </div>
               {isMailType ? (
-                <p className="text-xs leading-5 text-neutral-500">{t("rules.mailTypeHint")}</p>
+                <p className="text-xs leading-5 text-fg-muted">{t("rules.mailTypeHint")}</p>
               ) : (
               <div className="grid min-w-0 gap-2">
                 <Label htmlFor="matchOperator">{t("rules.matchLabel")}</Label>
@@ -330,13 +326,14 @@ export function InboxRules() {
                     id="forwardTo"
                     type="email"
                     autoComplete="email"
+                    className="font-mono"
                     value={forwardTo}
                     onChange={(event) => setForwardTo(event.target.value)}
                     placeholder="destination@example.com"
                   />
-                  <p className="text-xs leading-5 text-neutral-500">{t("rules.forwardHint")}</p>
+                  <p className="text-xs leading-5 text-fg-muted">{t("rules.forwardHint")}</p>
                 </div>
-                <label className="flex items-center gap-2 text-sm text-neutral-700">
+                <label className="flex items-center gap-2 text-sm text-fg-body">
                   <Checkbox
                     checked={keepCopy || isMailType}
                     disabled={isMailType}
@@ -347,9 +344,9 @@ export function InboxRules() {
               </div>
             )}
             {save.isError && !confirmingForward && (
-              <p role="alert" className="text-sm text-red-600">{save.error.message === MAIL_TYPE_UNSAFE_ACTION ? t("rules.mailTypeUnsafeAction") : save.error.message}</p>
+              <Alert tone="danger" role="alert">{save.error.message === MAIL_TYPE_UNSAFE_ACTION ? t("rules.mailTypeUnsafeAction") : save.error.message}</Alert>
             )}
-            <div className="flex justify-end gap-2 border-t border-neutral-200 pt-4">
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
               <Button
                 type="button"
                 variant="outline"

@@ -1,11 +1,9 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
 import { Bell, Smartphone } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Alert, Button, confirmDestructive, Skeleton } from "@/design-system";
 import { formatUserDate } from "@/lib/time/utils";
 import type { MobileDevice } from "./device-settings-types";
 import { loadDevices, signOutDevice } from "./device-settings-utils";
@@ -38,22 +36,22 @@ export function DeviceSettings() {
 		}
 	}
 
-	if (!devices) return error ? <p className="text-sm text-neutral-500">{error}</p> : <Skeleton className="h-16 w-full rounded-2xl" />;
-	if (devices.length === 0) return <p className="text-sm text-neutral-500">{t("devices.empty")}</p>;
+	if (!devices) return error ? <Alert tone="danger" role="alert">{error}</Alert> : <Skeleton className="h-16 w-full rounded-xl" />;
+	if (devices.length === 0) return <p className="text-sm text-fg-muted">{t("devices.empty")}</p>;
 
 	return (
 		<div className="space-y-3">
-			{error ? <p className="text-sm text-red-600">{error}</p> : null}
-			<ul className="divide-y divide-neutral-100 rounded-2xl bg-neutral-50">
+			{error ? <Alert tone="danger" role="alert">{error}</Alert> : null}
+			<ul className="divide-y divide-line-subtle rounded-xl border border-line bg-surface-subtle">
 				{devices.map((device) => (
 					<li key={device.id} className="flex items-center gap-3 p-4">
-						<Smartphone className="h-5 w-5 shrink-0 text-neutral-500" />
+						<Smartphone className="h-5 w-5 shrink-0 text-fg-muted" />
 						<div className="min-w-0 flex-1">
-							<p className="flex items-center gap-2 truncate text-sm font-medium text-neutral-900">
+							<p className="flex items-center gap-2 truncate text-sm font-medium text-fg">
 								{device.name}
-								{device.pushEnabled ? <Bell className="h-3.5 w-3.5 text-neutral-400" aria-label={t("devices.push")} /> : null}
+								{device.pushEnabled ? <Bell className="h-3.5 w-3.5 text-fg-muted" aria-label={t("devices.push")} /> : null}
 							</p>
-							<p className="truncate text-sm text-neutral-500">
+							<p className="truncate text-sm text-fg-muted">
 								{t("devices.signedIn", { date: formatUserDate(device.createdAt, { dateStyle: "short" }) })} ·{" "}
 								{device.lastUsedAt ? t("apiKeys.lastUsed", { date: formatUserDate(device.lastUsedAt, { dateStyle: "short" }) }) : t("apiKeys.neverUsed")}
 							</p>

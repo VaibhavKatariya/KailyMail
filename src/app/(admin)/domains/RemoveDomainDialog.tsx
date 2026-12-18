@@ -3,11 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+	Alert,
+	Button,
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+	Field,
+	Input,
+	Select,
+	Spinner,
+} from "@/design-system";
 import { DOMAIN_DELETION_DELAY_DAYS } from "@/lib/domains/deletion-utils";
 import type { DomainDeletionPreview } from "@/lib/domains/deletion-types";
 import { requestJson } from "./api";
@@ -36,22 +44,23 @@ export default function RemoveDomainDialog({ domain, busy, onClose, onConfirm }:
 					<DialogTitle>{t("domains.removeDomain")}</DialogTitle>
 					<DialogDescription>{t("domains.removeScheduleDescription", { host: domain.hostname, days: DOMAIN_DELETION_DELAY_DAYS })}</DialogDescription>
 				</DialogHeader>
-				{preview.isLoading && <p className="text-sm text-fg-muted">{t("common.loading")}</p>}
-				{preview.isError && <p className="text-sm text-danger">{preview.error.message}</p>}
+				{preview.isLoading && <div className="flex items-center gap-2 text-sm text-fg-muted"><Spinner />{t("common.loading")}</div>}
+				{preview.isError && <Alert tone="danger" role="alert">{preview.error.message}</Alert>}
 				{mailboxes.map((mailbox) => (
 					<div key={mailbox.id} className="space-y-1">
-						<Label htmlFor={`remove-${mailbox.id}`} className="break-all">{mailbox.address}</Label>
-						<Select
-							id={`remove-${mailbox.id}`}
-							value={valueOf(mailbox)}
-							onChange={(event) => setPicked((current) => ({ ...current, [mailbox.id]: event.target.value }))}
-							placeholder={t("domains.removeChoose")}
-						>
-							{mailbox.targets.map((target) => (
-								<option key={target.id} value={target.id}>{t("domains.removeMoveTo", { host: target.hostname })}</option>
-							))}
-							{!mailbox.isPrimaryMailbox && <option value="delete">{t("domains.removeDeleteMailbox")}</option>}
-						</Select>
+						<Field label={<span className="break-all font-mono text-xs">{mailbox.address}</span>} htmlFor={`remove-${mailbox.id}`}>
+							<Select
+								id={`remove-${mailbox.id}`}
+								value={valueOf(mailbox)}
+								onChange={(event) => setPicked((current) => ({ ...current, [mailbox.id]: event.target.value }))}
+								placeholder={t("domains.removeChoose")}
+							>
+								{mailbox.targets.map((target) => (
+									<option key={target.id} value={target.id}>{t("domains.removeMoveTo", { host: target.hostname })}</option>
+								))}
+								{!mailbox.isPrimaryMailbox && <option value="delete">{t("domains.removeDeleteMailbox")}</option>}
+							</Select>
+						</Field>
 						{mailbox.isPrimaryMailbox && (
 							<p className="text-xs text-fg-muted">
 								{t(mailbox.targets.length > 0 ? "domains.removePrimaryMailbox" : "domains.removePrimaryBlocked")}
@@ -67,10 +76,9 @@ export default function RemoveDomainDialog({ domain, busy, onClose, onConfirm }:
 				{!!preview.data?.removedAliases.length && (
 					<p className="break-all text-sm text-fg-muted">{t("domains.removeAliases", { aliases: preview.data.removedAliases.join(", ") })}</p>
 				)}
-				<div className="space-y-1">
-					<Label htmlFor="remove-confirm">{t("domains.removeTypeHost", { host: domain.hostname })}</Label>
-					<Input id="remove-confirm" value={typed} autoComplete="off" onChange={(event) => setTyped(event.target.value)} />
-				</div>
+				<Field label={t("domains.removeTypeHost", { host: domain.hostname })} htmlFor="remove-confirm">
+					<Input id="remove-confirm" value={typed} autoComplete="off" className="font-mono" onChange={(event) => setTyped(event.target.value)} />
+				</Field>
 				<div className="flex flex-wrap justify-end gap-2">
 					<Button type="button" variant="ghost" onClick={onClose} disabled={busy}>{t("common.cancel")}</Button>
 					<Button

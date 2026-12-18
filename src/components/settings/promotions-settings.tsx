@@ -6,9 +6,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import type { MailboxOption } from "@/components/mailbox-provider";
 import { getMailboxAddress } from "@/components/messages/utils";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button, Select, Skeleton } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 import { dispatchMessagesChanged } from "@/lib/messages/change-events";
 import {
@@ -105,7 +103,7 @@ export function PromotionsSettings() {
 		}
 	}
 
-	if (!isLoading && mailboxes.length === 0) return <p className="text-sm text-neutral-500">{t("settings.promotions.noMailboxes")}</p>;
+	if (!isLoading && mailboxes.length === 0) return <p className="text-sm text-fg-muted">{t("settings.promotions.noMailboxes")}</p>;
 
 	return (
 		<div className="space-y-3">
@@ -120,8 +118,8 @@ export function PromotionsSettings() {
 					onReload={() => void load(mailbox.id)}
 				/>
 			))}
-			<p className="px-1 text-sm text-neutral-500">
-				<Link href="/subscriptions" className="font-medium text-blue-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+			<p className="px-1 text-sm text-fg-muted">
+				<Link href="/subscriptions" className="font-medium text-accent underline-offset-2 hover:text-accent-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
 					{t("settings.promotions.manageSubscriptions")}
 				</Link>
 			</p>
@@ -149,13 +147,13 @@ function MailboxRow({ mailbox, state, onChange, onRetry, onReload }: MailboxRowP
 	const notice = ready && state.mode !== "off" ? getBackfillNotice(state.backfill) : { kind: "none" as const };
 
 	return (
-		<div className="rounded-xl bg-neutral-50 p-4">
+		<div className="rounded-xl border border-line bg-surface-subtle p-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<span id={labelId} className="min-w-0 truncate text-sm font-medium text-neutral-900">{address}</span>
+				<span id={labelId} className="min-w-0 truncate text-sm font-medium text-fg">{address}</span>
 				{!state || state.status === "loading" ? (
 					<Skeleton className="h-9 w-56" />
 				) : state.status === "error" ? (
-					<span className="flex items-center gap-3 text-sm text-red-600">
+					<span className="flex items-center gap-3 text-sm text-danger-text">
 						<span role="alert">{t("settings.promotions.loadFailed")}</span>
 						<Button type="button" variant="outline" size="sm" onClick={onReload}>{t("settings.promotions.reload")}</Button>
 					</span>
@@ -164,7 +162,7 @@ function MailboxRow({ mailbox, state, onChange, onRetry, onReload }: MailboxRowP
 						value={state.mode}
 						disabled={!canManage || state.saving}
 						onChange={(event) => onChange(event.target.value as PromotionModeValue)}
-						className="py-1.5 text-sm text-neutral-800"
+						className="py-1.5 text-sm text-fg"
 						containerClassName="w-full sm:w-64"
 						aria-labelledby={labelId}
 						aria-describedby={canManage ? helpId : `${helpId} ${noteId}`}
@@ -176,20 +174,20 @@ function MailboxRow({ mailbox, state, onChange, onRetry, onReload }: MailboxRowP
 				)}
 			</div>
 			{ready && (
-				<p id={helpId} className="mt-2 text-sm text-neutral-500">{t(MODE_HELP[state.mode])}</p>
+				<p id={helpId} className="mt-2 text-sm text-fg-muted">{t(MODE_HELP[state.mode])}</p>
 			)}
 			{ready && !canManage && (
-				<p id={noteId} className="mt-1 text-sm text-neutral-500">{t("settings.promotions.readOnlyNote")}</p>
+				<p id={noteId} className="mt-1 text-sm text-fg-muted">{t("settings.promotions.readOnlyNote")}</p>
 			)}
-			{state?.saving && <p role="status" className="mt-2 text-sm text-neutral-500">{t("settings.promotions.saving")}</p>}
-			{state?.error && <p role="alert" className="mt-2 text-sm text-red-600">{state.error}</p>}
+			{state?.saving && <p role="status" className="mt-2 text-sm text-fg-muted">{t("settings.promotions.saving")}</p>}
+			{state?.error && <p role="alert" className="mt-2 text-sm text-danger-text">{state.error}</p>}
 			<div aria-live="polite">
 				{(notice.kind === "pending" || notice.kind === "running" || notice.kind === "done") && (
-					<p className="mt-2 text-sm text-neutral-600">{t(notice.key, "vars" in notice ? notice.vars : undefined)}</p>
+					<p className="mt-2 text-sm text-fg-secondary">{t(notice.key, "vars" in notice ? notice.vars : undefined)}</p>
 				)}
 			</div>
 			{notice.kind === "failed" && (
-				<div role="alert" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-red-600">
+				<div role="alert" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-danger-text">
 					<span>
 						{t(notice.key)}
 						{notice.error ? ` ${notice.error}` : ""}

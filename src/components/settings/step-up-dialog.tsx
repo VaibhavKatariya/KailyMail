@@ -3,10 +3,7 @@
 import { useState } from "react";
 import { KeyRound, ShieldCheck } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Alert, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Field, Input } from "@/design-system";
 import { authErrorText } from "@/lib/auth/error-messages";
 import { isPasskeyCancellation } from "@/lib/auth/webauthn/browser-errors";
 import { ClientRequestError } from "@/lib/http/client-error";
@@ -98,7 +95,7 @@ export function StepUpDialog({
 			<DialogContent className="sm:max-w-[440px]">
 				<DialogHeader>
 					{step && step.total > 1 && (
-						<p aria-live="polite" className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+						<p aria-live="polite" className="text-eyebrow">
 							{t("passkey.stepOf", { current: step.current, total: step.total })}
 						</p>
 					)}
@@ -111,12 +108,12 @@ export function StepUpDialog({
 							<KeyRound className="h-4 w-4" />
 							{busy ? t("passkey.waiting") : t("passkey.verifyWithPasskey")}
 						</Button>
-						<p className="flex items-start gap-2 text-xs leading-5 text-neutral-500">
+						<p className="flex items-start gap-2 text-xs leading-5 text-fg-muted">
 							<ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
 							{t("passkey.verifyHint")}
 						</p>
 						{passwordPathAllowed && (
-							<p className="text-center text-xs uppercase tracking-wide text-neutral-500">{t("passkey.or")}</p>
+							<p className="text-center text-xs uppercase tracking-wide text-fg-muted">{t("passkey.or")}</p>
 						)}
 					</div>
 				)}
@@ -128,8 +125,7 @@ export function StepUpDialog({
 						}}
 						className="space-y-4"
 					>
-						<div className="space-y-2">
-							<Label htmlFor="step-up-password">{t("common.password")}</Label>
+						<Field label={t("common.password")} htmlFor="step-up-password" spacing="md">
 							<Input
 								id="step-up-password"
 								type="password"
@@ -139,10 +135,9 @@ export function StepUpDialog({
 								autoFocus={!canUsePasskey}
 								required
 							/>
-						</div>
+						</Field>
 						{needsCode && (
-							<div className="space-y-2">
-								<Label htmlFor="step-up-code">{t("mfa.code")}</Label>
+							<Field label={t("mfa.code")} htmlFor="step-up-code" spacing="md">
 								<Input
 									id="step-up-code"
 									inputMode="text"
@@ -150,12 +145,13 @@ export function StepUpDialog({
 									autoCapitalize="none"
 									autoCorrect="off"
 									spellCheck={false}
+									className="font-mono"
 									value={code}
 									onChange={(event) => setCode(event.target.value)}
 									placeholder={t("auth.codePlaceholder")}
 									required
 								/>
-							</div>
+							</Field>
 						)}
 						<Button type="submit" variant={canUsePasskey ? "outline" : "default"} disabled={busy}>
 							{busy ? t("common.pleaseWait") : t("common.continue")}
@@ -163,14 +159,14 @@ export function StepUpDialog({
 					</form>
 				)}
 				{!canUsePasskey && !passwordPathAllowed && (
-					<p role="alert" className="text-sm text-red-600">{t("passkey.verifyUnavailable")}</p>
+					<Alert tone="danger" role="alert">{t("passkey.verifyUnavailable")}</Alert>
 				)}
 				{canUsePasskey && passwordPathAllowed && !showPassword && (
-					<button type="button" className="w-full text-center text-sm text-neutral-500 hover:text-neutral-800" onClick={() => setShowPassword(true)}>
+					<Button type="button" variant="ghost" className="w-full text-fg-muted hover:text-fg" onClick={() => setShowPassword(true)}>
 						{t("passkey.usePasswordInstead")}
-					</button>
+					</Button>
 				)}
-				{error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+				{error && <Alert tone="danger" role="alert">{error}</Alert>}
 			</DialogContent>
 		</Dialog>
 	);
