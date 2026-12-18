@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Alert, Button } from "@/design-system";
 import { runReceivingSetup } from "./api";
 import { StatusRow } from "./status-row";
 
@@ -40,7 +40,7 @@ export default function CloudflareReceivingConfig({ domainId, title, hint, routi
 					title={title}
 					hint={hint}
 					action={!routingOk && !manual ? (
-						<Button size="sm" variant="outline" className="bg-white" disabled={busy} onClick={() => void setup()}>
+						<Button size="sm" variant="outline" disabled={busy} onClick={() => void setup()}>
 							{busy ? t("domains.settingUp") : t("domains.setup")}
 						</Button>
 					) : undefined}
@@ -48,7 +48,7 @@ export default function CloudflareReceivingConfig({ domainId, title, hint, routi
 					{routingLabel}
 				</StatusRow>
 			</ul>
-			{error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 		</div>
 	);
 }

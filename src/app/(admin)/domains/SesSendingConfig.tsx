@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Alert, Button } from "@/design-system";
 import type { SesSendingView } from "@/lib/aws/ses-sending-types";
 import DnsRecordTable from "./DnsRecordTable";
 import ProviderSetupGate from "./ProviderSetupGate";
@@ -90,9 +90,9 @@ export default function SesSendingConfig({ domainId, hostname, onStatus }: { dom
 						title={t("resend.domain")}
 						hint={t("ses.domainHint")}
 						action={view?.verified ? (
-							<Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void sendTest()}>{busy === "test" ? t("resend.sending") : t("resend.sendTest")}</Button>
+							<Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void sendTest()}>{busy === "test" ? t("resend.sending") : t("resend.sendTest")}</Button>
 						) : buttonLabel && !loading ? (
-							<Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void domainAction(view?.registered && (!view.dnsManaged || view.missingDns === 0) ? "verify" : "setup")}>
+							<Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void domainAction(view?.registered && (!view.dnsManaged || view.missingDns === 0) ? "verify" : "setup")}>
 								{busy === "verify" ? t("domains.checking") : busy === "setup" ? t("domains.working") : buttonLabel}
 							</Button>
 						) : undefined}
@@ -106,13 +106,13 @@ export default function SesSendingConfig({ domainId, hostname, onStatus }: { dom
 					)}
 				</ul>
 			)}
-			{view && view.registered && !view.verified && !view.dnsManaged && <p className="text-xs text-neutral-500">{t("ses.addCnames")}</p>}
-			{view && view.registered && !view.verified && view.dnsManaged && view.missingDns === 0 && <p className="text-xs text-neutral-500">{t("resend.propagate")}</p>}
+			{view && view.registered && !view.verified && !view.dnsManaged && <p className="text-xs text-fg-muted">{t("ses.addCnames")}</p>}
+			{view && view.registered && !view.verified && view.dnsManaged && view.missingDns === 0 && <p className="text-xs text-fg-muted">{t("resend.propagate")}</p>}
 			{view && view.registered && !view.verified && view.records.length > 0 && (
 				<DnsRecordTable hostname={hostname} records={view.records} />
 			)}
-			{notice && <p role="status" className="text-xs text-green-700">{notice}</p>}
-			{error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+			{notice && <Alert tone="success" role="status">{notice}</Alert>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 		</ProviderSetupGate>
 	);
 }

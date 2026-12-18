@@ -5,10 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Upload } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Alert, Button, Checkbox, Field, Input, ProgressBar } from "@/design-system";
 import type { TranslationKey } from "@/lib/i18n/types";
 import type { TakeoutImportSummary } from "@/lib/import/gmail-takeout-types";
 import { parseIgnoredLabels, runTakeoutImport, splitMbox } from "@/lib/import/gmail-takeout-utils";
@@ -161,8 +158,7 @@ export function TakeoutImport() {
 
 	return (
 		<form onSubmit={onSubmit} className="space-y-4">
-			<div className="space-y-2">
-				<Label htmlFor="takeout-files">{t("importPage.takeoutFiles")}</Label>
+			<Field label={t("importPage.takeoutFiles")} htmlFor="takeout-files" spacing="md" hint={t("importPage.takeoutHint")}>
 				<Input
 					id="takeout-files"
 					type="file"
@@ -170,27 +166,25 @@ export function TakeoutImport() {
 					multiple
 					disabled={running}
 					onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
-					className="block w-full rounded-md border border-neutral-200 bg-white px-3 py-1 text-sm shadow-sm shadow-neutral-200/50 file:mr-3 file:rounded-md file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+					className="h-auto py-1.5 file:mr-3 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-fg"
 				/>
-				<p className="text-xs leading-5 text-neutral-500">{t("importPage.takeoutHint")}</p>
-			</div>
+			</Field>
 			<div className="grid gap-2 sm:grid-cols-3">
-				<label className="flex items-center gap-2 text-sm text-neutral-700">
+				<label className="flex items-center gap-2 text-sm text-fg-body">
 					<Checkbox checked={folders} disabled={running} onChange={(event) => setFolders(event.target.checked)} />
 					{t("importPage.takeoutFolders")}
 				</label>
-				<label className="flex items-center gap-2 text-sm text-neutral-700">
+				<label className="flex items-center gap-2 text-sm text-fg-body">
 					<Checkbox checked={skipSpam} disabled={running} onChange={(event) => setSkipSpam(event.target.checked)} />
 					{t("importPage.takeoutSkipSpam")}
 				</label>
-				<label className="flex items-center gap-2 text-sm text-neutral-700">
+				<label className="flex items-center gap-2 text-sm text-fg-body">
 					<Checkbox checked={skipTrash} disabled={running} onChange={(event) => setSkipTrash(event.target.checked)} />
 					{t("importPage.takeoutSkipTrash")}
 				</label>
 			</div>
 			{folders && (
-				<div className="space-y-2">
-					<Label htmlFor="takeout-ignore">{t("importPage.takeoutIgnoreLabels")}</Label>
+				<Field label={t("importPage.takeoutIgnoreLabels")} htmlFor="takeout-ignore" spacing="md" hint={t("importPage.takeoutIgnoreHint")}>
 					<Input
 						id="takeout-ignore"
 						value={ignoreLabels}
@@ -198,10 +192,9 @@ export function TakeoutImport() {
 						onChange={(event) => setIgnoreLabels(event.target.value)}
 						placeholder="[Superhuman]/, Notes"
 					/>
-					<p className="text-xs leading-5 text-neutral-500">{t("importPage.takeoutIgnoreHint")}</p>
-				</div>
+				</Field>
 			)}
-			<p className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs leading-5 text-neutral-500">
+			<p className="rounded-lg border border-line bg-surface-subtle px-4 py-3 text-xs leading-5 text-fg-muted">
 				{t("importPage.takeoutKeepOpen")}
 			</p>
 			<div className="flex flex-wrap gap-2">
@@ -219,30 +212,33 @@ export function TakeoutImport() {
 				)}
 			</div>
 			{run && (
-				<div className="space-y-1 text-xs text-neutral-500" aria-live="polite">
+				<div className="space-y-1 text-xs text-fg-muted" aria-live="polite">
 					<div className="flex justify-between gap-4">
 						<span className="truncate">
 							{run.sourceCount > 0
 								? t("importPage.takeoutReading", { source: run.sourceLabel, index: run.sourceIndex, count: run.sourceCount })
 								: t("importPage.preparing")}
 						</span>
-						<span className="shrink-0">
+						<span className="shrink-0 font-mono">
 							{formatBytes(run.bytesRead)} / {formatBytes(run.bytesTotal)}
 						</span>
 					</div>
-					<div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-						<div className="h-full bg-blue-600 transition-[width]" style={{ width: `${percent}%` }} />
-					</div>
+					<ProgressBar
+						value={percent}
+						aria-label={run.sourceCount > 0
+							? t("importPage.takeoutReading", { source: run.sourceLabel, index: run.sourceIndex, count: run.sourceCount })
+							: t("importPage.preparing")}
+					/>
 					{run.resumedAt > 0 && <p>{t("importPage.takeoutResumed", { count: run.resumedAt })}</p>}
 				</div>
 			)}
 			{summary && (run?.mode === "import" || result?.mode === "import") && (
-				<p className="text-sm text-neutral-700">
+				<p className="text-sm text-fg-body">
 					{t("importPage.takeoutCounts", { read: summary.read, imported: summary.imported, skipped: summary.skipped })}
 				</p>
 			)}
 			{result && (
-				<div className="space-y-2 rounded-lg border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-800">
+				<Alert tone="success" className="space-y-2">
 					{result.summary.aborted && <p className="font-medium">{t("importPage.takeoutStopped")}</p>}
 					{result.mode === "preview" && (
 						<>
@@ -251,7 +247,7 @@ export function TakeoutImport() {
 								{destinations.map(([key, count]) => (
 									<li key={key} className="flex justify-between gap-4">
 										<span className="truncate">{destinationLabel(key)}</span>
-										<span className="tabular-nums">{count}</span>
+										<span className="tabular-nums font-mono">{count}</span>
 									</li>
 								))}
 							</ul>
@@ -260,7 +256,7 @@ export function TakeoutImport() {
 					{result.summary.tooLarge > 0 && <p className="text-xs">{t("importPage.takeoutTooLarge", { count: result.summary.tooLarge })}</p>}
 					{result.summary.ignored > 0 && <p className="text-xs">{t("importPage.takeoutIgnored", { count: result.summary.ignored })}</p>}
 					{result.summary.failed > 0 && (
-						<div className="text-xs text-red-700">
+						<div className="text-xs text-danger-text">
 							<p>{t("importPage.takeoutFailed", { count: result.summary.failed })}</p>
 							<ul className="mt-1 list-disc space-y-0.5 pl-5">
 								{result.summary.errors.slice(0, 5).map((item) => (
@@ -269,10 +265,10 @@ export function TakeoutImport() {
 							</ul>
 						</div>
 					)}
-				</div>
+				</Alert>
 			)}
-			{notice && <p className="rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-700">{notice}</p>}
-			{error && <p className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+			{notice && <Alert tone="warning">{notice}</Alert>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 		</form>
 	);
 }

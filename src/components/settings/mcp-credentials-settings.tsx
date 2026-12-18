@@ -98,7 +98,7 @@ export function McpCredentialsSettings() {
 									<span className="truncate">{server.name}</span>
 									{server.hasSecret && <Badge variant={server.encrypted ? "success" : "warning"}>{t(server.encrypted ? "mcp.settings.encrypted" : "mcp.settings.plaintext")}</Badge>}
 								</p>
-								<p className="truncate text-sm text-fg-muted">{server.url}</p>
+								<p className="truncate font-mono text-sm text-fg-muted">{server.url}</p>
 								{server.allowedTools.length > 0 && <p className="break-words text-sm text-fg-muted">{t("mcp.settings.allowed", { tools: server.allowedTools.join(", ") })}</p>}
 							</div>
 							<Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => edit(server)}>{t("mcp.settings.edit")}</Button>
@@ -114,7 +114,7 @@ export function McpCredentialsSettings() {
 					<Input id="mcp-name" required maxLength={80} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
 				</Field>
 				<Field label={t("mcp.settings.url")} htmlFor="mcp-url">
-					<Input id="mcp-url" required maxLength={2000} placeholder="https://mcp.example.com/mcp" value={form.url} onChange={(event) => setForm({ ...form, url: event.target.value })} />
+					<Input id="mcp-url" required maxLength={2000} className="font-mono" placeholder="https://mcp.example.com/mcp" value={form.url} onChange={(event) => setForm({ ...form, url: event.target.value })} />
 				</Field>
 				<Field label={t("mcp.settings.auth")} htmlFor="mcp-auth">
 					<Select id="mcp-auth" containerClassName="flex w-full" className="py-2" value={form.auth} onChange={(event) => setForm({ ...form, auth: event.target.value as McpAuth })}>
@@ -125,12 +125,12 @@ export function McpCredentialsSettings() {
 				</Field>
 				{form.auth === "header" && (
 					<Field label={t("mcp.settings.headerName")} htmlFor="mcp-header">
-						<Input id="mcp-header" required maxLength={100} value={form.headerName} onChange={(event) => setForm({ ...form, headerName: event.target.value })} />
+						<Input id="mcp-header" required maxLength={100} className="font-mono" value={form.headerName} onChange={(event) => setForm({ ...form, headerName: event.target.value })} />
 					</Field>
 				)}
 				{form.auth !== "none" && (
 					<Field label={t("mcp.settings.secret")} htmlFor="mcp-secret" hint={keepsSecret ? t("mcp.settings.keepSecret") : undefined}>
-						<Input id="mcp-secret" type="password" required={!keepsSecret} autoComplete="off" maxLength={4000} value={form.secret} onChange={(event) => setForm({ ...form, secret: event.target.value })} />
+						<Input id="mcp-secret" type="password" required={!keepsSecret} autoComplete="off" maxLength={4000} className="font-mono" value={form.secret} onChange={(event) => setForm({ ...form, secret: event.target.value })} />
 					</Field>
 				)}
 				{error && <Alert tone="danger" role="alert">{error}</Alert>}

@@ -3,9 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Check } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { IconButton } from "@/design-system";
+import { Button, IconButton, Input } from "@/design-system";
 import { StatusRow } from "./status-row";
 import type { CredentialRowProps } from "./types";
 
@@ -29,7 +27,7 @@ export default function CredentialRow({ ok, label, envName, value, savedText, pl
 			) : extra}
 		>
 			{fromEnvironment ? t("domains.setFromEnv", { name: envName ?? "" }) : showText ? (
-				<Button type="button" variant="ghost" aria-label={t("domains.editCredential", { label })} disabled={busy} onClick={() => setFocused(true)} className="h-auto max-w-full justify-start truncate p-0 font-normal hover:bg-transparent">
+				<Button type="button" variant="ghost" aria-label={t("domains.editCredential", { label })} disabled={busy} onClick={() => setFocused(true)} className="h-auto max-w-full justify-start truncate p-0 font-mono text-xs font-normal hover:bg-transparent">
 					{savedText}
 				</Button>
 			) : (
@@ -48,7 +46,7 @@ export default function CredentialRow({ ok, label, envName, value, savedText, pl
 						if (event.key === "Enter" && editing) { event.preventDefault(); setFocused(false); onSave(); }
 						if (event.key === "Escape") { onChange(resetValue); setFocused(false); }
 					}}
-					className="bg-white"
+					className="font-mono text-xs"
 				/>
 			)}
 			{note}

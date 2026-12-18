@@ -1,27 +1,28 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useSettingsHeaderClass } from "@/components/settings/settings-heading";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Forward, Inbox, Info, Pencil, Plus, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+	Alert,
+	Badge,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+	Input,
+	Label,
+	Panel,
+	Skeleton,
+	Switch,
+	Tooltip,
+} from "@/design-system";
 import { RoutingRuleSelect } from "./routing-rule-select";
-import { Switch } from "@/components/ui/switch";
-import { Tooltip } from "@/components/ui/tooltip";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { canManageDomains } from "@/lib/auth/admin";
@@ -146,14 +147,14 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 			<div className={cn("flex flex-wrap items-end justify-between gap-4", headerClass)}>
 				<div>
 					<div className="flex items-center gap-2">
-						<h2 className="text-2xl font-semibold">{t("routing.title")}</h2>
+						<h2 className="text-xl font-semibold tracking-tight text-fg">{t("routing.title")}</h2>
 						<Tooltip label={t("routing.about")}>
-							<button type="button" aria-label={t("routing.aboutLabel")} className="text-neutral-400 hover:text-neutral-700">
+							<Button type="button" variant="ghost" size="icon" aria-label={t("routing.aboutLabel")} className="h-6 w-6 rounded-full text-fg-muted hover:text-fg">
 								<Info className="h-4 w-4" />
-							</button>
+							</Button>
 						</Tooltip>
 					</div>
-					<p className="mt-1 text-sm text-neutral-500">{t("routing.rulesFor", { host: hostname || t("routing.selectInbox") })}</p>
+					<p className="mt-1 text-sm text-fg-muted">{t("routing.rulesFor", { host: hostname || t("routing.selectInbox") })}</p>
 				</div>
 				<div className="flex items-end gap-2">
 					<Button onClick={openCreate} disabled={!domainId}>
@@ -163,18 +164,17 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 			</div>
 
 			{!loading && !domain && !mailboxId ? (
-				<Card>
-					<CardContent className="pt-6 text-sm text-neutral-500">
-						{t("routing.selectInboxFirst")}
-					</CardContent>
-				</Card>
+				<Panel className="text-sm text-fg-muted">
+					{t("routing.selectInboxFirst")}
+				</Panel>
 			) : (
-				<div className="space-y-1 overflow-hidden rounded-3xl">
+				<Panel className="divide-y divide-line-subtle">
 					{(remove.error ?? toggle.error) && (
-						<p role="alert" className="bg-white px-6 py-3 text-sm text-red-600">{(remove.error ?? toggle.error)?.message}</p>
+						<div className="pb-4">
+							<Alert tone="danger" role="alert">{(remove.error ?? toggle.error)?.message}</Alert>
+						</div>
 					)}
 					<RuleSection
-						className="rounded-b-lg rounded-t-3xl"
 						title={t("routing.blockRules")}
 						description={t("routing.blockRulesDescription")}
 						loading={loading}
@@ -186,7 +186,6 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 						onToggle={(rule) => toggle.mutate({ rule })}
 					/>
 					<RuleSection
-						className="rounded-b-3xl rounded-t-lg"
 						title={t("routing.catchAll")}
 						description={t("routing.catchAllDescription")}
 						loading={loading}
@@ -197,12 +196,12 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 						onDelete={(id) => remove.mutate(id)}
 						onToggle={(rule) => toggle.mutate({ rule })}
 					/>
-				</div>
+				</Panel>
 			)}
 
 			<Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
 				{/* The form grows when the action changes, so the dialog must scroll rather than overflow the viewport. */}
-				<DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto sm:max-w-[560px]">
+				<DialogContent className="sm:max-w-[560px]">
 					<DialogHeader>
 						<DialogTitle>{editing ? t("routing.editRule") : t("routing.addRule")}</DialogTitle>
 						<DialogDescription>{t("routing.dialogDescription")}</DialogDescription>
@@ -268,7 +267,7 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 								</RoutingRuleSelect>
 							</div>
 							{form.matchField === "mail_type" ? (
-								<p className="text-xs leading-5 text-neutral-500">{t("rules.mailTypeHint")}</p>
+								<p className="text-xs leading-5 text-fg-muted">{t("rules.mailTypeHint")}</p>
 							) : (
 							<div className="grid min-w-0 gap-2">
 								<Label htmlFor="rule-operator">{t("routing.condition")}</Label>
@@ -298,12 +297,13 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 								<div className="flex items-center gap-2">
 									<Label htmlFor="rule-value">{t("routing.matchValue")}</Label>
 									<Tooltip label={t("routing.matchAllHint")}>
-										<button type="button" aria-label={t("routing.matchAllHint")} className="text-neutral-500"><Info className="h-4 w-4" /></button>
+										<Button type="button" variant="ghost" size="icon" aria-label={t("routing.matchAllHint")} className="h-5 w-5 rounded-full text-fg-muted hover:text-fg"><Info className="h-4 w-4" /></Button>
 									</Tooltip>
 								</div>
 								<Input
 									id="rule-value"
 									required
+									className="font-mono"
 									value={form.matchValue}
 									placeholder={t("routing.matchAllPlaceholder")}
 									onChange={(e) => setForm({ ...form, matchValue: e.target.value })}
@@ -314,7 +314,7 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 								<div className="flex items-center gap-2">
 									<Label htmlFor="rule-priority">{t("routing.priority")}</Label>
 									<Tooltip label={t("routing.priorityHint")}>
-										<button type="button" aria-label={t("routing.priorityHint")} className="text-neutral-500"><Info className="h-4 w-4" /></button>
+										<Button type="button" variant="ghost" size="icon" aria-label={t("routing.priorityHint")} className="h-5 w-5 rounded-full text-fg-muted hover:text-fg"><Info className="h-4 w-4" /></Button>
 									</Tooltip>
 								</div>
 								<Input
@@ -355,6 +355,7 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 										id="rule-forward"
 										type="email"
 										required
+										className="font-mono"
 										value={form.forwardTo ?? ""}
 										onChange={(e) => setForm({ ...form, forwardTo: e.target.value })}
 									/>
@@ -364,12 +365,12 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 						)}
 
 						{form.action === "forward" && (
-							<div className="flex items-center justify-between rounded-lg border border-neutral-200 px-3 py-2">
+							<div className="flex items-center justify-between rounded-lg border border-line px-3 py-2">
 								<div>
 									<div className="flex items-center gap-2">
-										<p className="text-sm font-medium">{t("routing.keepCopy")}</p>
+										<p className="text-sm font-medium text-fg">{t("routing.keepCopy")}</p>
 										<Tooltip label={t("routing.keepCopyHint")}>
-											<button type="button" aria-label={t("routing.keepCopyHint")} className="text-neutral-500"><Info className="h-4 w-4" /></button>
+											<Button type="button" variant="ghost" size="icon" aria-label={t("routing.keepCopyHint")} className="h-5 w-5 rounded-full text-fg-muted hover:text-fg"><Info className="h-4 w-4" /></Button>
 										</Tooltip>
 									</div>
 								</div>
@@ -394,9 +395,9 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 							</div>
 						)}
 
-						{error && <p role="alert" className="text-sm text-red-600">{error === MAIL_TYPE_UNSAFE_ACTION ? t("rules.mailTypeUnsafeAction") : error}</p>}
+						{error && <Alert tone="danger" role="alert">{error === MAIL_TYPE_UNSAFE_ACTION ? t("rules.mailTypeUnsafeAction") : error}</Alert>}
 
-						<div className="flex justify-end gap-2 border-t border-neutral-200 pt-4">
+						<div className="flex justify-end gap-2 border-t border-line pt-4">
 							<Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
 								{t("common.cancel")}
 							</Button>
@@ -432,7 +433,6 @@ export function DomainRouting({ domain }: DomainRoutingProps = {}) {
 }
 
 function RuleSection({
-	className,
 	title,
 	description,
 	loading,
@@ -443,7 +443,6 @@ function RuleSection({
 	onDelete,
 	onToggle,
 }: {
-	className: string;
 	title: string;
 	description: string;
 	loading: boolean;
@@ -456,20 +455,18 @@ function RuleSection({
 }) {
 	const { t } = useLanguage();
 	return (
-		<Card className={`${className} border-0 bg-white px-6`}>
-			<CardHeader>
-				<div className="flex items-center gap-2">
-					<CardTitle className="text-xs uppercase">{title}</CardTitle>
-					<Tooltip label={description}>
-						<button type="button" aria-label={description} className="text-neutral-500"><Info className="h-4 w-4" /></button>
-					</Tooltip>
-				</div>
-			</CardHeader>
-			<CardContent className="space-y-2 pb-5">
+		<div className="space-y-4 py-6 first:pt-0 last:pb-0">
+			<div className="flex items-center gap-2">
+				<h3 className="text-eyebrow">{title}</h3>
+				<Tooltip label={description}>
+					<Button type="button" variant="ghost" size="icon" aria-label={description} className="h-5 w-5 rounded-full text-fg-muted hover:text-fg"><Info className="h-4 w-4" /></Button>
+				</Tooltip>
+			</div>
+			<div className="space-y-2">
 				{loading ? (
 					<Skeleton className="h-12 w-full rounded-xl" />
 				) : rules.length === 0 ? (
-					<p className="text-sm text-neutral-500">{t("routing.noRules")}</p>
+					<p className="text-sm text-fg-muted">{t("routing.noRules")}</p>
 				) : (
 					rules.map((rule) => {
 						const Icon = ACTION_ICONS[rule.action];
@@ -477,22 +474,22 @@ function RuleSection({
 						return (
 							<div
 								key={rule.id}
-								className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 px-3 py-2"
+								className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-subtle px-3 py-2"
 							>
-								<Icon className="h-4 w-4 shrink-0 text-neutral-500" />
+								<Icon className="h-4 w-4 shrink-0 text-fg-muted" />
 								<div className="min-w-0 flex-1">
 									<div className="flex items-center gap-2">
-										<p className="truncate text-sm font-medium">
+										<p className="truncate text-sm font-medium text-fg">
 											{ruleName}
 										</p>
 										{!rule.enabled && <Badge variant="secondary">{t("routing.disabled")}</Badge>}
 									</div>
 									{rule.name && (
-										<p className="truncate text-xs text-neutral-500">
+										<p className="truncate text-xs text-fg-muted">
 											{describeRule(rule, mailboxes, hostname, t)}
 										</p>
 									)}
-									<p className="text-xs text-neutral-500">
+									<p className="text-xs text-fg-muted">
 										{t("routing.stats", { priority: rule.priority, count: rule.matchCount, last: formatLastMatched(rule.lastMatchedAt, t) })}
 									</p>
 								</div>
@@ -501,13 +498,13 @@ function RuleSection({
 									<Pencil className="h-4 w-4" />
 								</Button>
 								<Button variant="ghost" size="sm" onClick={() => onDelete(rule.id)} aria-label={`${t("rules.delete")}: ${ruleName}`}>
-									<Trash2 className="h-4 w-4 text-red-600" />
+									<Trash2 className="h-4 w-4 text-danger-text" />
 								</Button>
 							</div>
 						);
 					})
 				)}
-			</CardContent>
-		</Card>
+			</div>
+		</div>
 	);
 }

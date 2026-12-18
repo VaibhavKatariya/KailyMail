@@ -1,10 +1,9 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth/client";
 import { useLanguage } from "@/components/language-provider";
-import { Switch } from "@/components/ui/switch";
+import { Alert, InfoRow, Input, Skeleton, Switch } from "@/design-system";
 
 type Strictness = "relaxed" | "normal" | "strict";
 type SpamSettings = { enabled?: boolean; strictness?: Strictness; error?: string };
@@ -81,32 +80,35 @@ export function SpamFilterSettings() {
 
 	return (
 		<div>
-			<label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4">
-				<span className="flex-1">
-					<span className="block text-sm font-medium text-neutral-900">{t("settings.spam.title")}</span>
-					<span className="mt-1 block text-sm text-neutral-500">{t("settings.spam.description")}</span>
-				</span>
-				{!loaded ? <Skeleton className="h-6 w-11 rounded-full" /> : <Switch checked={enabled} disabled={loading} onCheckedChange={(value) => void updateEnabled(value)} aria-label={t("settings.spam.enable")} />}
-			</label>
-			<div role="radiogroup" aria-label={t("settings.spam.strictness")} className="mt-3 rounded-xl bg-neutral-50 p-4">
-				<p className="text-sm font-medium text-neutral-900">{t("settings.spam.strictness")}</p>
-				<p className="mt-1 text-sm text-neutral-500">{t("settings.spam.strictnessDescription")}</p>
+			<InfoRow asChild>
+				<label>
+					<span className="flex-1">
+						<span className="block text-sm font-medium text-fg">{t("settings.spam.title")}</span>
+						<span className="mt-1 block text-sm text-fg-muted">{t("settings.spam.description")}</span>
+					</span>
+					{!loaded ? <Skeleton className="h-6 w-11 rounded-full" /> : <Switch checked={enabled} disabled={loading} onCheckedChange={(value) => void updateEnabled(value)} aria-label={t("settings.spam.enable")} />}
+				</label>
+			</InfoRow>
+			<div role="radiogroup" aria-label={t("settings.spam.strictness")} className="mt-3 rounded-xl border border-line bg-surface-subtle p-4">
+				<p className="text-sm font-medium text-fg">{t("settings.spam.strictness")}</p>
+				<p className="mt-1 text-sm text-fg-muted">{t("settings.spam.strictnessDescription")}</p>
 				<div className="mt-3 space-y-2">
 					{STRICTNESS_OPTIONS.map((option) => (
 						<label key={option.value} className="flex cursor-pointer items-center gap-3">
-							{!loaded ? <Skeleton className="h-4 w-4 rounded-full" /> : <input
+							{!loaded ? <Skeleton className="h-4 w-4 rounded-full" /> : <Input
 								type="radio"
 								name="spam-strictness"
 								checked={strictness === option.value}
 								disabled={loading || !enabled}
 								onChange={() => void updateStrictness(option.value)}
+								className="h-4 w-4 shrink-0 border-0 bg-transparent p-0 accent-primary shadow-none"
 							/>}
-							<span className="text-sm text-neutral-900">{t(option.title)}</span>
+							<span className="text-sm text-fg">{t(option.title)}</span>
 						</label>
 					))}
 				</div>
 			</div>
-			{error && <p role="alert" className="mt-2 px-4 text-sm text-red-600">{error}</p>}
+			{error && <Alert tone="danger" role="alert" className="mt-2">{error}</Alert>}
 		</div>
 	);
 }

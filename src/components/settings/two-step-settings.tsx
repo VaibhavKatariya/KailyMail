@@ -1,14 +1,9 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { Copy, KeyRound, Smartphone } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Alert, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Field, Input, SectionHeading, Skeleton, Switch } from "@/design-system";
 import { beginMfaEnrollment, confirmMfaEnrollment, disableMfa } from "./utils";
 import { authErrorText } from "@/lib/auth/error-messages";
 import { ClientRequestError } from "@/lib/http/client-error";
@@ -23,7 +18,7 @@ function RecoveryCodesList({ codes }: { codes: string[] }) {
 	const [copied, setCopied] = useState(false);
 	return (
 		<div className="space-y-3">
-			<ul className="grid grid-cols-2 gap-2 rounded-xl bg-neutral-50 p-4 font-mono text-sm text-neutral-800">
+			<ul className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-surface-subtle p-4 font-mono text-sm text-fg">
 				{codes.map((code) => <li key={code}>{code}</li>)}
 			</ul>
 			<Button
@@ -60,19 +55,16 @@ export function TwoStepSettings() {
 	if (!status) {
 		return (
 			<div className="space-y-5">
-				<div>
-					<h2 className="text-lg font-semibold text-neutral-900">{t("twoStep.title")}</h2>
-					<p className="mt-1 text-sm text-neutral-500">{t("twoStep.description")}</p>
-				</div>
+				<SectionHeading title={t("twoStep.title")} description={t("twoStep.description")} />
 				{loadFailed ? (
-					<p role="alert" className="text-sm text-neutral-500">{t("mfa.loadFailed")}</p>
+					<Alert tone="danger" role="alert">{t("mfa.loadFailed")}</Alert>
 				) : (
-					<div className="divide-y divide-neutral-100 rounded-2xl border border-neutral-100">
+					<div className="divide-y divide-line-subtle rounded-xl border border-line">
 						{([["twoStep.passkeyTitle", KeyRound], ["twoStep.authenticatorTitle", Smartphone]] as const).map(([key, Icon]) => (
 							<div key={key} className="flex items-start gap-3 p-4">
-								<Icon className="mt-0.5 h-5 w-5 shrink-0 text-neutral-400" />
+								<Icon className="mt-0.5 h-5 w-5 shrink-0 text-fg-muted" />
 								<div className="space-y-2">
-									<h3 className="text-sm font-semibold text-neutral-900">{t(key)}</h3>
+									<h3 className="text-sm font-semibold text-fg">{t(key)}</h3>
 									<Skeleton className="h-4 w-48" />
 								</div>
 							</div>
@@ -131,7 +123,7 @@ export function TwoStepSettings() {
 		<div className="space-y-5">
 			<div>
 				<div className="flex items-center justify-between gap-4">
-					<h2 className="text-lg font-semibold text-neutral-900">{t("twoStep.title")}</h2>
+					<h2 className="text-xl font-semibold tracking-tight text-fg">{t("twoStep.title")}</h2>
 					{status.passwordSet && (
 						<Switch
 							checked={status.requireSecondFactor}
@@ -141,23 +133,23 @@ export function TwoStepSettings() {
 						/>
 					)}
 				</div>
-				<p className="mt-1 text-sm text-neutral-500">{status.passwordSet ? t("twoStep.description") : t("twoStep.passwordlessDescription")}</p>
+				<p className="mt-1 text-sm text-fg-muted">{status.passwordSet ? t("twoStep.description") : t("twoStep.passwordlessDescription")}</p>
 			</div>
 
 			{status.passwordSet && !hasAnyFactor && (
-				<p className="text-xs leading-5 text-neutral-500">{t("twoStep.addMethodHint")}</p>
+				<p className="text-xs leading-5 text-fg-muted">{t("twoStep.addMethodHint")}</p>
 			)}
 
 			{/* An enabled authenticator stays visible on a passwordless account so it can be turned off. */}
 			{(status.passwordSet || status.totpEnabled) && (
-				<div className="divide-y divide-neutral-100 rounded-2xl border border-neutral-100">
+				<div className="divide-y divide-line-subtle rounded-xl border border-line">
 					{status.passwordSet && (
 						<div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
 							<div className="flex items-start gap-3">
-								<KeyRound className={`mt-0.5 h-5 w-5 shrink-0 ${status.passkeys.length > 0 ? "text-green-600" : "text-neutral-400"}`} />
+								<KeyRound className={`mt-0.5 h-5 w-5 shrink-0 ${status.passkeys.length > 0 ? "text-success-accent" : "text-fg-muted"}`} />
 								<div>
-									<h3 className="text-sm font-semibold text-neutral-900">{t("twoStep.passkeyTitle")}</h3>
-									<p className="mt-1 text-sm text-neutral-500">
+									<h3 className="text-sm font-semibold text-fg">{t("twoStep.passkeyTitle")}</h3>
+									<p className="mt-1 text-sm text-fg-muted">
 										{status.passkeys.length > 0 ? t("twoStep.passkeysAvailable", { count: status.passkeys.length }) : t("twoStep.noPasskeys")}
 									</p>
 								</div>
@@ -169,10 +161,10 @@ export function TwoStepSettings() {
 					)}
 					<div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
 						<div className="flex items-start gap-3">
-							<Smartphone className={`mt-0.5 h-5 w-5 shrink-0 ${status.totpEnabled ? "text-green-600" : "text-neutral-400"}`} />
+							<Smartphone className={`mt-0.5 h-5 w-5 shrink-0 ${status.totpEnabled ? "text-success-accent" : "text-fg-muted"}`} />
 							<div>
-								<h3 className="text-sm font-semibold text-neutral-900">{t("twoStep.authenticatorTitle")}</h3>
-								<p className="mt-1 text-sm text-neutral-500">
+								<h3 className="text-sm font-semibold text-fg">{t("twoStep.authenticatorTitle")}</h3>
+								<p className="mt-1 text-sm text-fg-muted">
 									{status.totpEnabled
 										? t("twoStep.authenticatorOn", { count: status.recoveryCodesLeft })
 										: t("twoStep.authenticatorOff")}
@@ -193,7 +185,7 @@ export function TwoStepSettings() {
 				</div>
 			)}
 
-			{error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 
 			<StepUpDialog
 				open={!!pending}
@@ -207,29 +199,28 @@ export function TwoStepSettings() {
 			/>
 
 			<Dialog open={!!qrSvg} onOpenChange={(open) => !open && setQrSvg(null)}>
-				<DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto sm:max-w-[480px]">
+				<DialogContent className="sm:max-w-[480px]">
 					<form onSubmit={confirmEnrollment} className="space-y-4">
 						<DialogHeader>
 							<DialogTitle>{t("mfa.scanTitle")}</DialogTitle>
 							<DialogDescription>{t("mfa.scanDescription")}</DialogDescription>
 						</DialogHeader>
-						<div role="img" aria-label={t("mfa.scanTitle")} className="mx-auto w-48 rounded-xl border border-neutral-200 bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg ?? "" }} />
-						<details className="text-xs text-neutral-500">
+						<div role="img" aria-label={t("mfa.scanTitle")} className="mx-auto w-48 rounded-xl border border-line bg-surface p-2" dangerouslySetInnerHTML={{ __html: qrSvg ?? "" }} />
+						<details className="text-xs text-fg-muted">
 							<summary className="cursor-pointer">{t("mfa.cantScan")}</summary>
-							<code className="mt-2 block break-all rounded-md bg-neutral-50 p-2 font-mono text-neutral-800">{secret}</code>
+							<code className="mt-2 block break-all rounded-md border border-line bg-surface-subtle p-2 font-mono text-fg">{secret}</code>
 						</details>
-						<div className="space-y-2">
-							<Label htmlFor="mfa-code">{t("mfa.sixDigitCode")}</Label>
-							<Input id="mfa-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value)} placeholder="123 456" required autoFocus />
-						</div>
-						{error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+						<Field label={t("mfa.sixDigitCode")} htmlFor="mfa-code" spacing="md">
+							<Input id="mfa-code" inputMode="numeric" autoComplete="one-time-code" className="font-mono" value={code} onChange={(event) => setCode(event.target.value)} placeholder="123 456" required autoFocus />
+						</Field>
+						{error && <Alert tone="danger" role="alert">{error}</Alert>}
 						<Button type="submit" disabled={busy}>{busy ? t("mfa.checking") : t("mfa.verifyAndTurnOn")}</Button>
 					</form>
 				</DialogContent>
 			</Dialog>
 
 			<Dialog open={!!codes} onOpenChange={(open) => !open && setCodes(null)}>
-				<DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto sm:max-w-[480px]">
+				<DialogContent className="sm:max-w-[480px]">
 					<div className="space-y-4">
 						<DialogHeader>
 							<DialogTitle>{t("mfa.saveCodesTitle")}</DialogTitle>

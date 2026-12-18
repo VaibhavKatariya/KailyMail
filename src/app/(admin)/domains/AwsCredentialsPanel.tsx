@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Alert, Button, confirmDestructive, Spinner } from "@/design-system";
 import type { AwsCapabilityReport, AwsConfigStatus } from "@/lib/aws/aws-types";
 import { ApiError, requestJson } from "./api";
 import CredentialRow from "./CredentialRow";
@@ -144,7 +143,7 @@ export default function AwsCredentialsPanel({ domainId, need, onChanged, onLoade
 	return (
 		<div className="space-y-2">
 			<ul className="space-y-2">
-				{status === null && <li className="list-none text-sm text-neutral-500">{t("domains.checking")}</li>}
+				{status === null && <li className="flex list-none items-center gap-2 text-sm text-fg-muted"><Spinner />{t("domains.checking")}</li>}
 				{status !== null && fields.map((field) => {
 					const typed = field.value.trim();
 					const editing = !!typed && typed !== staged[field.id];
@@ -191,22 +190,22 @@ export default function AwsCredentialsPanel({ domainId, need, onChanged, onLoade
 			</ul>
 			{configured && (
 				<div className="flex flex-wrap justify-end gap-2">
-					<Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void check()}>{busy === "check" ? t("domains.checking") : t("aws.recheck")}</Button>
-					{!fromEnvironment && <Button size="sm" variant="outline" className="bg-white" disabled={busy !== null} onClick={() => void remove()}>{t("resend.remove")}</Button>}
+					<Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void check()}>{busy === "check" ? t("domains.checking") : t("aws.recheck")}</Button>
+					{!fromEnvironment && <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void remove()}>{t("resend.remove")}</Button>}
 				</div>
 			)}
-			{busy === "save" && <p role="status" className="text-xs text-neutral-500">{t("aws.validating")}</p>}
-			{!configured && Object.keys(staged).length > 0 && <p className="text-xs text-neutral-500">{t("domains.awsNeedsAll")}</p>}
-			{error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+			{busy === "save" && <p role="status" className="text-xs text-fg-muted">{t("aws.validating")}</p>}
+			{!configured && Object.keys(staged).length > 0 && <p className="text-xs text-fg-muted">{t("domains.awsNeedsAll")}</p>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 			{missingReport && missingReport.missing.length > 0 && (
-				<details open={rejected !== null} className="rounded-lg bg-white px-3 py-2 text-xs text-neutral-600">
-					<summary className="cursor-pointer font-medium text-neutral-800">{t("aws.missingSummary")}</summary>
+				<details open={rejected !== null} className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-fg-secondary">
+					<summary className="cursor-pointer font-medium text-fg">{t("aws.missingSummary")}</summary>
 					<p className="mt-2">{t("aws.missingList", { list: missingReport.missing.join(", ") })}</p>
-					<pre className="mt-2 max-h-64 overflow-auto rounded bg-neutral-50 p-2">{JSON.stringify(policy, null, 2)}</pre>
+					<pre className="mt-2 max-h-64 overflow-auto rounded border border-line-subtle bg-surface-subtle p-2 font-mono text-fg">{JSON.stringify(policy, null, 2)}</pre>
 				</details>
 			)}
-			{status !== null && !fromEnvironment && <p className="text-xs text-neutral-500">{t("domains.preferEnv", { names: "AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION" })}</p>}
-			{status !== null && !configured && <p className="text-xs text-neutral-500">{t("aws.createUserHint")}</p>}
+			{status !== null && !fromEnvironment && <p className="text-xs text-fg-muted">{t("domains.preferEnv", { names: "AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION" })}</p>}
+			{status !== null && !configured && <p className="text-xs text-fg-muted">{t("aws.createUserHint")}</p>}
 		</div>
 	);
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/design-system";
 
 /**
  * A skeleton until a provider's setup has everything it shows. The content stays mounted underneath, since

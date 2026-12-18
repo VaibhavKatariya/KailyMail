@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
+import { confirmDestructive } from "@/design-system";
 import { useLanguage } from "@/components/language-provider";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { requestJson } from "./api";

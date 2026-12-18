@@ -1,11 +1,9 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { loadComposePreferences, updateComposePreferences } from "@/components/compose/compose-preferences-utils";
 import { useLanguage } from "@/components/language-provider";
-import { Select } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import { Alert, InfoRow, Label, Select, Skeleton, Switch } from "@/design-system";
 import { DEFAULT_UNDO_SEND_SECONDS, UNDO_SEND_OPTIONS, parseUndoSendSeconds } from "@/lib/compose/compose-utils";
 import type { ComposePreferences } from "@/lib/compose/types";
 
@@ -50,28 +48,30 @@ export function ComposeDefaultsSettings() {
 
 	return (
 		<div className="space-y-3">
-			<label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4">
+			<InfoRow asChild>
+				<label>
+					<span className="flex-1">
+						<span className="block text-sm font-medium text-fg">{t("settings.compose.trackOpensTitle")}</span>
+						<span className="mt-1 block text-sm text-fg-muted">{t("settings.compose.trackOpensDescription")}</span>
+					</span>
+					{loading ? <Skeleton className="h-6 w-11 rounded-full" /> : <Switch
+						checked={preferences.trackOpensDefault}
+						disabled={loading || saving}
+						onCheckedChange={(trackOpensDefault) => change({ trackOpensDefault })}
+						aria-label={t("settings.compose.trackOpensTitle")}
+					/>}
+				</label>
+			</InfoRow>
+			<InfoRow>
 				<span className="flex-1">
-					<span className="block text-sm font-medium text-neutral-900">{t("settings.compose.trackOpensTitle")}</span>
-					<span className="mt-1 block text-sm text-neutral-500">{t("settings.compose.trackOpensDescription")}</span>
-				</span>
-				{loading ? <Skeleton className="h-6 w-11 rounded-full" /> : <Switch
-					checked={preferences.trackOpensDefault}
-					disabled={loading || saving}
-					onCheckedChange={(trackOpensDefault) => change({ trackOpensDefault })}
-					aria-label={t("settings.compose.trackOpensTitle")}
-				/>}
-			</label>
-			<div className="flex items-start gap-3 rounded-xl bg-neutral-50 p-4">
-				<span className="flex-1">
-					<label htmlFor="compose-undo-send" className="block text-sm font-medium text-neutral-900">{t("settings.compose.undoTitle")}</label>
-					<span className="mt-1 block text-sm text-neutral-500">{t("settings.compose.undoDescription")}</span>
+					<Label htmlFor="compose-undo-send" className="block text-sm font-medium text-fg">{t("settings.compose.undoTitle")}</Label>
+					<span className="mt-1 block text-sm text-fg-muted">{t("settings.compose.undoDescription")}</span>
 				</span>
 				{loading ? <Skeleton className="h-9 w-32" /> : <Select
 					id="compose-undo-send"
 					value={String(preferences.undoSendSeconds)}
 					disabled={loading || saving}
-					className="py-1.5 text-sm text-neutral-900"
+					className="py-1.5 text-sm text-fg"
 					onChange={(event) => {
 						const undoSendSeconds = parseUndoSendSeconds(event.target.value);
 						if (undoSendSeconds !== null) change({ undoSendSeconds });
@@ -83,8 +83,8 @@ export function ComposeDefaultsSettings() {
 						</option>
 					))}
 				</Select>}
-			</div>
-			{error && <p role="alert" className="px-4 text-sm text-red-600">{error}</p>}
+			</InfoRow>
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 		</div>
 	);
 }

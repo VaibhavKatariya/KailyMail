@@ -5,11 +5,7 @@ import { useState } from "react";
 import { Save } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button, Field, Input, PageHeader, Panel, Skeleton } from "@/design-system";
 import { ProfileAvatarForm } from "./profile-avatar-form";
 import { getMailboxAddress, updateCurrentMailboxName } from "./utils";
 
@@ -53,13 +49,11 @@ export function CurrentMailboxForm() {
 		return (
 			<div className="space-y-6">
 				<Skeleton className="h-8 w-32" />
-				<Card className="rounded-3xl border-0 bg-white p-6">
-					<CardContent className="space-y-4 p-6">
-						<Skeleton className="h-4 w-24" />
-						<Skeleton className="h-10 w-full" />
-						<Skeleton className="h-9 w-28" />
-					</CardContent>
-				</Card>
+				<Panel className="space-y-4">
+					<Skeleton className="h-4 w-24" />
+					<Skeleton className="h-10 w-full" />
+					<Skeleton className="h-9 w-28" />
+				</Panel>
 			</div>
 		);
 	}
@@ -67,12 +61,10 @@ export function CurrentMailboxForm() {
 	if (!selectedMailbox) {
 		return (
 			<div className="space-y-6">
-				<h1 className="text-2xl md:text-3xl font-medium text-neutral-900">{t("settings.mailbox.title")}</h1>
-				<Card className="rounded-3xl border-0 bg-white p-6">
-					<CardContent className="p-6 text-sm text-neutral-500">
-						{t("settings.mailbox.selectToView")}
-					</CardContent>
-				</Card>
+				<PageHeader title={t("settings.mailbox.title")} />
+				<Panel className="text-sm text-fg-muted">
+					{t("settings.mailbox.selectToView")}
+				</Panel>
 			</div>
 		);
 	}
@@ -82,38 +74,34 @@ export function CurrentMailboxForm() {
 
 	return (
 		<div className="space-y-8">
-			<div>
-				<h1 className="text-2xl md:text-3xl font-medium text-neutral-900">{t("settings.mailbox.title")}</h1>
-				<p className="mt-1 text-sm text-neutral-500">{address}</p>
-			</div>
+			<PageHeader title={t("settings.mailbox.title")} description={address} />
 
-				<CardContent className="space-y-6 rounded-3xl bg-white p-6">
-					<ProfileAvatarForm
-						mailboxId={selectedMailbox.id}
-						initialHasAvatar={!!selectedMailbox.hasAvatar}
-						name={selectedMailbox.displayName || selectedMailbox.localPart}
-						colorSeed={address}
-					/>
-					<form onSubmit={onSubmit} className="space-y-4">
-						<div className="space-y-2">
-							<Label htmlFor="displayName">{t("common.name")}</Label>
-							<Input
-								id="displayName"
-								value={displayName}
-								onChange={(event) => setDisplayName(event.target.value)}
-								placeholder={selectedMailbox.localPart}
-								disabled={saving}
-							/>
-						</div>
-						<div className="flex items-center gap-3">
-							<Button type="submit" disabled={saving || !hasChanges}>
-								<Save className="h-4 w-4" />
-								{saving ? t("common.saving") : t("settings.mailbox.saveChanges")}
-							</Button>
-							{status && <p role="status" className="text-sm text-neutral-500">{status}</p>}
-						</div>
-					</form>
-				</CardContent>
+			<Panel className="space-y-6">
+				<ProfileAvatarForm
+					mailboxId={selectedMailbox.id}
+					initialHasAvatar={!!selectedMailbox.hasAvatar}
+					name={selectedMailbox.displayName || selectedMailbox.localPart}
+					colorSeed={address}
+				/>
+				<form onSubmit={onSubmit} className="space-y-4">
+					<Field label={t("common.name")} htmlFor="displayName" spacing="md">
+						<Input
+							id="displayName"
+							value={displayName}
+							onChange={(event) => setDisplayName(event.target.value)}
+							placeholder={selectedMailbox.localPart}
+							disabled={saving}
+						/>
+					</Field>
+					<div className="flex items-center gap-3">
+						<Button type="submit" disabled={saving || !hasChanges}>
+							<Save className="h-4 w-4" />
+							{saving ? t("common.saving") : t("settings.mailbox.saveChanges")}
+						</Button>
+						{status && <p role="status" className="text-sm text-fg-muted">{status}</p>}
+					</div>
+				</form>
+			</Panel>
 		</div>
 	);
 }

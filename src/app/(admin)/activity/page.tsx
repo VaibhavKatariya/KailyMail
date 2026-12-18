@@ -230,7 +230,7 @@ export default function ActivityPage() {
                       </Badge>
                     </td>
                     <td className="px-5 py-4">
-                      <p className="flex flex-col truncate no-font-mono text-fg">
+                      <p className="flex flex-col truncate text-sm text-fg">
                         <span>{primaryEmail}</span>
                       </p>
                       <small className="text-fg-muted">
@@ -238,7 +238,7 @@ export default function ActivityPage() {
                       </small>
                     </td>
                     <td className="px-5 py-4">
-                      <p className="flex flex-col truncate no-font-mono text-fg">
+                      <p className="flex flex-col truncate font-mono text-xs text-fg">
                         {resource ?? metadata.device ?? t("activity.unknownDevice")}
                       </p>
                       <small className="text-fg-muted">

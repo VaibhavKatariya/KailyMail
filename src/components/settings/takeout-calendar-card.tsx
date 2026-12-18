@@ -5,9 +5,7 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Upload } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Alert, Button, Checkbox, Input, ProgressBar } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 import { isIcsAddress } from "@/lib/calendar/ics";
 import { FOLDER_COLOR_OPTIONS, FOLDER_COLOR_VALUES } from "@/lib/folders/colors";
@@ -25,9 +23,9 @@ const post: CalendarPost = async (body, signal) => {
 };
 
 const TONE_CLASSES = {
-	success: "border-green-100 bg-green-50 text-green-800",
-	partial: "border-amber-200 bg-amber-50 text-amber-900",
-	failed: "border-red-200 bg-red-50 text-red-800",
+	success: "border-success-line bg-success-tint text-success",
+	partial: "border-warning-line bg-warning-tint text-warning",
+	failed: "border-danger-line bg-danger-tint text-danger-text",
 };
 
 /** The calendars found in the picked files: one row each, with options, Import, Preview and the results. */
@@ -119,30 +117,32 @@ export function TakeoutCalendarCard({ sources }: TakeoutCalendarCardProps) {
 	return (
 		<form onSubmit={onSubmit} className="space-y-4">
 			<fieldset className="space-y-2" disabled={running}>
-				<legend className="text-sm font-medium text-neutral-900">{t("importPage.takeoutDataCalendars")}</legend>
-				<ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+				<legend className="text-sm font-medium text-fg">{t("importPage.takeoutDataCalendars")}</legend>
+				<ul className="divide-y divide-line-subtle rounded-xl border border-line bg-surface">
 					{sources.map((source) => {
 						const row = rows[source.id];
 						if (!row) return null;
 						return (
 							<li key={source.id} className="grid gap-3 p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)] md:items-center">
 								<div className="space-y-2">
-									<label className="flex min-h-8 items-center gap-2 text-sm font-medium text-neutral-900">
+									<label className="flex min-h-8 items-center gap-2 text-sm font-medium text-fg">
 										<Checkbox checked={row.included} onChange={(event) => update(source.id, { included: event.target.checked })} />
 										<span className="break-all">{source.label}</span>
 									</label>
 									<div role="radiogroup" aria-label={t("importPage.takeoutDataColorFor", { name: source.label })} onKeyDown={(event) => onColorKeys(event, source.id)} className="flex flex-wrap items-center gap-1.5 pl-6">
 										{FOLDER_COLOR_OPTIONS.map((option) => (
-											<button
+											<Button
 												key={option.value}
 												type="button"
+												variant="ghost"
+												size="icon"
 												role="radio"
 												aria-label={t(folderColorKeys[option.value])}
 												title={t(folderColorKeys[option.value])}
 												aria-checked={row.color === option.value}
 												tabIndex={row.color === option.value ? 0 : -1}
 												onClick={() => update(source.id, { color: option.value })}
-												className={clsx("h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:scale-100", row.color === option.value ? "border-neutral-900 ring-2 ring-neutral-300 ring-offset-2" : "border-transparent")}
+												className={clsx("h-7 w-7 rounded-full border-2 p-0 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:scale-100", row.color === option.value ? "border-fg ring-2 ring-line-strong ring-offset-2" : "border-transparent")}
 												style={{ backgroundColor: option.value }}
 											/>
 										))}
@@ -160,19 +160,19 @@ export function TakeoutCalendarCard({ sources }: TakeoutCalendarCardProps) {
 						);
 					})}
 				</ul>
-				<p className="text-xs leading-5 text-neutral-500">{t("importPage.takeoutDataAddressHint")}</p>
+				<p className="text-xs leading-5 text-fg-muted">{t("importPage.takeoutDataAddressHint")}</p>
 			</fieldset>
 			<div className="grid gap-2 sm:grid-cols-2">
-				<label className="flex items-center gap-2 text-sm text-neutral-700">
+				<label className="flex items-center gap-2 text-sm text-fg-body">
 					<Checkbox checked={reminders} disabled={running} onChange={(event) => setReminders(event.target.checked)} />
 					{t("importPage.takeoutDataReminders")}
 				</label>
-				<label className="flex items-center gap-2 text-sm text-neutral-700">
+				<label className="flex items-center gap-2 text-sm text-fg-body">
 					<Checkbox checked={skipDeclined} disabled={running} onChange={(event) => setSkipDeclined(event.target.checked)} />
 					{t("importPage.takeoutDataSkipDeclined")}
 				</label>
 			</div>
-			<p className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs leading-5 text-neutral-500">{t("importPage.takeoutKeepOpen")}</p>
+			<p className="rounded-lg border border-line bg-surface-subtle px-4 py-3 text-xs leading-5 text-fg-muted">{t("importPage.takeoutKeepOpen")}</p>
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit" disabled={chosen.length === 0 || running}>
 					<Upload className="h-4 w-4" />
@@ -188,15 +188,17 @@ export function TakeoutCalendarCard({ sources }: TakeoutCalendarCardProps) {
 				)}
 			</div>
 			<p className="sr-only" role="status">{announce}</p>
-				{progress && (
-				<div className="space-y-1 text-xs text-neutral-500">
+			{progress && (
+				<div className="space-y-1 text-xs text-fg-muted">
 					<div className="flex justify-between gap-4">
 						<span className="truncate">{t("importPage.takeoutReading", { source: progress.label, index: progress.index, count: progress.count })}</span>
-						<span className="shrink-0">{t("importPage.takeoutDataProgress", { done: progress.done, total: progress.total })}</span>
+						<span className="shrink-0 font-mono">{t("importPage.takeoutDataProgress", { done: progress.done, total: progress.total })}</span>
 					</div>
-					<div className="h-1.5 overflow-hidden rounded-full bg-neutral-100" role="progressbar" aria-label={t("importPage.takeoutReading", { source: progress.label, index: progress.index, count: progress.count })} aria-valuetext={t("importPage.takeoutDataProgress", { done: progress.done, total: progress.total })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-						<div className="h-full bg-blue-600 transition-[width] motion-reduce:transition-none" style={{ width: `${percent}%` }} />
-					</div>
+					<ProgressBar
+						value={percent}
+						aria-label={t("importPage.takeoutReading", { source: progress.label, index: progress.index, count: progress.count })}
+						aria-valuetext={t("importPage.takeoutDataProgress", { done: progress.done, total: progress.total })}
+					/>
 				</div>
 			)}
 			{results.length > 0 && (
@@ -223,7 +225,7 @@ export function TakeoutCalendarCard({ sources }: TakeoutCalendarCardProps) {
 					))}
 				</div>
 			)}
-			{error && <p role="alert" className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 		</form>
 	);
 }
