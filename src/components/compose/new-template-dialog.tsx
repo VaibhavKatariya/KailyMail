@@ -2,11 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input, Label, Textarea } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 import { textToHtml } from "./rich-text-utils";
 import type { NewTemplateDialogProps } from "./template-types";
@@ -43,7 +39,7 @@ export function NewTemplateDialog({ open, onOpenChange, mailboxId, from }: NewTe
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-				<DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto">
+				<DialogContent>
 					<DialogHeader><DialogTitle>{t("template.new")}</DialogTitle></DialogHeader>
 					<form
 						className="space-y-4"
@@ -62,7 +58,7 @@ export function NewTemplateDialog({ open, onOpenChange, mailboxId, from }: NewTe
 							<Label htmlFor="template-content">{t("template.content")}</Label>
 							<Textarea id="template-content" value={content} onChange={(event) => setContent(event.target.value)} rows={8} required />
 						</div>
-						{error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+						{error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
 						<Button type="submit" disabled={saving || !title.trim() || !content.trim()}>
 							{saving ? t("template.saving") : t("template.save")}
 						</Button>

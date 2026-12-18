@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Alert, Button } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 
 type Preview = {
@@ -44,16 +44,16 @@ function CalendarReview() {
 	}
 
 	return <div className="max-w-2xl p-8">
-		<h1 className="text-2xl font-semibold">{t("agent.calendarReview.title")}</h1>
-		{error && <p role="alert" className="mt-4 text-red-600">{error}</p>}
-		{!error && !preview && <p className="mt-4">{t("agent.calendarReview.loading")}</p>}
-		{done && <p className="mt-4">{t("agent.calendarReview.done")}</p>}
+		<h1 className="text-2xl font-semibold tracking-tight text-fg">{t("agent.calendarReview.title")}</h1>
+		{error && <Alert tone="danger" role="alert" className="mt-4">{error}</Alert>}
+		{!error && !preview && <p className="mt-4 text-sm text-fg-muted">{t("agent.calendarReview.loading")}</p>}
+		{done && <p className="mt-4 text-sm text-fg-body">{t("agent.calendarReview.done")}</p>}
 		{preview && !done && <>
-			<p className="mt-4">{preview.action === "delete" ? t("agent.calendarReview.deleteIntro") : t("agent.calendarReview.updateIntro")}</p>
-			<ul className="mt-2 list-disc pl-6">
+			<p className="mt-4 text-sm text-fg-body">{preview.action === "delete" ? t("agent.calendarReview.deleteIntro") : t("agent.calendarReview.updateIntro")}</p>
+			<ul className="mt-2 list-disc pl-6 text-sm text-fg">
 				{preview.events.map((event) => <li key={event.id}>{event.title} · {new Date(event.startsAt).toLocaleString()}{event.repeats ? ` · ${t("agent.calendarReview.repeats")}` : ""}</li>)}
 			</ul>
-			{preview.changes && <pre className="mt-4 overflow-x-auto rounded bg-muted p-3 text-xs">{JSON.stringify(preview.changes, null, 2)}</pre>}
+			{preview.changes && <pre className="mt-4 overflow-x-auto rounded-lg border border-line bg-surface-subtle p-3 font-mono text-xs text-fg-body">{JSON.stringify(preview.changes, null, 2)}</pre>}
 			<div className="mt-6 flex gap-2">
 				<Button onClick={confirm} disabled={busy} variant={preview.action === "delete" ? "destructive" : "default"}>{preview.action === "delete" ? t("agent.calendarReview.confirmDelete") : t("agent.calendarReview.confirmUpdate")}</Button>
 				<Button variant="outline" onClick={() => router.back()}>{t("agent.calendarReview.cancel")}</Button>

@@ -2,25 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, Check, FileWarning, HardDrive } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
+import { Alert, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Skeleton } from "@/design-system";
 import { useLanguage } from "@/components/language-provider";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { authFetch } from "@/lib/auth/client";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { AttachmentRisk } from "@/lib/email/attachment-risk";
 import type { MessageAttachmentViewerProps } from "./message-attachment-viewer-types";
 import {
 	getAttachmentFileUrl,
 	getAttachmentPreviewKind,
 } from "./message-attachment-viewer-utils";
-import { Checkbox } from "@/components/ui/checkbox";
 
 export function MessageAttachmentViewer({
 	attachment,
@@ -127,7 +118,7 @@ export function MessageAttachmentViewer({
 					<DialogDescription>{attachment.type}</DialogDescription>
 				</DialogHeader>
 
-				<div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-lg bg-neutral-100">
+				<div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-lg bg-surface-subtle">
 					{previewKind === "image" && (
 						<img
 							src={previewUrl}
@@ -139,7 +130,7 @@ export function MessageAttachmentViewer({
 						<iframe
 							src={previewUrl}
 							title={attachment.filename}
-							className="h-full w-full border-0 bg-white"
+							className="h-full w-full border-0 bg-surface"
 						/>
 					)}
 					{previewKind === "audio" && (
@@ -150,11 +141,11 @@ export function MessageAttachmentViewer({
 					)}
 					{previewKind === "text" && (
 						textError || textContent ? (
-							<pre className="h-full w-full overflow-auto whitespace-pre-wrap p-5 text-sm text-neutral-800">
+							<pre className="h-full w-full overflow-auto whitespace-pre-wrap p-5 text-sm text-fg">
 								{textError || textContent}
 							</pre>
 						) : (
-							<div className="h-full w-full space-y-3 bg-white p-5">
+							<div className="h-full w-full space-y-3 bg-surface p-5">
 								<Skeleton className="h-4 w-full" />
 								<Skeleton className="h-4 w-11/12" />
 								<Skeleton className="h-4 w-4/5" />
@@ -163,8 +154,8 @@ export function MessageAttachmentViewer({
 					)}
 					{previewKind === "unsupported" && (
 						<div className="flex flex-col items-center gap-3 px-6 text-center">
-							<FileWarning className="h-10 w-10 text-neutral-400" />
-							<p className="text-sm text-neutral-600">
+							<FileWarning className="h-10 w-10 text-fg-muted" />
+							<p className="text-sm text-fg-secondary">
 								{t("attachment.unsupported")}
 							</p>
 						</div>
@@ -172,7 +163,7 @@ export function MessageAttachmentViewer({
 				</div>
 
 				{risk && flagged && (
-					<div role="alert" className={`shrink-0 rounded-lg border p-3 text-sm ${risk.level === "blocked" ? "border-red-300 bg-red-50 text-red-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}>
+					<Alert tone={risk.level === "blocked" ? "danger" : "warning"} role="alert" className="shrink-0 p-3">
 						<p className="font-medium">{risk.level === "blocked" ? t("attachment.risk.blocked") : t("attachment.risk.warning")}</p>
 						<ul className="mt-1 list-disc pl-5">
 							{risk.reasons.map((reason) => <li key={reason}>{reason}</li>)}
@@ -181,12 +172,12 @@ export function MessageAttachmentViewer({
 							<Checkbox checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
 							{t("attachment.risk.acknowledge")}
 						</label>
-					</div>
+					</Alert>
 				)}
 
 				<div className="flex shrink-0 items-center justify-end gap-3">
-					{risk && !flagged && <span className="text-xs text-neutral-500">{t("attachment.risk.ok")}</span>}
-					{saveState === "error" && <span className="text-xs text-red-600">{t("attachment.saveToDriveFailed")}</span>}
+					{risk && !flagged && <span className="text-xs text-fg-muted">{t("attachment.risk.ok")}</span>}
+					{saveState === "error" && <span className="text-xs text-danger-text">{t("attachment.saveToDriveFailed")}</span>}
 					{user?.driveEnabled !== false && (
 						<Button
 							variant="outline"

@@ -1,5 +1,5 @@
 import type { BulkMessageAction } from "@/app/api/messages/bulk/types";
-import { confirmDestructive } from "@/components/ui/confirm-dialog";
+import { confirmDestructive } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
 import { throwIfDeleteSkipped } from "@/lib/messages/permanent-delete-utils";
 import { dispatchMessagesChanged } from "@/lib/messages/change-events";

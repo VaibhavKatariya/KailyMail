@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Loader2 } from "@/components/icons";
+import { Loader2, X } from "@/components/icons";
+import { Button } from "@/design-system";
 import { MessageActionRequestError, undoMessageAction } from "@/lib/messages/actions/client";
 import type {
 	MessageActionSkipped,
@@ -322,7 +323,7 @@ export function UndoToasts() {
 						}
 					}}
 					className={cn(
-						"pointer-events-none fixed z-30 flex max-h-[calc(100dvh-6rem)] w-[calc(100vw-3rem)] flex-col gap-2 overflow-y-auto overscroll-contain rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/60",
+						"pointer-events-none fixed z-30 flex max-h-[calc(100dvh-6rem)] w-[calc(100vw-3rem)] flex-col gap-2 overflow-y-auto overscroll-contain rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/60",
 						"inset-x-6 bottom-[max(5rem,calc(env(safe-area-inset-bottom,0px)+4.5rem))]",
 						"md:bottom-6 md:w-[min(24rem,calc(100vw-3rem))] md:[inset-inline-end:auto] md:[inset-inline-start:1.5rem]",
 					)}
@@ -353,63 +354,86 @@ export function UndoToasts() {
 								onPointerEnter={() => pauseUndoToast(entry.id, "hover")}
 								onPointerLeave={() => resumeUndoToast(entry.id, "hover")}
 								className={cn(
-									"flex items-start gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white shadow-lg ring-1 ring-black/10 backdrop-blur-sm",
-									"pointer-events-auto focus-within:ring-2 focus-within:ring-white/80",
-									failed ? "bg-red-700" : partial ? "bg-amber-800" : "bg-neutral-900/95",
+									"flex items-start gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium shadow-floating backdrop-blur-sm",
+									"pointer-events-auto focus-within:ring-2 focus-within:ring-focus/40",
+									failed
+										? "border-danger-line bg-danger-tint text-danger-text"
+										: partial
+											? "border-warning-line bg-warning-tint text-warning"
+											: "border-line bg-primary text-on-fill",
 									interactionHeld && "pointer-events-none",
 								)}
 							>
 								<div id={messageId} className="min-w-0 flex-1 py-0.5">
 									<p className="break-words">{mainText}</p>
 									{entry.context && !failed && !partial && (
-										<p className="mt-0.5 break-words text-xs font-normal text-white/80">{entry.context}</p>
+										<p className="mt-0.5 break-words text-xs font-normal text-on-fill/80">{entry.context}</p>
 									)}
 									{failed && entry.failure && (
-										<p className="mt-0.5 text-xs font-normal text-white/85">
+										<p className="mt-0.5 text-xs font-normal opacity-90">
 											{t(FAILURE_LABELS[entry.failure.kind])}
 										</p>
 									)}
 									{partial && (
-										<p className="mt-0.5 text-xs font-normal text-white/85">{label}</p>
+										<p className="mt-0.5 text-xs font-normal opacity-90">{label}</p>
 									)}
 								</div>
 								{primary && (
-									<button
+									<Button
 										type="button"
+										variant="ghost"
+										size="sm"
 										onClick={() => { if (!undoing) void undo(entry); }}
 										aria-disabled={undoing || undefined}
 										aria-describedby={messageId}
 										className={cn(
-											"inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-md bg-white/20 px-2.5 py-1 font-semibold hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900",
-											undoing && "cursor-wait opacity-70 hover:bg-white/20",
+											"inline-flex h-auto min-h-6 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold",
+											failed || partial
+												? "border border-line bg-surface text-fg hover:bg-surface-muted"
+												: "bg-surface/20 text-on-fill hover:bg-surface/30 hover:text-on-fill",
+											undoing && "cursor-wait opacity-70",
 										)}
 									>
 										{undoing && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
 										{undoing ? t("undo.undoing") : retryable ? t("undo.retry") : t("undo.button")}
-									</button>
+									</Button>
 								)}
 								{undoing ? (
-									<button
+									<Button
 										type="button"
+										variant="ghost"
+										size="icon"
 										onClick={() => hide(entry)}
 										aria-label={t("undo.hidePending")}
 										title={t("undo.hidePending")}
 										aria-describedby={messageId}
-										className="-m-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-base leading-none text-white/75 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900"
+										className={cn(
+											"-m-1 h-6 w-6 shrink-0 rounded-md",
+											failed || partial
+												? "text-current opacity-80 hover:bg-surface/60 hover:text-current hover:opacity-100"
+												: "text-on-fill/80 hover:bg-surface/15 hover:text-on-fill",
+										)}
 									>
-										<span aria-hidden="true">×</span>
-									</button>
+										<X className="h-3.5 w-3.5" aria-hidden="true" />
+									</Button>
 								) : (
-									<button
+									<Button
 										type="button"
+										variant="ghost"
+										size="icon"
 										onClick={() => dismiss(entry)}
 										data-undo-dismiss
 										aria-label={t("undo.dismiss")}
 										aria-describedby={messageId}
-										className="-m-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-base leading-none text-white/75 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900"
+										className={cn(
+											"-m-1 h-6 w-6 shrink-0 rounded-md",
+											failed || partial
+												? "text-current opacity-80 hover:bg-surface/60 hover:text-current hover:opacity-100"
+												: "text-on-fill/80 hover:bg-surface/15 hover:text-on-fill",
+										)}
 									>
-										<span aria-hidden="true">×</span>
-									</button>
+										<X className="h-3.5 w-3.5" aria-hidden="true" />
+									</Button>
 								)}
 							</div>
 						);

@@ -3,16 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label } from "@/design-system";
 import { parseAddress } from "@/lib/utils";
 import { ContactAvatarForm } from "./contact-avatar-form";
 import type { ContactDetailsRecord } from "./contact-details-types";
@@ -142,8 +133,8 @@ function ContactEditForm({
 				/>
 			</div>
 			{editing && <ContactImportedDetails details={details} address={contact.email} />}
-			{error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-			<div className="flex justify-end gap-2 border-t border-neutral-200 pt-4">
+			{error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
+			<div className="flex justify-end gap-2 border-t border-line pt-4">
 				<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
 					{t("common.cancel")}
 				</Button>
