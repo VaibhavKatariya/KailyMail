@@ -2,12 +2,30 @@ import type { OxlintConfig } from "vite-plus/lint";
 
 // Screens already on the design system. Violations in them fail the lint; elsewhere they only warn.
 const designSystemMigrated = [
-  "src/app/**/settings/inbox/page.tsx",
-  "src/app/**/activity/page.tsx",
-  "src/components/messages/message-source-dialog.tsx",
-  "src/components/message-actions/message-actions.tsx",
-  "src/components/messages/bulk-message-toolbar.tsx",
-  "src/design-system/patterns/**"
+  "src/app/**",
+  "src/components/*.tsx",
+  "src/components/accounts/**",
+  "src/components/agent/**",
+  "src/components/auth/**",
+  "src/components/compose/compose-context.tsx",
+  "src/components/compose/compose-form.tsx",
+  "src/components/compose/floating-composer.tsx",
+  "src/components/compose/new-template-dialog.tsx",
+  "src/components/compose/recipient-input.tsx",
+  "src/components/compose/recipient-suggestions.tsx",
+  "src/components/compose/rich-text-editor.tsx",
+  "src/components/compose/schedule-send-menu.tsx",
+  "src/components/compose/template-menu.tsx",
+  "src/components/contacts/**",
+  "src/components/follow-ups/**",
+  "src/components/mail-search/**",
+  "src/components/message-actions/**",
+  "src/components/messages/**",
+  "src/components/settings/**",
+  "src/components/shortcuts/**",
+  "src/components/subscriptions/**",
+  "src/design-system/patterns/**",
+  "src/design-system/gallery/**",
 ];
 
 function designSystemRules(level: "off" | "warn" | "error") {

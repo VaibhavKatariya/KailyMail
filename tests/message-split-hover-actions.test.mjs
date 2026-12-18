@@ -47,6 +47,7 @@ export function DialogHeader({ children }) { return React.createElement("div", n
 export function DialogDescription({ children }) { return React.createElement("div", null, children); }
 export function DialogTitle({ children }) { return React.createElement("h2", null, children); }
 export function Input(props) { return React.createElement("input", props); }
+export function Label({ children, ...props }) { return React.createElement("label", props, children); }
 export function Skeleton(props) { return React.createElement("div", props); }
 export function Checkbox({ className, ...props }) { return React.createElement("input", { type: "checkbox", className, ...props }); }
 export async function confirmDestructive(message) {
@@ -137,7 +138,7 @@ await build({
 		name: "message-row-actions-stubs",
 		setup(b) {
 			b.onResolve({ filter: /.*/ }, (args) => {
-				if (args.path.startsWith("@/components/ui/")) return { path: "ui", namespace: "test-stub" };
+				if (args.path === "@/design-system" || args.path.startsWith("@/components/ui/")) return { path: "ui", namespace: "test-stub" };
 				if (args.path === "@/components/language-provider") return { path: "language", namespace: "test-stub" };
 				if (args.path === "@/components/icons") return { path: "icons", namespace: "test-stub" };
 				if (args.path === "@/components/message-actions/action-menu") return { path: "action-menu", namespace: "test-stub" };
@@ -572,7 +573,7 @@ await build({
 			b.onResolve({ filter: /.*/ }, (args) => {
 				const mockPath = pageMocks.has(args.path) ? args.path : relativeMocks.get(args.path);
 				if (mockPath) return { path: mockPath, namespace: "test-stub" };
-				if (args.path.startsWith("@/components/ui/")) return { path: "ui", namespace: "test-stub" };
+				if (args.path === "@/design-system" || args.path.startsWith("@/components/ui/")) return { path: "ui", namespace: "test-stub" };
 				if (args.path === "@/components/icons") return { path: "icons", namespace: "test-stub" };
 				return undefined;
 			});
@@ -706,7 +707,7 @@ test("the compact list exposes actions only beside an open desktop reader", asyn
 	assert.ok(rowActions(open.container, "m2"), "every eligible row can be acted on from the list");
 	assert.match(
 		rowActions(open.container, "m2").parentElement.className,
-		/focus-within:\[--row-bg:var\(--color-neutral-50\)\]/,
+		/focus-within:\[--row-bg:var\(--ds-canvas-hover\)\]/,
 		"keyboard focus uses the same row surface as the rail",
 	);
 

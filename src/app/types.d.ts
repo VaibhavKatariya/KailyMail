@@ -1,6 +1,6 @@
 import type { TranslationKey } from "@/lib/i18n/types";
 import type { LucideIcon } from "@/components/icons";
-import type { ButtonProps } from "@/components/ui/button";
+import type { ButtonProps } from "@/design-system";
 import type { MailboxSelectorUser } from "@/components/mailbox-selector-types";
 import type { ReactNode } from "react";
 

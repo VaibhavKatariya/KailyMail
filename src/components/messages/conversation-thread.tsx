@@ -200,7 +200,7 @@ export function ConversationMessageCard({
 	return (
 		<article data-message-id={message.id} className={cn("bg-surface transition-colors px-3 sm:pl-0 sm:pr-6", !expanded && "hover:bg-canvas-hover")}>
 			<div className="w-full">
-				<div className="flex w-full items-start gap-x-3 py-3 sm:pl-[78px]">
+				<div className="flex w-full items-start gap-x-3 py-3 sm:pl-20">
 					{/* A div, because a button cannot contain the details chevron. */}
 					<div
 						role="button"

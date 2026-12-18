@@ -385,7 +385,7 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
           {canUnsubscribe && !unsubBannerDismissed && (
             <MailingListBanner messageId={message.id} onDismiss={dismissUnsubBanner} />
           )}
-          <div className="flex items-start justify-between gap-x-3 px-4 pb-2 sm:px-0 sm:pl-[78px]">
+          <div className="flex items-start justify-between gap-x-3 px-4 pb-2 sm:px-0 sm:pl-20">
             <div className="flex min-w-0 flex-1 items-start gap-3">
               <ContactAvatar
                 mailboxId={message.mailboxId}

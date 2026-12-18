@@ -14,6 +14,7 @@ export function DialogContent({children}) { return createPortal(React.createElem
 export function DialogHeader({children}) { return React.createElement("div", {}, children); }
 export function DialogTitle({children}) { return React.createElement("h2", {}, children); }
 export function DialogFooter({children}) { return React.createElement("div", {}, children); }
+export const zLayer = { popover: "z-30", modal: "z-40", toast: "z-50", tooltip: "z-50" };
 `;
 const language = `export function useLanguage() { return { t: (key) => key }; }`;
 
@@ -33,11 +34,7 @@ test("submitting the new-template dialog does not submit the surrounding compose
 	globalThis.__fetchLog = [];
 	const { NewTemplateDialog } = await loadComponent("src/components/compose/new-template-dialog.tsx", {
 		"@/components/language-provider": language,
-		"@/components/ui/button": passthroughUi,
-		"@/components/ui/dialog": passthroughUi,
-		"@/components/ui/input": passthroughUi,
-		"@/components/ui/label": passthroughUi,
-		"@/components/ui/textarea": passthroughUi,
+		"@/design-system": passthroughUi,
 		"@/lib/auth/client": `export async function authFetch(url) { globalThis.__fetchLog.push(url); return { ok: true, async json() { return {}; } }; }`,
 	});
 	let composerSubmits = 0;
@@ -54,6 +51,7 @@ test("notes popover closes on Escape inside it, but not from a dialog opened ove
 	const { MessageNotesPopover } = await loadComponent("src/components/messages/message-notes-popover.tsx", {
 		"@/components/icons": `export function Note() { return null; }`,
 		"@/components/language-provider": language,
+		"@/design-system": passthroughUi,
 		"./conversation-notes-context": `
 import React from "react";
 export function ConversationNotesProvider({children}) { return children; }
@@ -83,7 +81,7 @@ test("bulk bar asks before deleting forever and does nothing when declined", asy
 	globalThis.__bulk = { calls: [], confirmed: [], answer: false };
 	const { BulkMessageActionBar } = await loadComponent("src/components/messages/bulk-message-action-bar.tsx", {
 		"@/components/language-provider": language,
-		"@/components/ui/confirm-dialog": `export async function confirmDestructive(text) { globalThis.__bulk.confirmed.push(text); return globalThis.__bulk.answer; }`,
+		"@/design-system": `export async function confirmDestructive(text) { globalThis.__bulk.confirmed.push(text); return globalThis.__bulk.answer; }`,
 		"./bulk-message-toolbar": `
 import React from "react";
 export function BulkMessageToolbar({ onAction }) { return React.createElement("button", { "data-delete": true, onClick: () => onAction("delete") }, "Delete forever"); }`,
