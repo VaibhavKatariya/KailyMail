@@ -76,6 +76,11 @@ export async function uploadManagedAccountAvatar(accountId: string, file: File):
 	if (!response.ok) throw new Error("Unable to update avatar");
 }
 
+export async function deleteManagedAccountAvatar(accountId: string): Promise<void> {
+	const response = await authFetch(`/api/accounts/${accountId}/avatar`, { method: "DELETE" });
+	if (!response.ok) throw new Error("Unable to remove profile picture");
+}
+
 export function getManagedAccountAvatarUrl(accountId: string, version: number): string {
 	return `/api/accounts/${accountId}/avatar${version ? `?v=${version}` : ""}`;
 }

@@ -190,6 +190,19 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 		function onAvatarChanged(event: Event) {
 			clearCurrentUserCache();
 			const detail = (event as CustomEvent<ProfileAvatarChangedDetail>).detail;
+			if (detail?.url === null) {
+				setHasAvatar(false);
+				setMailboxAvatarUrls((current) => {
+					const next = { ...current };
+					for (const mailbox of mailboxes) {
+						if (isIdentityMailbox(mailbox)) {
+							delete next[mailbox.id];
+						}
+					}
+					return next;
+				});
+				return;
+			}
 			setAvatarUrl(detail?.url ?? getProfileAvatarUrl());
 			setHasAvatar(true);
 			setMailboxAvatarUrls((current) => {
@@ -222,11 +235,18 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 	useEffect(() => {
 		function onMailboxAvatarChanged(event: Event) {
 			const detail = (event as CustomEvent<MailboxAvatarChangedDetail>).detail;
-			if (!detail?.mailboxId || !detail.url) return;
-			setMailboxAvatarUrls((current) => ({
-				...current,
-				[detail.mailboxId]: detail.url,
-			}));
+			if (!detail?.mailboxId) return;
+			setMailboxAvatarUrls((current) => {
+				if (detail.url === null) {
+					const next = { ...current };
+					delete next[detail.mailboxId];
+					return next;
+				}
+				return {
+					...current,
+					[detail.mailboxId]: detail.url,
+				};
+			});
 		}
 
 		window.addEventListener(MAILBOX_AVATAR_CHANGED_EVENT, onMailboxAvatarChanged);

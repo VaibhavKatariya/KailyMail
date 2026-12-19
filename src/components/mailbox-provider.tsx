@@ -21,8 +21,10 @@ import {
 } from "@/lib/auth/client";
 import { PROFILE_NAME_CHANGED_EVENT } from "@/lib/profile/name-client";
 import { PROFILE_AVATAR_CHANGED_EVENT } from "@/lib/profile/avatar-client";
+import { MAILBOX_AVATAR_CHANGED_EVENT } from "@/lib/mailboxes/avatar-client";
+import type { MailboxAvatarChangedDetail } from "@/lib/mailboxes/avatar-client-types";
 import type { AuthSessionChangedDetail } from "@/lib/auth/client-types";
-import type { ProfileNameChangedDetail } from "@/lib/profile/types";
+import type { ProfileAvatarChangedDetail, ProfileNameChangedDetail } from "@/lib/profile/types";
 
 export type MailboxOption = {
 	id: string;
@@ -139,18 +141,37 @@ export function MailboxProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	useEffect(() => {
-		function updatePersonalMailboxAvatars() {
+		function updatePersonalMailboxAvatars(event: Event) {
+			const detail = (event as CustomEvent<ProfileAvatarChangedDetail>).detail;
+			const hasAvatar = detail?.url !== null;
 			clearMailboxesCache();
 			setMailboxes((items) => items.map((mailbox) => (
-				isIdentityMailbox(mailbox) ? { ...mailbox, hasAvatar: true } : mailbox
+				isIdentityMailbox(mailbox) ? { ...mailbox, hasAvatar } : mailbox
 			)));
 			setSelectedMailboxState((mailbox) => (
-				mailbox && isIdentityMailbox(mailbox) ? { ...mailbox, hasAvatar: true } : mailbox
+				mailbox && isIdentityMailbox(mailbox) ? { ...mailbox, hasAvatar } : mailbox
+			));
+		}
+
+		function updateMailboxAvatar(event: Event) {
+			const detail = (event as CustomEvent<MailboxAvatarChangedDetail>).detail;
+			if (!detail?.mailboxId) return;
+			const hasAvatar = detail.url !== null;
+			clearMailboxesCache();
+			setMailboxes((items) => items.map((mailbox) => (
+				mailbox.id === detail.mailboxId ? { ...mailbox, hasAvatar } : mailbox
+			)));
+			setSelectedMailboxState((mailbox) => (
+				mailbox?.id === detail.mailboxId ? { ...mailbox, hasAvatar } : mailbox
 			));
 		}
 
 		window.addEventListener(PROFILE_AVATAR_CHANGED_EVENT, updatePersonalMailboxAvatars);
-		return () => window.removeEventListener(PROFILE_AVATAR_CHANGED_EVENT, updatePersonalMailboxAvatars);
+		window.addEventListener(MAILBOX_AVATAR_CHANGED_EVENT, updateMailboxAvatar);
+		return () => {
+			window.removeEventListener(PROFILE_AVATAR_CHANGED_EVENT, updatePersonalMailboxAvatars);
+			window.removeEventListener(MAILBOX_AVATAR_CHANGED_EVENT, updateMailboxAvatar);
+		};
 	}, []);
 
 	const setSelectedMailbox = useCallback((mb: MailboxOption | null) => {

@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { domains, mailboxes, users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/cookies";
 import { getEnv } from "@/lib/cloudflare";
-import { getAvatarImageResponse, getOptimizedAvatarFiles, storeAvatarImages } from "@/lib/avatar-images";
+import { deleteAvatarImages, getAvatarImageResponse, getOptimizedAvatarFiles, storeAvatarImages } from "@/lib/avatar-images";
 import { getMailboxSettingsAccess } from "@/lib/mailboxes/settings-access";
 import { avatarKeyFor } from "@/app/api/profile/avatar/utils";
 import { tracksAccountIdentity } from "@/lib/profile/identity-utils";
@@ -89,6 +89,51 @@ export async function POST(request: Request, { params }: MailboxAvatarRouteParam
 		});
 	} else {
 		await db.update(mailboxes).set({ avatarKey: key }).where(eq(mailboxes.id, id));
+	}
+	return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(request: Request, { params }: MailboxAvatarRouteParams) {
+	const { id } = await params;
+	const env = getEnv();
+	const user = await requireUser(env, request);
+	const db = getDb(env);
+	const access = await getMailboxSettingsAccess(env, user, id);
+	if (!access?.canManage) {
+		return NextResponse.json({ error: "Mailbox not found" }, { status: 404 });
+	}
+
+	const [mailbox] = await db
+		.select({
+			userId: mailboxes.userId,
+			avatarKey: mailboxes.avatarKey,
+			type: mailboxes.type,
+			localPart: mailboxes.localPart,
+			hostname: domains.hostname,
+			ownerName: users.name,
+			ownerEmail: users.email,
+			ownerAvatarKey: users.avatarKey,
+		})
+		.from(mailboxes)
+		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
+		.innerJoin(users, eq(mailboxes.userId, users.id))
+		.where(eq(mailboxes.id, id))
+		.limit(1);
+	if (!mailbox) return NextResponse.json({ error: "Mailbox not found" }, { status: 404 });
+
+	const identity = tracksAccountIdentity(mailbox, mailbox.ownerEmail);
+	const key = identity ? mailbox.ownerAvatarKey : mailbox.avatarKey;
+	if (key) {
+		await deleteAvatarImages(env.BUCKET, key);
+	}
+	if (identity) {
+		await syncPersonalIdentity(db, {
+			userId: mailbox.userId,
+			name: mailbox.ownerName,
+			avatarKey: null,
+		});
+	} else {
+		await db.update(mailboxes).set({ avatarKey: null }).where(eq(mailboxes.id, id));
 	}
 	return NextResponse.json({ ok: true });
 }

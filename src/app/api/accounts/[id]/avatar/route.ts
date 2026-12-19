@@ -2,8 +2,9 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
-import { getAvatarImageResponse, getOptimizedAvatarFiles, storeAvatarImages } from "@/lib/avatar-images";
+import { deleteAvatarImages, getAvatarImageResponse, getOptimizedAvatarFiles, storeAvatarImages } from "@/lib/avatar-images";
 import { avatarKeyFor } from "@/app/api/profile/avatar/utils";
+import { syncPersonalIdentity } from "@/lib/profile/sync";
 import type { AccountRouteParams } from "../types";
 import { getManagedAccount } from "./utils";
 import { requireTeamAdmin } from "../../utils";
@@ -29,5 +30,21 @@ export async function POST(request: Request, { params }: AccountRouteParams) {
 	const key = avatarKeyFor(account.id);
 	await storeAvatarImages(access.env.BUCKET, key, images.full, images.preview);
 	await getDb(access.env).update(users).set({ avatarKey: key }).where(eq(users.id, account.id));
+	return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(request: Request, { params }: AccountRouteParams) {
+	const { id } = await params;
+	const { access, account } = await getManagedAccount(request, id);
+	if (access.error) return access.error;
+	if (!account) return NextResponse.json({ error: "Account not found" }, { status: 404 });
+	if (account.avatarKey) {
+		await deleteAvatarImages(access.env.BUCKET, account.avatarKey);
+	}
+	await syncPersonalIdentity(getDb(access.env), {
+		userId: account.id,
+		name: account.name,
+		avatarKey: null,
+	});
 	return NextResponse.json({ ok: true });
 }
