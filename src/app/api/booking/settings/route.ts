@@ -8,7 +8,19 @@ import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { normalizeBookingUsername } from "@/lib/booking/utils";
 import { getEnv } from "@/lib/cloudflare";
 import { calendarAccessError } from "@/lib/calendar/api-auth";
+import { ensureBookingUsername } from "@/lib/booking/username";
 import type { BookingSettingsInput } from "./types";
+
+export async function GET(request: Request) {
+	const env = getEnv();
+	const user = await getCurrentUser(env, request);
+	if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+	const denied = calendarAccessError(user);
+	if (denied) return denied;
+	if (user.role !== "admin") return NextResponse.json({ error: "Only administrators can manage booking usernames." }, { status: 403 });
+	const username = await ensureBookingUsername(env, user.id, user.email);
+	return NextResponse.json({ username });
+}
 
 export async function PATCH(request: Request) {
 	const env = getEnv();

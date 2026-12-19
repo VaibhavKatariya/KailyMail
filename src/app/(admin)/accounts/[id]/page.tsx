@@ -8,6 +8,7 @@ import { Button, Input, Label, PageHeader, Panel, Switch } from "@/design-system
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import { useSecurityStatus } from "@/components/settings/security-status-store";
 import { StepUpDialog } from "@/components/settings/step-up-dialog";
+import { BookingUsernameSection } from "./booking-username-section";
 import type { ManagedAccount } from "./types";
 import {
 	fetchManagedAccount,
@@ -148,6 +149,9 @@ export default function AccountDetailsPage() {
 					)}
 				</section>
 			</Panel>
+			{account.isCurrentUser && account.role === "admin" && account.calendarEnabled && (
+				<BookingUsernameSection />
+			)}
 			<StepUpDialog
 				open={confirmingForwarding}
 				hasPassword={securityStatus?.passwordSet ?? true}

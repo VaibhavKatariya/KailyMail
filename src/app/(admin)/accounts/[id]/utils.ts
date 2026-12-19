@@ -118,3 +118,25 @@ export async function removeManagedMailbox(mailboxId: string): Promise<void> {
 	const data = (await response.json()) as { error?: string };
 	if (!response.ok) throw new Error(data.error ?? "Unable to remove mailbox");
 }
+
+export async function fetchBookingUsername(): Promise<string> {
+	const response = await authFetch("/api/booking/settings");
+	const data = (await response.json()) as { username?: string; error?: string };
+	if (!response.ok || typeof data.username !== "string") {
+		throw new Error(data.error ?? "Unable to load booking username");
+	}
+	return data.username;
+}
+
+export async function updateBookingUsername(username: string): Promise<string> {
+	const response = await authFetch("/api/booking/settings", {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ username }),
+	});
+	const data = (await response.json()) as { username?: string; error?: string };
+	if (!response.ok || typeof data.username !== "string") {
+		throw new Error(data.error ?? "Unable to update booking username");
+	}
+	return data.username;
+}

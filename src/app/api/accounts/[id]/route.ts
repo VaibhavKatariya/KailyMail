@@ -44,6 +44,7 @@ export async function GET(request: Request, { params }: AccountRouteParams) {
 			editable: canManageUserAccount(actor, account),
 			canChangeRole: isPrimaryAdmin(actor),
 			canTransferPrimary: isPrimaryAdmin(actor) && !account.isPrimaryAdmin && !account.disabled,
+			isCurrentUser: actor.id === account.id,
 		},
 	});
 }
