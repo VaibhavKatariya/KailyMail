@@ -479,7 +479,7 @@ export default function CalendarPage() {
   const activeEventId = draggedEvent?.id ?? resizingEvent?.id ?? null;
 
   return (
-    <div className={clsx("flex h-full min-h-0 flex-col bg-canvas pl-3 max-md:pl-0 lg:flex-row transition-[gap] duration-200 ease-in-out motion-reduce:transition-none", minimal ? "gap-0" : "gap-3")}>
+    <div className={clsx("flex h-full min-h-0 flex-col bg-canvas pl-3 max-md:pl-0 lg:flex-row lg:pt-3 lg:pb-3 lg:pr-3 transition-[gap] duration-200 ease-in-out motion-reduce:transition-none", minimal ? "gap-0" : "gap-3")}>
       <Toaster position="bottom-left" />
       <h1 className="sr-only">{t("account.calendar")}</h1>
       {loading && <RouteLoadingBarPortal />}
@@ -559,7 +559,7 @@ export default function CalendarPage() {
       )}
       <UpcomingSidebar events={events} onSelect={editEvent} />
 
-      <section aria-busy={loading} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-t-xl border border-line bg-surface">
+      <section aria-busy={loading} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-t-xl lg:rounded-xl border border-line bg-surface">
         <div className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain">
           {view === "month" ? (
             <MonthGrid month={visibleDate} today={today} events={events} currentTime={currentTime}
