@@ -10,7 +10,7 @@ import type { FieldProps } from "./types";
  */
 export function Field({ label, htmlFor, hint, spacing = "sm", children, className }: FieldProps) {
 	return (
-		<div className={cn(spacing === "sm" ? "space-y-1.5" : "space-y-2", className)}>
+		<div className={cn("flex flex-col", spacing === "sm" ? "gap-1.5" : "gap-2", className)}>
 			<Label htmlFor={htmlFor}>{label}</Label>
 			{children}
 			{hint && <p className="text-sm text-fg-muted">{hint}</p>}

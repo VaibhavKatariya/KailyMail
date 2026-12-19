@@ -143,7 +143,7 @@ export default function AccountMailboxesPage() {
                     required
                   />
                 </div>
-                <div className="min-w-0 space-y-2">
+                <div className="flex min-w-0 flex-col gap-2">
                   <Label htmlFor="inbox-domain">{t("account.mailboxes.domain")}</Label>
                   <Select
                     id="inbox-domain"
