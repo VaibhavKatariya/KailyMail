@@ -102,7 +102,7 @@ export default function PublicBookingEventPage() {
 		} finally { setSubmitting(false); }
 	}
 
-	return <main className="page-transition-enter min-h-dvh bg-canvas p-4 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-fg max-sm:pr-[env(safe-area-inset-right)] max-sm:pb-[env(safe-area-inset-bottom)] max-sm:pl-[env(safe-area-inset-left)] sm:px-[max(1.5rem,env(safe-area-inset-left))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] lg:h-dvh lg:overflow-hidden lg:pb-[env(safe-area-inset-bottom)]">
+	return <main className="page-transition-enter min-h-dvh bg-canvas p-4 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] text-fg max-sm:pr-[env(safe-area-inset-right)] max-sm:pb-[env(safe-area-inset-bottom)] max-sm:pl-[env(safe-area-inset-left)] sm:px-[max(1.5rem,env(safe-area-inset-left))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] lg:h-dvh lg:overflow-hidden lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
 		<div className="mx-auto max-w-[1500px] lg:flex lg:h-full lg:min-h-0 lg:flex-col">
 			{loading && <RouteLoadingBar />}
 			{selectedSlot && !done ? <Button type="button" variant="ghost" size="sm" onClick={() => { setSelectedSlot(null); setError(""); writeBookingPageSelection(selectedDate, null, timeZone, true); }} className="mb-5 self-start text-fg-body hover:text-accent max-sm:ml-4"><ArrowLeft className="h-4 w-4" />{t("public.backToCalendar")}</Button> : <Link href={username ? `/c/${username}` : `/book/${userId}`} className="mb-5 inline-flex items-center gap-2 self-start text-sm font-medium text-fg-body hover:text-accent max-sm:ml-4"><ArrowLeft className="h-4 w-4" />{t("public.allMeetings")}</Link>}
