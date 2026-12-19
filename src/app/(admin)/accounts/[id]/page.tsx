@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Upload } from "@/components/icons";
+import { Trash2, Upload } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Button, Input, Label, PageHeader, Panel, Switch } from "@/design-system";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
@@ -10,7 +10,9 @@ import { useSecurityStatus } from "@/components/settings/security-status-store";
 import { StepUpDialog } from "@/components/settings/step-up-dialog";
 import { BookingUsernameSection } from "./booking-username-section";
 import type { ManagedAccount } from "./types";
+import { dispatchProfileAvatarChanged } from "@/lib/profile/avatar-client";
 import {
+	deleteManagedAccountAvatar,
 	fetchManagedAccount,
 	getManagedAccountAvatarUrl,
 	saveManagedAccount,
@@ -69,9 +71,27 @@ export default function AccountDetailsPage() {
 		try {
 			await uploadManagedAccountAvatar(account.id, file);
 			setAccount({ ...account, hasAvatar: true });
-			setAvatarVersion(Date.now());
+			const version = Date.now();
+			setAvatarVersion(version);
+			if (account.isCurrentUser) {
+				dispatchProfileAvatarChanged(`/api/profile/avatar?v=${version}`);
+			}
 		} catch (error) {
 			setMessage(error instanceof Error ? error.message : t("account.avatarFailed"));
+		}
+	}
+
+	async function removeAvatar() {
+		if (!account) return;
+		try {
+			await deleteManagedAccountAvatar(account.id);
+			setAccount({ ...account, hasAvatar: false });
+			setAvatarVersion(0);
+			if (account.isCurrentUser) {
+				dispatchProfileAvatarChanged(null);
+			}
+		} catch (error) {
+			setMessage(error instanceof Error ? error.message : t("avatar.removeFailed"));
 		}
 	}
 
@@ -95,13 +115,27 @@ export default function AccountDetailsPage() {
 							)}
 						</span>
 						{account.editable && (
-							<Label className="cursor-pointer">
-								<span className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-fg transition-colors hover:bg-surface-muted">
-									<Upload className="h-4 w-4" />
-									{t("account.changeAvatar")}
-								</span>
-								<Input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => void uploadAvatar(event.target.files?.[0])} />
-							</Label>
+							<div className="flex flex-wrap items-center gap-2">
+								<Label className="cursor-pointer">
+									<span className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-fg transition-colors hover:bg-surface-muted">
+										<Upload className="h-4 w-4" />
+										{t("account.changeAvatar")}
+									</span>
+									<Input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => void uploadAvatar(event.target.files?.[0])} />
+								</Label>
+								{account.hasAvatar && (
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										onClick={() => void removeAvatar()}
+										className="h-9 gap-2 text-danger-text hover:bg-danger-tint hover:text-danger-text"
+									>
+										<Trash2 className="h-4 w-4" />
+										{t("avatar.remove")}
+									</Button>
+								)}
+							</div>
 						)}
 					</div>
 					<div className="space-y-2">

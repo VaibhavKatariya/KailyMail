@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, LoaderCircle, User } from "@/components/icons";
+import { Camera, LoaderCircle, Trash2, User } from "@/components/icons";
 import { authFetch } from "@/lib/auth/client";
 import { getAvatarColorStyle } from "@/lib/avatar-colors";
 import {
@@ -14,6 +14,8 @@ import { Button, Input } from "@/design-system";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import type { ProfileAvatarFormProps, ProfileAvatarSessionResponse } from "./types";
 import {
+	deleteMailboxProfileAvatar,
+	deleteProfileAvatar,
 	getMailboxProfileAvatarUrl,
 	PROFILE_AVATAR_ACCEPT,
 	uploadMailboxProfileAvatar,
@@ -94,6 +96,29 @@ export function ProfileAvatarForm({
 		}
 	}
 
+	async function onRemove() {
+		setBusy(true);
+		setStatus(null);
+		try {
+			if (mailboxId) {
+				await deleteMailboxProfileAvatar(mailboxId);
+			} else {
+				await deleteProfileAvatar();
+			}
+			setAvatarUrl(mailboxId ? `/api/mailboxes/${mailboxId}/avatar` : "/api/profile/avatar");
+			setHasAvatar(false);
+			if (mailboxId) {
+				dispatchMailboxAvatarChanged(mailboxId, null);
+			} else {
+				dispatchProfileAvatarChanged(null);
+			}
+		} catch (error) {
+			setStatus(error instanceof Error ? error.message : t("avatar.removeFailed"));
+		} finally {
+			setBusy(false);
+		}
+	}
+
 	return (
 		<div className="flex flex-col items-start gap-2">
 			<Input
@@ -136,6 +161,19 @@ export function ProfileAvatarForm({
 					)}
 				</span>
 			</Button>
+			{hasAvatar && (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					onClick={() => void onRemove()}
+					disabled={busy}
+					className="gap-1.5 text-danger-text hover:bg-danger-tint hover:text-danger-text"
+				>
+					<Trash2 className="h-3.5 w-3.5" />
+					{t("avatar.remove")}
+				</Button>
+			)}
 			{status && <p role="alert" className="max-w-xs text-xs text-danger-text">{status}</p>}
 		</div>
 	);

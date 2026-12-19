@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, LoaderCircle, User } from "@/components/icons";
+import { Camera, LoaderCircle, Trash2, User } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { dispatchMailboxAvatarChanged } from "@/lib/mailboxes/avatar-client";
 import { Button, Input } from "@/design-system";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import type { MailboxAvatarFormProps } from "./types";
 import {
+	deleteMailboxAvatar,
 	getMailboxAvatarUrl,
 	MAILBOX_AVATAR_ACCEPT,
 	uploadMailboxAvatar,
@@ -63,6 +64,22 @@ export default function MailboxAvatarForm({
 		}
 	}
 
+	async function onRemove() {
+		setBusy(true);
+		setStatus(null);
+		try {
+			await deleteMailboxAvatar(mailboxId);
+			setAvatarUrl(`/api/mailboxes/${mailboxId}/avatar`);
+			setHasAvatar(false);
+			dispatchMailboxAvatarChanged(mailboxId, null);
+			await queryClient.invalidateQueries({ queryKey: ["mailboxes"] });
+		} catch (error) {
+			setStatus(error instanceof Error ? error.message : t("avatar.removeFailed"));
+		} finally {
+			setBusy(false);
+		}
+	}
+
 	return (
 		<div className="flex flex-col items-start gap-2">
 			<Input
@@ -103,6 +120,19 @@ export default function MailboxAvatarForm({
 					)}
 				</span>
 			</Button>
+			{hasAvatar && (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					onClick={() => void onRemove()}
+					disabled={busy}
+					className="gap-1.5 text-danger-text hover:bg-danger-tint hover:text-danger-text"
+				>
+					<Trash2 className="h-3.5 w-3.5" />
+					{t("avatar.remove")}
+				</Button>
+			)}
 			{status && <p role="alert" className="max-w-xs text-xs text-danger-text">{status}</p>}
 		</div>
 	);

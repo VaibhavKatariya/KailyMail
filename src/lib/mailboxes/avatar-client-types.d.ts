@@ -1,4 +1,4 @@
 export type MailboxAvatarChangedDetail = {
 	mailboxId: string;
-	url: string;
+	url: string | null;
 };

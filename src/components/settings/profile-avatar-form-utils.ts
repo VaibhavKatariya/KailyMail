@@ -44,3 +44,22 @@ export async function uploadMailboxProfileAvatar(mailboxId: string, file: File):
 	const data = (await response.json().catch(() => null)) as ProfileAvatarUploadResponse | null;
 	throw new Error(data?.error ?? "Upload failed");
 }
+
+export async function deleteProfileAvatar(): Promise<void> {
+	const response = await authFetch("/api/profile/avatar", { method: "DELETE" });
+	if (response.ok) return;
+
+	const data = (await response.json().catch(() => null)) as ProfileAvatarUploadResponse | null;
+	throw new Error(data?.error ?? "Unable to remove profile picture");
+}
+
+export async function deleteMailboxProfileAvatar(mailboxId: string): Promise<void> {
+	const response = await authFetch(`/api/mailboxes/${mailboxId}/avatar`, { method: "DELETE" });
+	if (response.ok) {
+		clearMailboxesCache();
+		return;
+	}
+
+	const data = (await response.json().catch(() => null)) as ProfileAvatarUploadResponse | null;
+	throw new Error(data?.error ?? "Unable to remove profile picture");
+}

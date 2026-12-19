@@ -1,5 +1,5 @@
 export type ProfileAvatarChangedDetail = {
-	url: string;
+	url: string | null;
 };
 
 export type ProfileNameChangedDetail = {
