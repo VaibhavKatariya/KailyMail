@@ -40,6 +40,7 @@ import {
 import { headerToRecipients, isValidRecipient, mergeRecipients, recipientsToHeader } from "./recipient-utils";
 import type { ComposeAttachment, ComposeStoredAttachment, ComposeThreading } from "./types";
 import type { ComposeAttachmentPolicy } from "./attachment-policy-types";
+import type { ParsedMailto } from "@/lib/compose/mailto";
 
 type Toast = { type: "success" | "error"; message: string } | null;
 
@@ -47,12 +48,18 @@ export function ComposeForm({
 	mode = "page",
 	draftIdToLoad,
 	initialTo,
+	initialMailto,
+	mailtoKey,
 	onClose,
 }: {
 	mode?: "page" | "popup";
 	draftIdToLoad?: string | null;
 	/** Recipients a fresh composer starts with, e.g. from the Contacts page. */
 	initialTo?: string[] | null;
+	/** Parsed `mailto:` URI fields handed in by the `/compose` route. */
+	initialMailto?: ParsedMailto | null;
+	/** Raw `mailto` query parameter string so each URI is applied at most once. */
+	mailtoKey?: string | null;
 	onClose?: () => void;
 }) {
 	const { t } = useLanguage();
@@ -65,16 +72,17 @@ export function ComposeForm({
 	const [saveFailed, setSaveFailed] = useState(false);
 	const [agentRevision, setAgentRevision] = useState<number | null>(null);
 	const [agentReview, setAgentReview] = useState<{ approvalId: string; snapshot: ReviewSnapshot } | null>(null);
-	// Recipients handed in by the caller (Contacts "Send email", etc.) seed a fresh composer.
-	const [to, setTo] = useState<string[]>(() => (draftIdToLoad ? [] : mergeRecipients([], initialTo ?? [])));
-	const [cc, setCc] = useState<string[]>([]);
-	const [bcc, setBcc] = useState<string[]>([]);
-	const [showCc, setShowCc] = useState(false);
-	const [showBcc, setShowBcc] = useState(false);
+	// Recipients handed in by the caller (Contacts "Send email", `mailto:`, etc.) seed a fresh composer.
+	const seedMailto = draftIdToLoad ? null : (initialMailto ?? null);
+	const [to, setTo] = useState<string[]>(() => (draftIdToLoad ? [] : mergeRecipients(seedMailto?.to ?? [], initialTo ?? [])));
+	const [cc, setCc] = useState<string[]>(() => seedMailto?.cc ?? []);
+	const [bcc, setBcc] = useState<string[]>(() => seedMailto?.bcc ?? []);
+	const [showCc, setShowCc] = useState(() => (seedMailto?.cc.length ?? 0) > 0);
+	const [showBcc, setShowBcc] = useState(() => (seedMailto?.bcc.length ?? 0) > 0);
 	const [threading, setThreading] = useState<ComposeThreading | null>(null);
-	const [subject, setSubject] = useState("");
+	const [subject, setSubject] = useState(() => seedMailto?.subject ?? "");
 	// The body is HTML; quoted/forwarded content is kept aside and folded.
-	const [html, setHtml] = useState("");
+	const [html, setHtml] = useState(() => (seedMailto?.body ? textToHtml(seedMailto.body) : ""));
 	const [quotedHtml, setQuotedHtml] = useState<string | null>(null);
 	const [attachments, setAttachments] = useState<ComposeAttachment[]>([]);
 	// Attachments the draft already holds server-side (a forwarded message's files).
@@ -138,6 +146,37 @@ export function ComposeForm({
 	const attachmentInput = useRef<HTMLInputElement | null>(null);
 	const fileDragDepth = useRef(0);
 	const previousSignature = useRef("");
+	const appliedMailtoKey = useRef<string | null>(seedMailto ? (mailtoKey ?? null) : null);
+
+	// Apply a `mailto:` URI that arrives after mount without overwriting anything the user already typed.
+	useEffect(() => {
+		if (draftIdToLoad || !initialMailto || !mailtoKey) return;
+		if (appliedMailtoKey.current === mailtoKey) return;
+		appliedMailtoKey.current = mailtoKey;
+
+		if (initialMailto.to.length > 0) {
+			setTo((current) => (current.length > 0 ? current : mergeRecipients(current, initialMailto.to)));
+		}
+		if (initialMailto.cc.length > 0) {
+			setCc((current) => (current.length > 0 ? current : mergeRecipients(current, initialMailto.cc)));
+			setShowCc(true);
+		}
+		if (initialMailto.bcc.length > 0) {
+			setBcc((current) => (current.length > 0 ? current : mergeRecipients(current, initialMailto.bcc)));
+			setShowBcc(true);
+		}
+		if (initialMailto.subject) {
+			setSubject((current) => (current.trim().length > 0 ? current : initialMailto.subject));
+		}
+		if (initialMailto.body) {
+			setHtml((current) => {
+				const currentText = htmlToPlainText(current).trim();
+				const signatureText = htmlToPlainText(applyMailboxSignatureHtml("", "", selectedMailbox?.signature)).trim();
+				if (currentText && currentText !== signatureText) return current;
+				return applyMailboxSignatureHtml(textToHtml(initialMailto.body), "", previousSignature.current);
+			});
+		}
+	}, [draftIdToLoad, initialMailto, mailtoKey, selectedMailbox?.signature]);
 
 	useEffect(() => {
 		if (!selectedMailbox && mailboxes.length === 1) setSelectedMailbox(mailboxes[0]);

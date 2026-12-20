@@ -40,6 +40,14 @@ test("manifest keeps the existing any-purpose icons", async () => {
 	assert.deepEqual(anyIcons.map((icon) => icon.src), ["/icon-192.png", "/icon-512.png"]);
 });
 
+test("manifest registers a mailto protocol handler targeting compose", async () => {
+	const manifest = await loadManifest();
+	assert.ok(Array.isArray(manifest.protocol_handlers));
+	assert.deepEqual(manifest.protocol_handlers, [
+		{ protocol: "mailto", url: "/compose?mailto=%s" },
+	]);
+});
+
 test("manifest theme_color matches the light viewport theme colour", async () => {
 	const manifest = await loadManifest();
 	const layout = readFileSync(join(root, "src/app/layout.tsx"), "utf8");

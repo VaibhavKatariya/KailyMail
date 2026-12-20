@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { loadComposePreferences, updateComposePreferences } from "@/components/compose/compose-preferences-utils";
 import { useLanguage } from "@/components/language-provider";
-import { Alert, InfoRow, Label, Select, Skeleton, Switch } from "@/design-system";
+import { Alert, Button, InfoRow, Label, Select, Skeleton, Switch } from "@/design-system";
 import { DEFAULT_UNDO_SEND_SECONDS, UNDO_SEND_OPTIONS, parseUndoSendSeconds } from "@/lib/compose/compose-utils";
+import { registerMailtoProtocolHandler } from "@/lib/compose/mailto";
 import type { ComposePreferences } from "@/lib/compose/types";
 
 /** Account-wide composer defaults; each message can still change the read receipt in the composer. */
@@ -14,6 +15,7 @@ export function ComposeDefaultsSettings() {
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [mailtoStatus, setMailtoStatus] = useState<"registered" | "unsupported" | "error" | null>(null);
 
 	useEffect(() => {
 		let active = true;
@@ -84,6 +86,32 @@ export function ComposeDefaultsSettings() {
 					))}
 				</Select>}
 			</InfoRow>
+			<InfoRow>
+				<span className="flex-1">
+					<span className="block text-sm font-medium text-fg">{t("settings.compose.mailtoTitle")}</span>
+					<span className="mt-1 block text-sm text-fg-muted">{t("settings.compose.mailtoDescription")}</span>
+				</span>
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					onClick={() => {
+						const result = registerMailtoProtocolHandler("KailyMail");
+						setMailtoStatus(result.status);
+					}}
+				>
+					{t("settings.compose.mailtoButton")}
+				</Button>
+			</InfoRow>
+			{mailtoStatus === "registered" && (
+				<p className="px-4 text-sm text-fg-muted">{t("settings.compose.mailtoRegistered")}</p>
+			)}
+			{mailtoStatus === "unsupported" && (
+				<p className="px-4 text-sm text-fg-muted">{t("settings.compose.mailtoUnsupported")}</p>
+			)}
+			{mailtoStatus === "error" && (
+				<Alert tone="danger" role="alert">{t("settings.compose.mailtoFailed")}</Alert>
+			)}
 			{error && <Alert tone="danger" role="alert">{error}</Alert>}
 		</div>
 	);
