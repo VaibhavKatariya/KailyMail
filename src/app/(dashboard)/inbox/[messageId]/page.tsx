@@ -25,6 +25,8 @@ import { ConversationNotesProvider } from "@/components/messages/conversation-no
 import { MessageDetailNavigation } from "@/components/messages/message-detail-navigation";
 import { MessageReadingHeaderButton } from "@/components/messages/message-reading-header-button";
 import { ScheduledSendBanner } from "@/components/messages/scheduled-send-banner";
+import { MessageOpenStatus } from "@/components/messages/message-open-status";
+import { MessageFollowUpStatus } from "@/components/follow-ups/message-follow-up-status";
 import { formatScheduledSendTime } from "@/components/messages/scheduled-send-utils";
 import { QuotedEmailToggle } from "@/components/messages/quoted-email-toggle";
 import { ThreadMessageActions } from "@/components/messages/thread-message-actions";
@@ -467,6 +469,12 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
           />
 
           {scheduledAt && <div className="px-4 sm:px-0 sm:pl-[var(--reader-indent,30px)]"><ScheduledSendBanner messageId={message.id} scheduledAt={scheduledAt} onRescheduled={(next) => setData((current) => current ? { ...current, scheduledAt: next } : current)} /></div>}
+          {message.direction === "outbound" && message.status !== "draft" && !scheduledAt && (
+            <div className="px-4 sm:px-0 sm:pl-[var(--reader-indent,30px)]">
+              <MessageOpenStatus messageId={message.id} />
+              <MessageFollowUpStatus messageId={message.id} />
+            </div>
+          )}
           <div className="prose max-w-none px-4 text-fg sm:px-0 sm:pl-[var(--reader-indent,30px)]">
             {bodyError ? (
               <div role="alert" className="not-prose rounded-xl border border-line bg-surface-subtle p-4">

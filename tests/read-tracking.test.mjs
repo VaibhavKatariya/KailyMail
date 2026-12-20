@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -100,4 +100,17 @@ test("repeat fetches by the same client are folded into one open", () => {
 test("the pixel is a valid 1x1 GIF that is never cached", () => {
 	assert.equal(new TextDecoder().decode(tracking.TRACKING_PIXEL_GIF.slice(0, 6)), "GIF89a");
 	assert.match(tracking.TRACKING_PIXEL_HEADERS["Cache-Control"], /no-store/);
+});
+
+test("primary outbound message detail view renders open and follow-up status outside prose", () => {
+	const page = readFileSync(join(root, "src/app/(dashboard)/inbox/[messageId]/page.tsx"), "utf8");
+	assert.match(page, /import\s+\{\s*MessageOpenStatus\s*\}\s+from\s+"@\/components\/messages\/message-open-status"/);
+	assert.match(page, /import\s+\{\s*MessageFollowUpStatus\s*\}\s+from\s+"@\/components\/follow-ups\/message-follow-up-status"/);
+	const statusBlockIndex = page.indexOf("<MessageOpenStatus messageId={message.id} />");
+	const followUpBlockIndex = page.indexOf("<MessageFollowUpStatus messageId={message.id} />");
+	const proseIndex = page.indexOf('<div className="prose max-w-none');
+	assert.ok(statusBlockIndex > 0, "MessageOpenStatus should be rendered on the primary message");
+	assert.ok(followUpBlockIndex > 0, "MessageFollowUpStatus should be rendered on the primary message");
+	assert.ok(statusBlockIndex < proseIndex && followUpBlockIndex < proseIndex, "status indicators should be rendered outside .prose");
+	assert.match(page, /message\.direction === "outbound" && message\.status !== "draft" && !scheduledAt && \(/);
 });
