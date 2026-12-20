@@ -10,7 +10,7 @@ Pick a platform, then use this page to configure file storage, database migratio
 
 ## Platform differences at a glance
 
-- **Cloudflare `send_email` binding requires a Paid Workers plan.** On the Cloudflare Workers Free plan, use [Resend](provider-resend.md) or [Amazon SES](provider-ses.md) for outbound mail. Self-hosted Docker/Node and Vercel deployments can also use an external SMTP relay (`SMTP_URL`) or Cloudflare Email Sending over REST (`CF_ACCOUNT_ID` + `CF_TOKEN`).
+- **Cloudflare `send_email` binding requires a Paid Workers plan.** On the Cloudflare Workers Free plan, use [Resend](provider-resend.md), [Amazon SES](provider-ses.md) or [Brevo](provider-brevo.md) (sending only) for outbound mail. Self-hosted Docker/Node and Vercel deployments can also use an external SMTP relay (`SMTP_URL`) or Cloudflare Email Sending over REST (`CF_ACCOUNT_ID` + `CF_TOKEN`).
 - **IMAP import is Workers-specific.** Direct IMAP mailbox import uses `cloudflare:sockets` and runs only on Cloudflare Workers, not on Node/Docker or Vercel.
 
 ## Object storage: R2, Backblaze B2 or AWS S3

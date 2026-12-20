@@ -5,7 +5,7 @@ Run KailyMail as one container on your own server instead of Cloudflare Workers.
 ## Prerequisites
 
 - A way to receive mail: open port 25, or Cloudflare Email Routing, Resend or Amazon SES.
-- A way to send mail: an SMTP relay, Cloudflare Email Sending, Resend or Amazon SES.
+- A way to send mail: an SMTP relay, Cloudflare Email Sending, Resend, Amazon SES or Brevo.
 
 ## Quick start
 
@@ -101,9 +101,9 @@ The relay posts signed messages to `/api/inbound` and applies the server's rejec
 | --- | --- |
 | Any SMTP relay (host, Amazon SES, Postmark, Mailgun, Postfix) | `SMTP_URL=smtps://user:pass@host:465`, or `smtp://` with STARTTLS |
 | Cloudflare Email Sending (REST API, no Workers plan) | `CF_ACCOUNT_ID` and `CF_TOKEN` with Email Sending: Edit; the zone must have Email Sending set up |
-| Resend or Amazon SES, per domain | Credentials on the domain page or in the variables below; see [providers](providers.md) |
+| Resend, Amazon SES or Brevo (sending only), per domain | Credentials on the domain page or in the variables below; see [providers](providers.md) |
 
-Set `SMTP_TLS_REJECT_UNAUTHORIZED=false` only for a relay with a self-signed certificate on a private network. Per-domain Resend or SES needs `CF_TOKEN` so KailyMail can manage DNS, and `APP_URL` for receiving.
+Set `SMTP_TLS_REJECT_UNAUTHORIZED=false` only for a relay with a self-signed certificate on a private network. Per-domain Resend, SES or Brevo needs `CF_TOKEN` so KailyMail can manage DNS, and `APP_URL` for receiving (Resend/SES).
 
 ## Automatic DNS setup (optional)
 

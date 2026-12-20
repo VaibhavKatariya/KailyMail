@@ -5,7 +5,7 @@ Deploy KailyMail to Cloudflare Workers, then connect your domain. For other plat
 ## Prerequisites
 
 - A domain that uses Cloudflare DNS.
-- A **Paid Workers plan**, if you send outbound email through Cloudflare's `send_email` binding. Resend and Amazon SES are alternatives for sending and receiving on any Workers plan ([providers](providers.md)).
+- A **Paid Workers plan**, if you send outbound email through Cloudflare's `send_email` binding. Resend, Amazon SES and Brevo (sending only) are alternatives on any Workers plan ([providers](providers.md)).
 
 ## Cloudflare resources and bindings
 
@@ -25,7 +25,7 @@ Deploy KailyMail to Cloudflare Workers, then connect your domain. For other plat
 
 ## Platform limitations
 
-- **Outbound email via `send_email` requires a Paid Workers plan.** Cloudflare's `send_email` Worker binding is only available on a Paid Workers plan. On the Free Workers plan—or if you prefer another provider—configure **Resend** or **Amazon SES** per domain ([providers](providers.md)). Self-hosted Node/Docker and Vercel deployments can also use an external SMTP relay (`SMTP_URL`) or Cloudflare's Email Sending REST API (`CF_ACCOUNT_ID` + `CF_TOKEN`).
+- **Outbound email via `send_email` requires a Paid Workers plan.** Cloudflare's `send_email` Worker binding is only available on a Paid Workers plan. On the Free Workers plan—or if you prefer another provider—configure **Resend**, **Amazon SES** or **Brevo** (sending only) per domain ([providers](providers.md)). Self-hosted Node/Docker and Vercel deployments can also use an external SMTP relay (`SMTP_URL`) or Cloudflare's Email Sending REST API (`CF_ACCOUNT_ID` + `CF_TOKEN`).
 - **IMAP import uses `cloudflare:sockets` and is Workers-specific.** Direct IMAP mailbox imports rely on Cloudflare Workers TCP sockets (`cloudflare:sockets`) and are only available when KailyMail runs on Cloudflare Workers (not on Node/Docker or Vercel).
 
 ## Deploy to Cloudflare
@@ -128,7 +128,7 @@ Open **Admin → Domains → New domain**, enter the hostname and choose the rec
 | Service | What happens |
 | --- | --- |
 | Cloudflare | KailyMail configures Email Routing (targeting `CF_EMAIL_WORKER_NAME`, default `kailymail`) and Email Sending (requires a Paid Workers plan on Workers) |
-| Resend or Amazon SES | Add the credentials, then run setup on the domain page ([providers](providers.md)) |
+| Resend, Amazon SES or Brevo | Add the credentials, then run setup on the domain page ([providers](providers.md)) |
 
 Every domain still needs `CF_TOKEN` when KailyMail manages its DNS on Cloudflare. For Resend or SES **receiving**, first set `APP_URL` to the app's public HTTPS address.
 
