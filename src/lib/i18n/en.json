@@ -317,7 +317,7 @@
 	"editor.messageBody": "Message body",
 	"editor.hideQuoted": "Hide quoted text",
 	"editor.showQuoted": "Show quoted text",
-	"editor.insertLinkHint": "Insert link (⌘K)",
+	"editor.insertLinkHint": "Insert link (⇧⌘L)",
 	"editor.insertLink": "Insert link",
 	"editor.clearFormatting": "Clear formatting",
 	"editor.apply": "Apply",

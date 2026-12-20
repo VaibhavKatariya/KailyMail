@@ -119,3 +119,48 @@ test("Escape cancels link insertion", async (t) => {
 	await popup.apply("Escape");
 	assert.deepEqual(popup.commands, []);
 });
+
+test("Ctrl+Shift+L and Meta+Shift+L open the link popup, while Ctrl+K does not", async (t) => {
+	const container = document.createElement("div");
+	document.body.appendChild(container);
+	const reactRoot = createRoot(container);
+	t.after(async () => {
+		await act(async () => reactRoot.unmount());
+		container.remove();
+	});
+	await act(async () => {
+		reactRoot.render(createElement(RichTextEditor, { value: "Read this", onChange() {} }));
+	});
+	const editor = container.querySelector('[role="textbox"]');
+	editor.focus();
+
+	let ctrlKEvent;
+	await act(async () => {
+		ctrlKEvent = new dom.window.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true });
+		editor.dispatchEvent(ctrlKEvent);
+	});
+	assert.equal(ctrlKEvent.defaultPrevented, false);
+	assert.equal(container.querySelector('input[placeholder="https://example.com"]'), null);
+
+	let ctrlShiftLEvent;
+	await act(async () => {
+		ctrlShiftLEvent = new dom.window.KeyboardEvent("keydown", { key: "L", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true });
+		editor.dispatchEvent(ctrlShiftLEvent);
+	});
+	assert.equal(ctrlShiftLEvent.defaultPrevented, true);
+	assert.ok(container.querySelector('input[placeholder="https://example.com"]'));
+
+	await act(async () => {
+		const esc = new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+		container.querySelector('input[placeholder="https://example.com"]').dispatchEvent(esc);
+	});
+	assert.equal(container.querySelector('input[placeholder="https://example.com"]'), null);
+
+	let metaShiftLEvent;
+	await act(async () => {
+		metaShiftLEvent = new dom.window.KeyboardEvent("keydown", { key: "l", metaKey: true, shiftKey: true, bubbles: true, cancelable: true });
+		editor.dispatchEvent(metaShiftLEvent);
+	});
+	assert.equal(metaShiftLEvent.defaultPrevented, true);
+	assert.ok(container.querySelector('input[placeholder="https://example.com"]'));
+});

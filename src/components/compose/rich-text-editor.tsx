@@ -141,8 +141,9 @@ export function RichTextEditor({
 	}
 
 	function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+		if ((event.metaKey || event.ctrlKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === "l") {
 			event.preventDefault();
+			event.stopPropagation();
 			openLink();
 		}
 	}
