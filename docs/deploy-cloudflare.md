@@ -190,13 +190,15 @@ If a Worker deployment causes an issue:
 
 ## Web Push notifications
 
-Push sends new-mail notifications while the browser is closed.
+Push sends notifications while the browser is closed.
 
 1. Run `npm run push:keys` once.
 2. Store `VAPID_PRIVATE_KEY` as a Worker secret.
 3. Set `VAPID_PUBLIC_KEY` and `VAPID_SUBJECT` as Worker variables. The subject is a `mailto:` address or your public HTTPS URL.
 
 Keep the same keys across deployments, or existing browser subscriptions stop working.
+
+Cross-product Web Push (Mail, Follow-ups, Bookings, Calendar, Drive, and Security) reuses the existing `OUTBOUND_QUEUE` for transient `429`/`5xx` retries with no new Cloudflare secrets or queues needed.
 
 ## Database backups
 

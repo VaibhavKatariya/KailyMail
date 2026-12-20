@@ -4,6 +4,7 @@ import { driveShares, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { authorizeDrive } from "@/lib/drive/auth";
 import { getDriveItem } from "@/lib/drive/access";
+import { dispatchNotification } from "@/lib/notifications/dispatch";
 import type { DriveItemParams } from "../types";
 
 async function loadOwnedItem(request: Request, params: DriveItemParams["params"], mutation: boolean) {
@@ -33,7 +34,7 @@ export async function GET(request: Request, { params }: DriveItemParams) {
 export async function POST(request: Request, { params }: DriveItemParams) {
 	const ctx = await loadOwnedItem(request, params, true);
 	if (ctx.error) return ctx.error;
-	const { db, user, item } = ctx;
+	const { env, db, user, item } = ctx;
 	const body = await request.json().catch(() => ({})) as { email?: unknown; role?: unknown };
 	const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 	const role = body.role === "edit" ? "edit" : "view";
@@ -41,7 +42,22 @@ export async function POST(request: Request, { params }: DriveItemParams) {
 	const [target] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
 	if (!target) return NextResponse.json({ error: "No account uses that email address" }, { status: 404 });
 	if (target.id === user.id) return NextResponse.json({ error: "You already own this item" }, { status: 400 });
+	const [existingShare] = await db.select({ id: driveShares.id }).from(driveShares).where(and(eq(driveShares.itemId, item.id), eq(driveShares.userId, target.id))).limit(1);
+	const isNew = !existingShare;
 	await db.insert(driveShares).values({ id: newId("dshr"), itemId: item.id, userId: target.id, role }).onConflictDoUpdate({ target: [driveShares.itemId, driveShares.userId], set: { role } });
+	try {
+		await dispatchNotification(env, {
+			userIds: [target.id],
+			category: "drive",
+			type: isNew ? "drive.shared" : "drive.role_updated",
+			title: isNew ? "Item shared with you" : "Share permissions updated",
+			body: `${item.name} (${role})`,
+			url: "/drive",
+			tag: `drive-share:${item.id}:${role}`,
+		});
+	} catch (error) {
+		console.error("Drive share notification failed", error);
+	}
 	return NextResponse.json({ shares: await listShares(db, item.id) });
 }
 

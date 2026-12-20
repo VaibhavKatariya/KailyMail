@@ -10,7 +10,9 @@ import { processOutboundQueue, type OutboundQueueMessage } from "./src/lib/email
 import {
 	isImportJobMessage,
 	isInboundQueueMessage,
+	isPushDeliverQueueMessage,
 	isWebhookRetryMessage,
+	pushRetryDelaySeconds,
 	settleInboundFailure,
 	withD1BookmarkCookie,
 	withD1ReadSession,
@@ -31,6 +33,7 @@ import {
 	KAILYMAIL_FORWARDED_HEADER,
 } from "./src/lib/email/account-forwarding";
 import { processAgentDraftJob } from "./src/lib/agent/jobs/utils";
+import { deliverQueuedPush } from "./src/lib/push/server";
 import { handleDavRequest, isDavPath } from "./src/lib/dav/handler";
 import { guardMtaStsHost, isMtaStsHost } from "./src/lib/deliverability/mta-sts";
 export { RealtimeHub } from "./src/lib/realtime/hub";
@@ -150,6 +153,14 @@ export default {
 					await processWebhookRetry(env, msg.body as WebhookRetryMessage);
 				} else if (isImportJobMessage(msg.body)) {
 					await processImportJob(env, { ...msg.body, attempt: msg.attempts });
+				} else if (isPushDeliverQueueMessage(msg.body)) {
+					const result = await deliverQueuedPush(env, msg.body);
+					if (result.outcome === "retryable") {
+						msg.retry({ delaySeconds: pushRetryDelaySeconds(msg.attempts, result.retryAfterSeconds) });
+						continue;
+					}
+					msg.ack();
+					continue;
 				} else if (typeof msg.body === "object" && msg.body !== null && (msg.body as { kind?: unknown }).kind === "email.scheduled") {
 					await processOutboundQueue(env, msg.body as OutboundQueueMessage);
 				} else {

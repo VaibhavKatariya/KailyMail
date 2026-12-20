@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { followUps, messages } from "@/db/schema";
 import { isMissingTableError } from "@/lib/database-errors";
 import { newId } from "@/lib/ids";
+import { dispatchNotification } from "@/lib/notifications/dispatch";
 import { followUpDueAt } from "./follow-up-utils";
 import type { DueFollowUp, MessageFollowUp } from "./types";
 
@@ -40,14 +41,40 @@ export async function runFollowUpReminders(env: CloudflareEnv, now: Date): Promi
 	try {
 		const db = getDb(env);
 		const rows = await db
-			.select({ id: followUps.id, replied: hasReply })
+			.select({
+				id: followUps.id,
+				userId: followUps.userId,
+				messageId: followUps.messageId,
+				subject: messages.subject,
+				replied: hasReply,
+			})
 			.from(followUps)
 			.innerJoin(messages, eq(messages.id, followUps.messageId))
 			.where(and(eq(followUps.status, "pending"), lte(followUps.dueAt, now)))
 			.limit(REMINDER_BATCH);
 		await markReplied(env, rows.filter((row) => row.replied).map((row) => row.id));
-		const due = rows.filter((row) => !row.replied).map((row) => row.id);
-		if (due.length) await db.update(followUps).set({ status: "due" }).where(inArray(followUps.id, due));
+		const dueRows = rows.filter((row) => !row.replied);
+		const due = dueRows.map((row) => row.id);
+		if (due.length) {
+			await db.update(followUps).set({ status: "due" }).where(inArray(followUps.id, due));
+			const results = await Promise.allSettled(
+				dueRows.map((row) =>
+					dispatchNotification(env, {
+						userIds: [row.userId],
+						category: "follow_ups",
+						type: "follow_up.due",
+						title: "Follow-up due",
+						body: row.subject?.trim() || "A sent message is awaiting a reply",
+						url: `/inbox/${row.messageId}`,
+						tag: `follow-up:${row.id}`,
+						dedupeKey: `follow-up:${row.id}:due`,
+					}),
+				),
+			);
+			for (const result of results) {
+				if (result.status === "rejected") console.error("Follow-up notification failed", result.reason);
+			}
+		}
 	} catch (error) {
 		if (!isMissingTableError(error)) throw error;
 	}

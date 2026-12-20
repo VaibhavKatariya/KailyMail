@@ -4,6 +4,7 @@ import { ACCOUNTS_COOKIE, rememberLogin } from "@/lib/auth/accounts";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { recordAuthActivity } from "@/lib/auth/activity";
 import type { AuthActivityAction } from "@/lib/auth/activity-types";
+import { dispatchNotification } from "@/lib/notifications/dispatch";
 
 /**
  * The one place a verified sign-in turns into a session: cookie, Bearer token
@@ -17,6 +18,25 @@ export async function completeLogin(
 ): Promise<NextResponse> {
 	const token = await createSession(env, userId);
 	await recordAuthActivity(env, { action: options.activity ?? "auth.login", userId, request });
+	try {
+		const userAgent = request.headers.get("user-agent")?.trim();
+		const summary = userAgent
+			? `Signed in via ${userAgent.slice(0, 80)}`
+			: "A new sign-in occurred on your account.";
+		const minuteBucket = Math.floor(Date.now() / 60_000);
+		await dispatchNotification(env, {
+			userIds: [userId],
+			category: "security",
+			type: "security.new_signin",
+			title: "New sign-in to your account",
+			body: summary,
+			url: "/settings/security",
+			urgency: "high",
+			tag: `signin:${userId}:${minuteBucket}`,
+		});
+	} catch (error) {
+		console.error("Security sign-in notification failed", error);
+	}
 	const response = NextResponse.json({
 		ok: true,
 		token,

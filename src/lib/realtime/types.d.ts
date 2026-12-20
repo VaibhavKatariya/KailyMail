@@ -34,6 +34,22 @@ export interface RevisionNotification {
 	changed: boolean;
 }
 
+export interface NotificationRealtimeEvent {
+	type: "notification";
+	id?: string;
+	category: string;
+	title: string;
+	body: string;
+	url: string;
+	createdAt: string;
+}
+
+export type RealtimeEvent =
+	| NewMessageNotification
+	| AgentDraftNotification
+	| RevisionNotification
+	| NotificationRealtimeEvent;
+
 export interface RealtimeNotificationRequest {
 	userIds: string[];
 	payload: NewMessageNotification | AgentDraftNotification;

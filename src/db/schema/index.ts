@@ -1425,6 +1425,54 @@ export const pushSubscriptions = sqliteTable(
 	],
 );
 
+/** Centralized in-app and push notifications for a user. */
+export const notifications = sqliteTable(
+	"notifications",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		category: text("category", { enum: ["mail", "follow_ups", "bookings", "calendar", "drive", "security"] }).notNull(),
+		type: text("type").notNull(),
+		title: text("title").notNull(),
+		body: text("body").notNull(),
+		url: text("url").notNull(),
+		tag: text("tag").notNull(),
+		urgency: text("urgency").notNull().default("normal"),
+		dedupeKey: text("dedupe_key"),
+		/** Optional JSON payload for rich notification rendering and navigation context. */
+		metadata: text("metadata"),
+		readAt: timestamp("read_at"),
+		createdAt: timestamp("created_at")
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [
+		index("notifications_user_created_idx").on(t.userId, t.createdAt),
+		index("notifications_user_read_idx").on(t.userId, t.readAt),
+		uniqueIndex("notifications_user_dedupe_idx").on(t.userId, t.dedupeKey),
+	],
+);
+
+/** Per-user delivery preferences for each notification category. */
+export const notificationPreferences = sqliteTable(
+	"notification_preferences",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		category: text("category", { enum: ["mail", "follow_ups", "bookings", "calendar", "drive", "security"] }).notNull(),
+		inAppEnabled: bool("in_app_enabled").notNull().default(true),
+		pushEnabled: bool("push_enabled").notNull().default(true),
+		updatedAt: timestamp("updated_at")
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [uniqueIndex("notification_preferences_user_category_idx").on(t.userId, t.category)],
+);
+
 /** Single-use links mailed to a user's recovery address. Only the hash is stored. */
 export const passwordResetTokens = sqliteTable(
 	"password_reset_tokens",
@@ -1939,6 +1987,8 @@ export const schema = {
 	webhookDeliveries,
 	sessions,
 	pushSubscriptions,
+	notifications,
+	notificationPreferences,
 	driveItems,
 	driveUploadParts,
 	driveShares,

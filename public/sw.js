@@ -76,12 +76,55 @@ async function syncAppBadge() {
 	}
 }
 
+const CATEGORY_ROUTE_PREFIXES = {
+	mail: "/inbox",
+	follow_ups: "/inbox",
+	bookings: "/booking",
+	drive: "/drive",
+};
+
+function matchesRoutePrefix(pathname, prefix) {
+	return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+function resolveSameOriginUrl(candidate, fallback) {
+	try {
+		const resolved = new URL(candidate, self.location.origin);
+		if (resolved.origin === self.location.origin) return resolved.href;
+	} catch {
+		// Fall through to the safe default.
+	}
+	return new URL(fallback, self.location.origin).href;
+}
+
+function shouldSuppressNotification(windows, payload) {
+	if (payload.urgency === "high" || payload.category === "security" || payload.category === "calendar") {
+		return false;
+	}
+	let targetPath = null;
+	try {
+		targetPath = new URL(payload.url || "/inbox", self.location.origin).pathname;
+	} catch {
+		targetPath = null;
+	}
+	const prefix = payload.category ? CATEGORY_ROUTE_PREFIXES[payload.category] : undefined;
+	return windows.some((client) => {
+		if (client.visibilityState !== "visible" || !client.url) return false;
+		try {
+			const clientUrl = new URL(client.url);
+			if (clientUrl.origin !== self.location.origin) return false;
+			if (targetPath && clientUrl.pathname === targetPath) return true;
+			if (prefix && matchesRoutePrefix(clientUrl.pathname, prefix)) return true;
+			return false;
+		} catch {
+			return false;
+		}
+	});
+}
+
 self.addEventListener("push", (event) => {
 	event.waitUntil(
 		(async () => {
-			const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-			if (windows.some((client) => client.visibilityState === "visible")) return;
-
 			let payload = DEFAULT_NOTIFICATION;
 			try {
 				payload = { ...DEFAULT_NOTIFICATION, ...(event.data?.json() ?? {}) };
@@ -89,14 +132,31 @@ self.addEventListener("push", (event) => {
 				// Keep the generic notification if a provider delivers an empty or malformed payload.
 			}
 
+			const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+			if (shouldSuppressNotification(windows, payload)) {
+				await syncAppBadge();
+				return;
+			}
+
+			const options = {
+				body: payload.body,
+				icon: payload.icon,
+				badge: payload.badge,
+				tag: payload.tag,
+				data: {
+					url: payload.url,
+					...(Array.isArray(payload.actions) ? { actions: payload.actions } : {}),
+				},
+			};
+			if (typeof payload.requireInteraction === "boolean") {
+				options.requireInteraction = payload.requireInteraction;
+			}
+			if (Array.isArray(payload.actions) && payload.actions.length > 0) {
+				options.actions = payload.actions.map(({ action, title }) => ({ action, title }));
+			}
+
 			await Promise.all([
-				self.registration.showNotification(payload.title, {
-					body: payload.body,
-					icon: payload.icon,
-					badge: payload.badge,
-					tag: payload.tag,
-					data: { url: payload.url },
-				}),
+				self.registration.showNotification(payload.title, options),
 				syncAppBadge(),
 			]);
 		})(),
@@ -105,7 +165,9 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
 	event.notification.close();
-	const target = new URL(event.notification.data?.url || "/inbox", self.location.origin).href;
+	const actions = Array.isArray(event.notification.data?.actions) ? event.notification.data.actions : [];
+	const matchedAction = event.action ? actions.find((item) => item && item.action === event.action) : undefined;
+	const target = resolveSameOriginUrl(matchedAction?.url || event.notification.data?.url || "/inbox", "/inbox");
 	event.waitUntil(
 		(async () => {
 			const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

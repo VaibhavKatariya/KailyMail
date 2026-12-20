@@ -224,31 +224,161 @@ async function encryptPushPayload(keys: PushSubscriptionKeys, payload: string): 
 	return concatBytes(header, ciphertext);
 }
 
-async function sendSubscriptionPush(
-	config: VapidConfig,
-	subscription: { endpoint: string; p256dh: string; auth: string },
-	payload: string,
-): Promise<Response> {
-	const body = await encryptPushPayload(subscription, payload);
-	return fetch(subscription.endpoint, {
-		method: "POST",
-		headers: {
-			Authorization: await createVapidAuthorization(config, subscription.endpoint),
-			"Content-Encoding": "aes128gcm",
-			"Content-Type": "application/octet-stream",
-			TTL: "86400",
-			Urgency: "normal",
-		},
-		body: toArrayBuffer(body),
-	});
-}
+export type PushUrgency = "low" | "normal" | "high";
+
+export type PushAction = {
+	action: string;
+	title: string;
+	url?: string;
+};
 
 export type PushContent = {
 	title: string;
 	body: string;
 	tag: string;
 	url: string;
+	urgency?: PushUrgency;
+	ttl?: number;
+	category?: string;
+	requireInteraction?: boolean;
+	actions?: PushAction[];
 };
+
+export type PushDeliveryOutcome = "sent" | "gone" | "retryable" | "failed";
+
+export type PushDeliveryResult = {
+	subscriptionId: string;
+	userId: string;
+	outcome: PushDeliveryOutcome;
+	status?: number;
+	retryAfterSeconds?: number;
+	error?: string;
+};
+
+export type PushDeliverQueueMessage = {
+	kind: "push.deliver";
+	subscriptionId: string;
+	userId: string;
+	content: PushContent;
+};
+
+type PushSubscriptionRow = {
+	id: string;
+	userId: string;
+	endpoint: string;
+	p256dh: string;
+	auth: string;
+};
+
+function parseRetryAfterSeconds(header: string | null): number | undefined {
+	if (!header) return undefined;
+	const trimmed = header.trim();
+	if (/^\d+$/.test(trimmed)) {
+		const seconds = Number(trimmed);
+		return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+	}
+	const timestamp = Date.parse(trimmed);
+	if (Number.isNaN(timestamp)) return undefined;
+	return Math.max(0, Math.ceil((timestamp - Date.now()) / 1000));
+}
+
+function buildNotificationPayload(content: PushContent): string {
+	return JSON.stringify({
+		...content,
+		icon: "/icon-192.png",
+		badge: "/icon-96.png",
+	});
+}
+
+async function sendSubscriptionPush(
+	config: VapidConfig,
+	subscription: { endpoint: string; p256dh: string; auth: string },
+	payload: string,
+	options?: { ttl?: number; urgency?: PushUrgency },
+): Promise<Response> {
+	const body = await encryptPushPayload(subscription, payload);
+	const ttl = typeof options?.ttl === "number" && Number.isFinite(options.ttl) && options.ttl >= 0
+		? Math.floor(options.ttl)
+		: 86400;
+	const urgency = options?.urgency ?? "normal";
+	return fetch(subscription.endpoint, {
+		method: "POST",
+		headers: {
+			Authorization: await createVapidAuthorization(config, subscription.endpoint),
+			"Content-Encoding": "aes128gcm",
+			"Content-Type": "application/octet-stream",
+			TTL: String(ttl),
+			Urgency: urgency,
+		},
+		body: toArrayBuffer(body),
+	});
+}
+
+async function deliverToSubscription(
+	db: ReturnType<typeof getDb>,
+	config: VapidConfig,
+	subscription: PushSubscriptionRow,
+	notificationPayload: string,
+	content: PushContent,
+): Promise<PushDeliveryResult> {
+	if (!isSupportedPushEndpoint(subscription.endpoint)) {
+		return {
+			subscriptionId: subscription.id,
+			userId: subscription.userId,
+			outcome: "failed",
+			error: "Unsupported push endpoint",
+		};
+	}
+	try {
+		const response = await sendSubscriptionPush(config, subscription, notificationPayload, {
+			ttl: content.ttl,
+			urgency: content.urgency,
+		});
+		if (response.ok) {
+			return {
+				subscriptionId: subscription.id,
+				userId: subscription.userId,
+				outcome: "sent",
+				status: response.status,
+			};
+		}
+		if (response.status === 404 || response.status === 410) {
+			await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, subscription.id));
+			return {
+				subscriptionId: subscription.id,
+				userId: subscription.userId,
+				outcome: "gone",
+				status: response.status,
+			};
+		}
+		if (response.status === 429 || response.status >= 500) {
+			const retryAfterSeconds = parseRetryAfterSeconds(response.headers.get("Retry-After"));
+			console.warn(`Web Push delivery retryable failure (${response.status}) for subscription ${subscription.id}`);
+			return {
+				subscriptionId: subscription.id,
+				userId: subscription.userId,
+				outcome: "retryable",
+				status: response.status,
+				retryAfterSeconds,
+			};
+		}
+		console.warn(`Web Push delivery failed (${response.status}) for subscription ${subscription.id}`);
+		return {
+			subscriptionId: subscription.id,
+			userId: subscription.userId,
+			outcome: "failed",
+			status: response.status,
+		};
+	} catch (error) {
+		console.warn(`Web Push delivery failed for subscription ${subscription.id}`, error);
+		return {
+			subscriptionId: subscription.id,
+			userId: subscription.userId,
+			outcome: "retryable",
+			error: error instanceof Error ? error.message : String(error),
+		};
+	}
+}
 
 export function buildNewMessagePushContent(payload: NewMessageNotification): PushContent {
 	return {
@@ -267,20 +397,21 @@ export async function sendPushNotifications(
 	await sendPushContent(env, userIds, buildNewMessagePushContent(payload));
 }
 
-/** Delivers an arbitrary notification (title, body, tag, in-app url) to every live Web Push subscription of the users. */
-export async function sendPushContent(
+/** Delivers an arbitrary notification to every live Web Push subscription of the users and returns per-subscription outcomes. */
+export async function sendPushContentWithResults(
 	env: CloudflareEnv,
 	userIds: string[],
 	content: PushContent,
-): Promise<void> {
+): Promise<PushDeliveryResult[]> {
 	const config = parseVapidConfig(env);
 	const uniqueUserIds = [...new Set(userIds)];
-	if (!config || uniqueUserIds.length === 0) return;
+	if (!config || uniqueUserIds.length === 0) return [];
 
 	const db = getDb(env);
 	const subscriptions = await db
 		.select({
 			id: pushSubscriptions.id,
+			userId: pushSubscriptions.userId,
 			endpoint: pushSubscriptions.endpoint,
 			p256dh: pushSubscriptions.p256dh,
 			auth: pushSubscriptions.auth,
@@ -297,25 +428,76 @@ export async function sendPushContent(
 			),
 		);
 
-	const notificationPayload = JSON.stringify({
-		...content,
-		icon: "/icon-192.png",
-		badge: "/icon-96.png",
-	});
-
-	await Promise.allSettled(
-		subscriptions.map(async (subscription) => {
-			if (!isSupportedPushEndpoint(subscription.endpoint)) return;
-			try {
-				const response = await sendSubscriptionPush(config, subscription, notificationPayload);
-				if (response.status === 404 || response.status === 410) {
-					await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, subscription.id));
-				} else if (!response.ok) {
-					console.warn(`Web Push delivery failed (${response.status}) for subscription ${subscription.id}`);
-				}
-			} catch (error) {
-				console.warn(`Web Push delivery failed for subscription ${subscription.id}`, error);
-			}
-		}),
+	const notificationPayload = buildNotificationPayload(content);
+	return Promise.all(
+		subscriptions.map((subscription) => deliverToSubscription(db, config, subscription, notificationPayload, content)),
 	);
+}
+
+/** Delivers a notification to a single live Web Push subscription (used by queued retries). */
+export async function sendPushToSubscription(
+	env: CloudflareEnv,
+	subscriptionId: string,
+	content: PushContent,
+): Promise<PushDeliveryResult> {
+	const config = parseVapidConfig(env);
+	if (!config) {
+		return {
+			subscriptionId,
+			userId: "",
+			outcome: "failed",
+			error: "VAPID not configured",
+		};
+	}
+
+	const db = getDb(env);
+	const rows = await db
+		.select({
+			id: pushSubscriptions.id,
+			userId: pushSubscriptions.userId,
+			endpoint: pushSubscriptions.endpoint,
+			p256dh: pushSubscriptions.p256dh,
+			auth: pushSubscriptions.auth,
+		})
+		.from(pushSubscriptions)
+		.innerJoin(sessions, eq(pushSubscriptions.sessionId, sessions.id))
+		.innerJoin(users, eq(pushSubscriptions.userId, users.id))
+		.where(
+			and(
+				eq(pushSubscriptions.id, subscriptionId),
+				gt(sessions.expiresAt, new Date()),
+				eq(users.disabled, false),
+				isNull(users.deletedAt),
+			),
+		)
+		.limit(1);
+
+	const subscription = rows[0];
+	if (!subscription) {
+		return {
+			subscriptionId,
+			userId: "",
+			outcome: "gone",
+		};
+	}
+
+	return deliverToSubscription(db, config, subscription, buildNotificationPayload(content), content);
+}
+
+/** Delivers a queued single-subscription push retry message. */
+export async function deliverQueuedPush(
+	env: CloudflareEnv,
+	message: PushDeliverQueueMessage,
+): Promise<PushDeliveryResult> {
+	const result = await sendPushToSubscription(env, message.subscriptionId, message.content);
+	return result.userId ? result : { ...result, userId: message.userId };
+}
+
+/** Delivers an arbitrary notification (title, body, tag, in-app url) to every live Web Push subscription of the users. */
+export async function sendPushContent(
+	env: CloudflareEnv,
+	userIds: string[],
+	content: PushContent,
+): Promise<void> {
+	await sendPushContentWithResults(env, userIds, content);
 }

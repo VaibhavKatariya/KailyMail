@@ -5,6 +5,7 @@ import { deadLetterInboundMail } from "./src/lib/email/dead-letter";
 import type { InboundQueueMessage } from "./src/lib/email/inbound";
 import type { WebhookRetryMessage } from "./src/lib/email/webhooks";
 import type { ImportJobMessage } from "./src/lib/import/jobs-types";
+import type { PushDeliverQueueMessage } from "./src/lib/push/server";
 
 export function isInboundQueueMessage(payload: unknown): payload is InboundQueueMessage {
 	return (
@@ -32,6 +33,25 @@ export function isImportJobMessage(payload: unknown): payload is ImportJobMessag
 		(payload as { kind?: unknown }).kind === "import.run" &&
 		typeof (payload as { jobId?: unknown }).jobId === "string"
 	);
+}
+
+export function isPushDeliverQueueMessage(payload: unknown): payload is PushDeliverQueueMessage {
+	return (
+		typeof payload === "object" &&
+		payload !== null &&
+		(payload as { kind?: unknown }).kind === "push.deliver" &&
+		typeof (payload as { subscriptionId?: unknown }).subscriptionId === "string" &&
+		typeof (payload as { userId?: unknown }).userId === "string" &&
+		typeof (payload as { content?: unknown }).content === "object" &&
+		(payload as { content?: unknown }).content !== null
+	);
+}
+
+export function pushRetryDelaySeconds(attempts: number, retryAfterSeconds?: number): number {
+	if (typeof retryAfterSeconds === "number" && Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
+		return Math.min(Math.max(Math.ceil(retryAfterSeconds), 5), 3600);
+	}
+	return Math.min(15 * 2 ** Math.max(0, attempts - 1), 900);
 }
 
 /**

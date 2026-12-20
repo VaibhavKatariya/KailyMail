@@ -22,11 +22,12 @@ interface CloudflareEnv {
 	MCP_ENCRYPTION_KEY?: string;
 	/** Encrypts saved Send-as SMTP credentials (at least 16 characters); falls back to MCP_ENCRYPTION_KEY. */
 	KAILYMAIL_ENCRYPTION_KEY?: string;
-	// The outbound queue also carries webhook retries and import job chunks so that scheduled redelivery needs no extra binding.
+	// The outbound queue also carries webhook retries, import job chunks, and push retries so that scheduled redelivery needs no extra binding.
 	OUTBOUND_QUEUE: Queue<
 		| import("./src/lib/email/send").OutboundQueueMessage
 		| import("./src/lib/email/webhooks").WebhookRetryMessage
 		| import("./src/lib/import/jobs-types").ImportJobMessage
+		| import("./src/lib/push/server").PushDeliverQueueMessage
 	>;
 	ASSETS: Fetcher;
 	IMAGES: ImagesBinding;

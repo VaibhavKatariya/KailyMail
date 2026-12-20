@@ -14,6 +14,7 @@ import { sweepImportJobs } from "@/lib/import/jobs";
 import { runJmapChangeRetention } from "@/lib/jmap/changes";
 import { pruneJmapQueryCache } from "@/lib/jmap/query-cache-store";
 import { pruneExpiredMessageActionUndoClaims } from "@/lib/messages/actions/claims";
+import { pruneOldNotifications } from "@/lib/notifications/retention";
 import { runPromotionsBackfill } from "@/lib/promotions/backfill";
 import type { ScheduledJob } from "./jobs-types";
 import { refreshPlannerStatistics } from "./planner-statistics";
@@ -53,6 +54,7 @@ export function dailyJobs(env: CloudflareEnv, now: Date): ScheduledJob[] {
 		{ name: "Deliverability daily job", run: () => runDeliverabilityDaily(env, now) },
 		{ name: "Raw mail sweep", run: () => sweepOrphanedRawMail(env, now) },
 		{ name: "JMAP query cache prune", run: () => pruneJmapQueryCache(env, now) },
+		{ name: "Notification retention", run: () => pruneOldNotifications(env, now) },
 		{ name: "Query planner statistics", run: () => refreshPlannerStatistics(env) },
 	];
 }

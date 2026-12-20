@@ -1069,6 +1069,17 @@
         "CREATE UNIQUE INDEX `send_as_addresses_user_address_idx` ON `send_as_addresses` (`user_id`,`address`);",
         "CREATE INDEX `send_as_addresses_domain_idx` ON `send_as_addresses` (`domain_id`);"
       ]
+    },
+    {
+      "name": "0115_notifications.sql",
+      "statements": [
+        "CREATE TABLE `notifications` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`user_id` text NOT NULL,\n\t`category` text NOT NULL,\n\t`type` text NOT NULL,\n\t`title` text NOT NULL,\n\t`body` text NOT NULL,\n\t`url` text NOT NULL,\n\t`tag` text NOT NULL,\n\t`urgency` text DEFAULT 'normal' NOT NULL,\n\t`dedupe_key` text,\n\t`metadata` text,\n\t`read_at` integer,\n\t`created_at` integer NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade\n);",
+        "CREATE INDEX `notifications_user_created_idx` ON `notifications` (`user_id`,`created_at`);",
+        "CREATE INDEX `notifications_user_read_idx` ON `notifications` (`user_id`,`read_at`);",
+        "CREATE UNIQUE INDEX `notifications_user_dedupe_idx` ON `notifications` (`user_id`,`dedupe_key`);",
+        "CREATE TABLE `notification_preferences` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`user_id` text NOT NULL,\n\t`category` text NOT NULL,\n\t`in_app_enabled` integer DEFAULT true NOT NULL,\n\t`push_enabled` integer DEFAULT true NOT NULL,\n\t`updated_at` integer NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade\n);",
+        "CREATE UNIQUE INDEX `notification_preferences_user_category_idx` ON `notification_preferences` (`user_id`,`category`);"
+      ]
     }
   ]
 }

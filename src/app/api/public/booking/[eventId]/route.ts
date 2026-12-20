@@ -5,6 +5,7 @@ import { createBookedCalendarEvents } from "@/lib/booking/create";
 import { sendBookingConfirmation } from "@/lib/booking/confirmation";
 import { allowBookingAttempt } from "@/lib/auth/rate-limit";
 import { pickGuestLocale } from "@/lib/booking/confirmation-utils";
+import { dispatchNotification } from "@/lib/notifications/dispatch";
 import type { PublicBookingRouteContext, PublicBookingSubmission } from "./types";
 import { loadPublicBookingEvent, parseBookingGuestEmails } from "./utils";
 
@@ -32,6 +33,28 @@ export async function POST(request: Request, { params }: PublicBookingRouteConte
 	const slot = slots.find((item) => item.startsAt === body.startsAt);
 	if (!slot) return NextResponse.json({ error: "That time is no longer available." }, { status: 409 });
 	if (!(await createBookedCalendarEvents(getEnv(), found.event, name, email, slot.startsAt, slot.endsAt, guestEmails, notes))) return NextResponse.json({ error: "That time is no longer available." }, { status: 409 });
+	try {
+		const startDate = new Date(slot.startsAt);
+		const formattedTime = Number.isNaN(startDate.getTime())
+			? slot.startsAt
+			: new Intl.DateTimeFormat("en-US", {
+				dateStyle: "medium",
+				timeStyle: "short",
+				timeZone: found.event.timeZone || "UTC",
+			}).format(startDate);
+		await dispatchNotification(getEnv(), {
+			userIds: found.event.hostIds,
+			category: "bookings",
+			type: "booking.created",
+			title: `New booking: ${found.event.name}`,
+			body: `${name} (${email}) · ${formattedTime}`,
+			url: "/calendar",
+			tag: `booking:${found.event.id}:${slot.startsAt}`,
+			dedupeKey: `booking:${found.event.id}:${slot.startsAt}`,
+		});
+	} catch (error) {
+		console.error("Booking notification failed", error);
+	}
 	const locale = pickGuestLocale(/(?:^|;\s*)kailymail-locale=([^;]+)/.exec(request.headers.get("cookie") ?? "")?.[1], request.headers.get("accept-language"));
 	await sendBookingConfirmation(getEnv(), { event: found.event, hostName: found.hostName, guestName: name, guestEmail: email, notes, startsAt: slot.startsAt, endsAt: slot.endsAt, locale, publicOrigin: new URL(request.url).origin });
 	return NextResponse.json({ booked: true, startsAt: slot.startsAt, endsAt: slot.endsAt });

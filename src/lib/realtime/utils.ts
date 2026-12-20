@@ -4,7 +4,8 @@ import { mailboxAccess, mailboxes } from "@/db/schema";
 import { isTeamMailboxSharingEnabled } from "@/lib/mailboxes/access-utils";
 import { getUserMailRevision } from "./revision";
 import type { NewMessageNotification, AgentDraftNotification, RevisionNotification } from "./types";
-import { sendPushNotifications } from "@/lib/push/server";
+import { buildNewMessagePushContent } from "@/lib/push/server";
+import { dispatchNotification } from "@/lib/notifications/dispatch";
 import { sendNativePush } from "@/lib/push/native";
 
 export function getSessionTokenFromRequest(request: Request): string | undefined {
@@ -51,20 +52,43 @@ export async function notifyUsersOfNewMessage(
 	payload: NewMessageNotification | AgentDraftNotification,
 	options: { silent?: boolean } = {},
 ): Promise<void> {
-	// Next dev uses a bindings-only proxy; realtime delivery runs in worker.ts.
-	if (!env.REALTIME) return;
-	if (options.silent) return refreshUsersSilently(env, userIds);
-	const results = await Promise.allSettled([
-		...userIds.map((userId) => {
+	if (options.silent) {
+		// Next dev uses a bindings-only proxy; realtime delivery runs in worker.ts.
+		if (!env.REALTIME) return;
+		return refreshUsersSilently(env, userIds);
+	}
+	const tasks: Promise<unknown>[] = [];
+	if (env.REALTIME) {
+		for (const userId of userIds) {
 			const hub = env.REALTIME.getByName(userId);
-			return hub.fetch("https://kailymail-realtime/notify", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(payload),
-			});
-		}),
-		...(payload.type === "agent_draft" ? [] : [sendPushNotifications(env, userIds, payload), sendNativePush(env, userIds, payload)]),
-	]);
+			tasks.push(
+				hub.fetch("https://kailymail-realtime/notify", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(payload),
+				}),
+			);
+		}
+	}
+	if (payload.type !== "agent_draft") {
+		const content = buildNewMessagePushContent(payload);
+		tasks.push(
+			dispatchNotification(env, {
+				userIds,
+				category: "mail",
+				type: "mail.received",
+				title: content.title,
+				body: content.body,
+				tag: payload.messageId,
+				url: `/inbox/${payload.messageId}`,
+				dedupeKey: `mail:${payload.messageId}`,
+				skipRealtime: true,
+			}),
+			sendNativePush(env, userIds, payload),
+		);
+	}
+	if (tasks.length === 0) return;
+	const results = await Promise.allSettled(tasks);
 	for (const result of results) {
 		if (result.status === "rejected") console.error("New-message notification failed", result.reason);
 	}
@@ -72,6 +96,7 @@ export async function notifyUsersOfNewMessage(
 
 /** No popup and no push: tells open sessions their lists changed through the same revision message the heartbeat uses. */
 async function refreshUsersSilently(env: CloudflareEnv, userIds: string[]): Promise<void> {
+	if (!env.REALTIME) return;
 	const results = await Promise.allSettled(userIds.map(async (userId) => {
 		const notification: RevisionNotification = { type: "revision", revision: await getUserMailRevision(env, userId), changed: true };
 		await env.REALTIME.getByName(userId).fetch("https://kailymail-realtime/notify", {

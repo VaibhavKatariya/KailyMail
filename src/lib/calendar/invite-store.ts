@@ -2,6 +2,7 @@ import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { calendarEventOverrides, calendarEvents, calendarInviteTombstones, calendarOccurrenceResponses, users } from "@/db/schema";
 import { newId } from "@/lib/ids";
+import { dispatchNotification } from "@/lib/notifications/dispatch";
 import type { AttachmentContent } from "@/lib/email/attachment-types";
 import { inviteAttendeeAddresses, inviteRepeat, parseInvite, type ParsedInvite } from "./invite";
 import { isIcsAddress } from "./ics";
@@ -10,6 +11,33 @@ import { findInviteAttachment, MAX_INVITE_BYTES } from "./invite-attachment";
 import { addExcludedOccurrence, chooseRecipientZone, inboundNeedsRecipientZone, inviteSenderMatches, mergeExcludedOccurrences, normalizeInviteSender, planInboundInvite } from "./invite-rules";
 
 export { findInviteAttachment };
+
+async function notifyCalendarEvent(
+	env: CloudflareEnv,
+	input: {
+		userId: string;
+		type: "calendar.invite" | "calendar.update" | "calendar.cancel" | "calendar.rsvp";
+		title: string;
+		body: string;
+		tag: string;
+		dedupeKey: string;
+	},
+): Promise<void> {
+	try {
+		await dispatchNotification(env, {
+			userIds: [input.userId],
+			category: "calendar",
+			type: input.type,
+			title: input.title,
+			body: input.body,
+			url: "/calendar",
+			tag: input.tag,
+			dedupeKey: input.dedupeKey,
+		});
+	} catch (error) {
+		console.error(`Calendar notification (${input.type}) failed`, error);
+	}
+}
 
 /** One calendar row per (user, invitation UID), so a re-sent or updated invitation edits the same event. */
 export async function inviteEventId(userId: string, uid: string): Promise<string> {
@@ -180,17 +208,41 @@ export async function registerInboundInvite(env: CloudflareEnv, input: { userId:
 			const [remembered] = await db.select({ id: calendarInviteTombstones.id }).from(calendarInviteTombstones).where(eq(calendarInviteTombstones.id, id)).limit(1);
 			if (remembered) await db.update(calendarInviteTombstones).set({ inviteSequence: invite.sequence, inviteSender: sender, cancelledAt: new Date() }).where(eq(calendarInviteTombstones.id, id));
 			else await db.insert(calendarInviteTombstones).values({ id, userId: input.userId, inviteSequence: invite.sequence, inviteSender: sender, cancelledAt: new Date() });
+			await notifyCalendarEvent(env, {
+				userId: input.userId,
+				type: "calendar.cancel",
+				title: "Event cancelled",
+				body: (existing?.title || invite.title).slice(0, 180),
+				tag: `cal-cancel:${id}`,
+				dedupeKey: `cal-cancel:${id}:${invite.sequence}`,
+			});
 			return;
 		}
 		if (plan.action === "exclude") {
 			if (!existing) return;
 			await db.update(calendarEvents).set({ excludedOccurrences: addExcludedOccurrence(existing.excludedOccurrences, plan.occurrence), inviteSender: existing.inviteSender || sender, updatedAt: new Date() }).where(where);
+			await notifyCalendarEvent(env, {
+				userId: input.userId,
+				type: "calendar.cancel",
+				title: "Occurrence cancelled",
+				body: (existing.title || invite.title).slice(0, 180),
+				tag: `cal-cancel:${id}:${plan.occurrence.getTime()}`,
+				dedupeKey: `cal-cancel:${id}:${plan.occurrence.getTime()}:${invite.sequence}`,
+			});
 			return;
 		}
 		if (plan.action === "upsert-override") {
 			if (!existing) return;
 			await upsertEventOverride(db, id, { occurrenceMs: plan.occurrence.getTime(), startsAt: invite.startsAt, endsAt: invite.endsAt });
 			await db.update(calendarEvents).set({ inviteSequence: invite.sequence, inviteMessageId: input.messageId, inviteSender: existing.inviteSender || sender, updatedAt: new Date() }).where(where);
+			await notifyCalendarEvent(env, {
+				userId: input.userId,
+				type: "calendar.update",
+				title: "Event updated",
+				body: (existing.title || invite.title).slice(0, 180),
+				tag: `cal-update:${id}:${plan.occurrence.getTime()}`,
+				dedupeKey: `cal-update:${id}:${plan.occurrence.getTime()}:${invite.sequence}`,
+			});
 			return;
 		}
 		const values = { ...inviteEventValues(invite, invite.timeZone ?? userZone, existing?.excludedOccurrences), inviteSender: sender };
@@ -198,6 +250,14 @@ export async function registerInboundInvite(env: CloudflareEnv, input: { userId:
 			// The reminder is written once on insert; the event editor stays the only later overwriter.
 			await db.insert(calendarEvents).values({ id, userId: input.userId, mailboxId: input.mailboxId, color: "#2563eb", responseStatus: "needs-action", inviteMessageId: input.messageId, ...values, ...(invite.alarmMinutes != null ? { reminderMinutes: invite.alarmMinutes } : {}) });
 			await mergeRdateOverrides(db, id, invite);
+			await notifyCalendarEvent(env, {
+				userId: input.userId,
+				type: "calendar.invite",
+				title: "New invitation",
+				body: invite.title.slice(0, 180),
+				tag: `cal-invite:${id}`,
+				dedupeKey: `cal-invite:${id}:${invite.sequence}`,
+			});
 			return;
 		}
 		const moved = existing.startsAt.getTime() !== invite.startsAt.getTime() || existing.endsAt.getTime() !== invite.endsAt.getTime();
@@ -209,6 +269,14 @@ export async function registerInboundInvite(env: CloudflareEnv, input: { userId:
 		}).where(where);
 		// A refreshed series keeps its per-occurrence edits; new RDATEs join them, dropped ones stay.
 		await mergeRdateOverrides(db, id, invite);
+		await notifyCalendarEvent(env, {
+			userId: input.userId,
+			type: "calendar.update",
+			title: moved ? "Event rescheduled" : "Event updated",
+			body: invite.title.slice(0, 180),
+			tag: `cal-update:${id}`,
+			dedupeKey: `cal-update:${id}:${invite.sequence}`,
+		});
 	} catch (error) {
 		console.error(`Invitation registration failed for ${input.messageId}`, error);
 	}
@@ -239,10 +307,26 @@ async function applyInviteReply(env: CloudflareEnv, userId: string, senderAddres
 		const [stored] = await db.select({ id: calendarOccurrenceResponses.id }).from(calendarOccurrenceResponses).where(eq(calendarOccurrenceResponses.id, rid)).limit(1);
 		if (stored) await db.update(calendarOccurrenceResponses).set({ status, updatedAt: new Date() }).where(eq(calendarOccurrenceResponses.id, rid));
 		else await db.insert(calendarOccurrenceResponses).values({ id: rid, eventId, occurrenceMs, guest: answer.email, status, updatedAt: new Date() });
+		await notifyCalendarEvent(env, {
+			userId,
+			type: "calendar.rsvp",
+			title: `RSVP: ${status}`,
+			body: `${answer.email} responded ${status} to ${event.title}`.slice(0, 180),
+			tag: `cal-rsvp:${eventId}:${occurrenceMs}:${answer.email}`,
+			dedupeKey: `cal-rsvp:${eventId}:${occurrenceMs}:${answer.email}:${status}`,
+		});
 		return;
 	}
 	let responses: Record<string, string> = {};
 	try { responses = JSON.parse(event.attendeeResponses || "{}") as Record<string, string>; } catch { /* start fresh */ }
 	responses[answer.email] = status;
 	await db.update(calendarEvents).set({ attendeeResponses: JSON.stringify(responses), updatedAt: new Date() }).where(and(eq(calendarEvents.id, eventId), eq(calendarEvents.userId, userId)));
+	await notifyCalendarEvent(env, {
+		userId,
+		type: "calendar.rsvp",
+		title: `RSVP: ${status}`,
+		body: `${answer.email} responded ${status} to ${event.title}`.slice(0, 180),
+		tag: `cal-rsvp:${eventId}:${answer.email}`,
+		dedupeKey: `cal-rsvp:${eventId}:${answer.email}:${status}`,
+	});
 }

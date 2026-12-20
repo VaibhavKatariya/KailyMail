@@ -29,6 +29,7 @@ import { useAppBadge } from "@/hooks/use-app-badge";
 import { UndoToasts } from "@/components/messages/undo-toasts";
 import { Toaster } from "react-hot-toast";
 import { PromotionToast } from "@/components/messages/promotion-toast";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { SettingsModal } from "@/components/settings/settings-modal";
 
 export default function DashboardLayout({
@@ -81,6 +82,7 @@ export default function DashboardLayout({
                       </Link> */}
                       <Suspense fallback={null}><SettingsModal /></Suspense>
                       {assistantEnabled && <Button type="button" variant="ghost" size="sm" className={assistantOpen ? "bg-surface-muted text-fg" : "text-fg-secondary"} onClick={() => { setAssistantOpen((current) => !current); setAssistantFullSize(false); }} aria-label={assistantOpen ? t("agent.assistant.close") : t("agent.assistant.open")} aria-expanded={assistantOpen} aria-controls="email-assistant-panel"><Sparkles className="h-5 w-5" /></Button>}
+                      <NotificationBell />
                       <MailboxSelector />
                     </header>
                     <DnsSkippedBanner />

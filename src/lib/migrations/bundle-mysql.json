@@ -597,6 +597,13 @@
         "ALTER TABLE `domains` ADD `send_as` boolean NOT NULL DEFAULT false;",
         "CREATE TABLE `send_as_addresses` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`address` varchar(191) NOT NULL,\n\t`name` longtext,\n\t`reply_to` longtext,\n\t`method` varchar(64) NOT NULL DEFAULT 'none',\n\t`status` varchar(64) NOT NULL DEFAULT 'pending',\n\t`code_hash` longtext,\n\t`code_expires_at` bigint,\n\t`code_attempts` bigint NOT NULL DEFAULT 0,\n\t`smtp_host` longtext,\n\t`smtp_port` bigint,\n\t`smtp_security` varchar(64),\n\t`smtp_username` longtext,\n\t`smtp_password` longtext,\n\t`domain_id` varchar(191),\n\t`verified_at` bigint,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `send_as_addresses_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `send_as_addresses_user_address_idx` UNIQUE(`user_id`,`address`),\n\tKEY `send_as_addresses_domain_idx` (`domain_id`),\n\tCONSTRAINT `send_as_addresses_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `send_as_addresses_domain_id_fk` FOREIGN KEY (`domain_id`) REFERENCES `domains`(`id`) ON DELETE set null\n);"
       ]
+    },
+    {
+      "name": "0039_notifications.sql",
+      "statements": [
+        "CREATE TABLE `notifications` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`category` varchar(64) NOT NULL,\n\t`type` longtext NOT NULL,\n\t`title` longtext NOT NULL,\n\t`body` longtext NOT NULL,\n\t`url` longtext NOT NULL,\n\t`tag` longtext NOT NULL,\n\t`urgency` longtext NOT NULL DEFAULT ('normal'),\n\t`dedupe_key` varchar(191),\n\t`metadata` longtext,\n\t`read_at` bigint,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `notifications_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `notifications_user_dedupe_idx` UNIQUE(`user_id`,`dedupe_key`),\n\tKEY `notifications_user_created_idx` (`user_id`,`created_at`),\n\tKEY `notifications_user_read_idx` (`user_id`,`read_at`),\n\tCONSTRAINT `notifications_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);",
+        "CREATE TABLE `notification_preferences` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`category` varchar(64) NOT NULL,\n\t`in_app_enabled` boolean NOT NULL DEFAULT true,\n\t`push_enabled` boolean NOT NULL DEFAULT true,\n\t`updated_at` bigint NOT NULL,\n\tCONSTRAINT `notification_preferences_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `notification_preferences_user_category_idx` UNIQUE(`user_id`,`category`),\n\tCONSTRAINT `notification_preferences_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);"
+      ]
     }
   ]
 }

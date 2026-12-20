@@ -2,7 +2,7 @@ import { and, eq, gt, inArray, isNotNull, lte, or, ne, isNull, sql } from "drizz
 import { getDb } from "@/db";
 import { calendarEventOverrides, calendarEvents, users } from "@/db/schema";
 import { isMissingColumnError } from "@/lib/database-errors";
-import { sendPushContent } from "@/lib/push/server";
+import { dispatchNotification } from "@/lib/notifications/dispatch";
 import { normalizeTimeZone } from "@/lib/time/utils";
 import { chunkIds } from "./chunks";
 import { MAX_REMINDER_MINUTES, REMINDER_GRACE_MS, dueReminderOccurrences, formatReminderBody } from "./reminder-utils";
@@ -68,12 +68,22 @@ export async function runCalendarReminders(env: CloudflareEnv, now: Date): Promi
 
 				const zone = normalizeTimeZone(event.timeZone);
 				for (const occurrence of due) {
-					await sendPushContent(env, [event.userId], {
-						title: event.title.slice(0, 180),
-						body: formatReminderBody(occurrence.start, zone, event.location),
-						tag: `calendar:${event.id}:${occurrence.start.getTime()}`,
-						url: "/calendar",
-					});
+					const occurrenceStart = occurrence.start.getTime();
+					try {
+						await dispatchNotification(env, {
+							userIds: [event.userId],
+							category: "calendar",
+							type: "calendar.reminder",
+							title: event.title.slice(0, 180),
+							body: formatReminderBody(occurrence.start, zone, event.location),
+							tag: `calendar:${event.id}:${occurrenceStart}`,
+							url: "/calendar",
+							urgency: "high",
+							dedupeKey: `cal-reminder:${event.id}:${occurrenceStart}`,
+						});
+					} catch (notifyError) {
+						console.error("Calendar reminder notification failed", notifyError);
+					}
 				}
 			}
 			if (rows.length < REMINDER_BATCH) break;
