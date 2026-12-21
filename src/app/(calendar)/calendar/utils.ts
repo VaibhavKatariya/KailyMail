@@ -11,9 +11,9 @@ export const CALENDAR_END_HOUR = 24;
 export const CALENDAR_HOUR_HEIGHT = 36;
 export const UPCOMING_BATCH_SIZE = 14;
 export const WEEKDAY_OPTIONS = [
-  { value: 0, label: "Sun" }, { value: 1, label: "Mon" }, { value: 2, label: "Tue" },
-  { value: 3, label: "Wed" }, { value: 4, label: "Thu" }, { value: 5, label: "Fri" },
-  { value: 6, label: "Sat" },
+  { value: 1, label: "Mon" }, { value: 2, label: "Tue" }, { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" }, { value: 5, label: "Fri" }, { value: 6, label: "Sat" },
+  { value: 0, label: "Sun" },
 ] as const;
 
 export function eventColorStyle(color: FolderColor, past: boolean): CSSProperties {
@@ -261,13 +261,13 @@ export function defaultCalendarStart(day: Date): Date {
 }
 
 export function monthGridDates(month: Date): Date[] {
-  const first = startOfMonth(month);
-  const gridStart = addDays(first, -zonedDateFields(first, getUserTimeZone()).getUTCDay());
+  const gridStart = startOfWeek(startOfMonth(month));
   return Array.from({ length: 42 }, (_, index) => addDays(gridStart, index));
 }
 
 export function startOfWeek(value: Date): Date {
-  return addDays(startOfDay(value), -zonedDateFields(value, getUserTimeZone()).getUTCDay());
+  const offset = (zonedDateFields(value, getUserTimeZone()).getUTCDay() + 6) % 7;
+  return addDays(startOfDay(value), -offset);
 }
 
 export function dateKey(value: Date): string {

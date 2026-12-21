@@ -41,7 +41,7 @@ export function MonthGrid({ month, today, events, currentTime, onSelectDay, onOp
 	return (
 		<div className="flex min-h-full min-w-[640px] flex-col">
 			<div className="sticky top-0 z-30 grid grid-cols-7 border-b border-line bg-surface">
-				{([0, 1, 2, 3, 4, 5, 6] as const).map((weekday) => (
+				{([1, 2, 3, 4, 5, 6, 0] as const).map((weekday) => (
 					<span key={weekday} className="px-2 py-2 text-xs font-medium text-fg-muted">{t(`calendar.weekdayShort.${weekday}`)}</span>
 				))}
 			</div>

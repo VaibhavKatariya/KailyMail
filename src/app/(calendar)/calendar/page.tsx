@@ -512,7 +512,7 @@ export default function CalendarPage() {
                   </div>
                 </div>
                 <div className="grid grid-cols-7">
-                  {([0, 1, 2, 3, 4, 5, 6] as const).map((weekday) => (
+                  {([1, 2, 3, 4, 5, 6, 0] as const).map((weekday) => (
                     <span key={weekday} aria-label={t(`weekday.${weekday}`)} className="flex h-10 items-center justify-center text-xs font-medium text-fg-muted">{t(`weekday.${weekday}`).charAt(0).toUpperCase()}</span>
                   ))}
                   {pickerDates.map((day) => {
