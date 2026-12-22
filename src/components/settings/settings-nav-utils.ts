@@ -5,6 +5,11 @@ export const settingsNavSections: SettingsNavSection[] = [
 		labelKey: "settings.nav.general",
 		items: [
 			{
+				href: "/settings/appearance",
+				labelKey: "settings.nav.appearance",
+				icon: "appearance",
+			},
+			{
 				href: "/settings/account",
 				labelKey: "settings.nav.account",
 				icon: "account",
@@ -26,13 +31,18 @@ export const settingsNavSections: SettingsNavSection[] = [
 				],
 			},
 			{
+				href: "/settings/notifications",
+				labelKey: "settings.nav.notifications",
+				icon: "notifications",
+			},
+			{
 				href: "/settings/security",
 				labelKey: "settings.nav.credentials",
 				icon: "credentials",
 				children: [
 					{
 						href: "/settings/security",
-						labelKey: "settings.nav.security",
+						labelKey: "settings.nav.password",
 						exact: true,
 					},
 					{
@@ -47,6 +57,10 @@ export const settingsNavSections: SettingsNavSection[] = [
 						href: "/settings/mcp-credentials",
 						labelKey: "settings.nav.mcpCredentials",
 					},
+					{
+						href: "/settings/devices",
+						labelKey: "settings.nav.devices",
+					},
 				],
 			},
 			{
@@ -56,20 +70,9 @@ export const settingsNavSections: SettingsNavSection[] = [
 				requiresMailboxAccess: true,
 			},
 			{
-				href: "/settings/import",
+				href: "/settings/import-export",
 				labelKey: "settings.nav.importExport",
 				icon: "importExport",
-				children: [
-					{
-						href: "/settings/import",
-						labelKey: "settings.nav.import",
-						exact: true,
-					},
-					{
-						href: "/settings/export",
-						labelKey: "settings.nav.export",
-					},
-				],
 			},
 		],
 	},

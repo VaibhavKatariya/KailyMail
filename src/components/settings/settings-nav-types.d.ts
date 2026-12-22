@@ -1,6 +1,13 @@
 import type { TranslationKey } from "@/lib/i18n/types";
 
-export type SettingsNavIcon = "account" | "inbox" | "credentials" | "mailboxes" | "importExport";
+export type SettingsNavIcon =
+	| "appearance"
+	| "account"
+	| "inbox"
+	| "notifications"
+	| "credentials"
+	| "mailboxes"
+	| "importExport";
 
 export type SettingsNavChild = {
 	href: string;

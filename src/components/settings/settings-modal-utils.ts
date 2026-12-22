@@ -1,14 +1,34 @@
 export const SETTINGS_PARAM = "settings";
 
-const SECTIONS = ["account", "inbox", "security", "api-keys", "app-passwords", "mcp-credentials", "rules", "mailboxes", "import", "export"] as const;
-const ALIASES: Record<string, SettingsSection> = { "auto-reply": "inbox", "import-export": "import" };
+const SECTIONS = [
+	"appearance",
+	"account",
+	"inbox",
+	"notifications",
+	"security",
+	"api-keys",
+	"app-passwords",
+	"mcp-credentials",
+	"devices",
+	"rules",
+	"mailboxes",
+	"import-export",
+	"import",
+	"export",
+] as const;
+const ALIASES: Record<string, SettingsSection> = {
+	"auto-reply": "inbox",
+	"credentials": "security",
+	"import": "import-export",
+	"export": "import-export",
+};
 
 export type SettingsSection = (typeof SECTIONS)[number];
 
-/** Reads a `?settings=` value such as `inbox` or `mailboxes/<id>`. Unknown values open Account. */
+/** Reads a `?settings=` value such as `inbox` or `mailboxes/<id>`. Unknown values open Appearance. */
 export function parseSettingsParam(value: string): { section: SettingsSection; mailboxId?: string } {
 	const [name = "", id] = value.split("/").filter(Boolean);
-	const section = SECTIONS.find((item) => item === name) ?? ALIASES[name] ?? "account";
+	const section = SECTIONS.find((item) => item === name) ?? ALIASES[name] ?? "appearance";
 	return { section, mailboxId: section === "mailboxes" ? id : undefined };
 }
 
@@ -23,6 +43,6 @@ export function getSettingsHref(pathname: string, search: string, value: string 
 
 /** Maps a legacy `/settings/...` URL to the inbox with the modal open on the same section. */
 export function getLegacySettingsHref(pathname: string, search: string, hash: string): string {
-	const value = pathname.replace(/^\/settings\/?/, "").replace(/\/$/, "") || "account";
+	const value = pathname.replace(/^\/settings\/?/, "").replace(/\/$/, "") || "appearance";
 	return `${getSettingsHref("/inbox", search, value)}${hash}`;
 }
