@@ -10,7 +10,7 @@ function readStored(): ReadingLayout {
 	try {
 		// "on" and "off" are the values stored before there were three layouts.
 		const stored = localStorage.getItem(STORAGE_KEY);
-		if (stored === "off") return "rows";
+		if (stored === "rows" || stored === "off") return "rows";
 		return stored === "split" ? "split" : "columns";
 	} catch {
 		return "columns";
