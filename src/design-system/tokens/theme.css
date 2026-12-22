@@ -49,6 +49,17 @@
 	--ds-success-accent: #0070f3;
 	--ds-success-tint: #f2f8ff;
 	--ds-success-line: #d3e5ff;
+
+	/* Theme preview thumbnails */
+	--ds-preview-light-frame: #eef0f3;
+	--ds-preview-light: #ffffff;
+	--ds-preview-light-side: #f3f4f6;
+	--ds-preview-light-line: #e5e7eb;
+	--ds-preview-dark-frame: #18181b;
+	--ds-preview-dark: #0f0f11;
+	--ds-preview-dark-side: #1c1c1f;
+	--ds-preview-dark-line: #2e2e32;
+	--ds-preview-accent: #0070f3;
 }
 
 .dark {
@@ -145,4 +156,15 @@
 	--color-success-accent: var(--ds-success-accent);
 	--color-success-tint: var(--ds-success-tint);
 	--color-success-line: var(--ds-success-line);
+
+	/* Theme preview thumbnails */
+	--color-preview-light-frame: var(--ds-preview-light-frame);
+	--color-preview-light: var(--ds-preview-light);
+	--color-preview-light-side: var(--ds-preview-light-side);
+	--color-preview-light-line: var(--ds-preview-light-line);
+	--color-preview-dark-frame: var(--ds-preview-dark-frame);
+	--color-preview-dark: var(--ds-preview-dark);
+	--color-preview-dark-side: var(--ds-preview-dark-side);
+	--color-preview-dark-line: var(--ds-preview-dark-line);
+	--color-preview-accent: var(--ds-preview-accent);
 }

@@ -64,13 +64,19 @@ export function SettingsModal() {
 			<Dialog open={open} onOpenChange={(next) => { if (!next) router.replace(getSettingsHref(pathname, search, null), { scroll: false }); }}>
 				<DialogContent aria-describedby={undefined} className="flex h-5/6 w-11/12 max-w-5xl flex-col overflow-hidden bg-canvas p-0">
 					<DialogTitle className="sr-only">{label}</DialogTitle>
-					<div className="flex min-h-0 flex-1 flex-col md:flex-row-reverse">
+					<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 						<SettingsNav section={section} getHref={(next) => getSettingsHref(pathname, search, next)} />
-						<div key={value} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 md:px-6">
-							<div className="mx-auto w-full max-w-3xl">
-								<SettingsModalContext.Provider value={{ mailboxesBase: getSettingsHref(pathname, search, "mailboxes"), mailboxId }}>
-									<Suspense fallback={null}>{mailboxId ? <MailboxPage /> : <Page />}</Suspense>
-								</SettingsModalContext.Provider>
+						<div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+							<div
+								key={value}
+								data-settings-content=""
+								className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 md:px-6"
+							>
+								<div className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
+									<SettingsModalContext.Provider value={{ mailboxesBase: getSettingsHref(pathname, search, "mailboxes"), mailboxId }}>
+										<Suspense fallback={null}>{mailboxId ? <MailboxPage /> : <Page />}</Suspense>
+									</SettingsModalContext.Provider>
+								</div>
 							</div>
 						</div>
 					</div>
