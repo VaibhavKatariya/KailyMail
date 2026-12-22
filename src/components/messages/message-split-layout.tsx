@@ -16,12 +16,15 @@ import { MessageDetailNavigationProvider } from "./message-detail-navigation";
 import { MessageListStateContext } from "./message-list-state";
 import { MessageListVisibilityContext } from "./message-list-visibility";
 import { useConversationView } from "./use-conversation-view";
-import { useTwoColumnReading } from "./use-two-column-reading";
+import { useReadingLayout } from "./use-two-column-reading";
 import type { MessageListStateControl, MessageSplitLayoutProps, SelectedMessage } from "./types";
 
 /** Below this width there is no room for both columns. */
 const TWO_COLUMN_MIN_WIDTH = 700;
 const READER_MIN_WIDTH = 400;
+const LIST_MIN_HEIGHT = 180;
+const READER_MIN_HEIGHT = 220;
+const DEFAULT_LIST_HEIGHT = 300;
 
 export function MessageSplitLayout({
 	children,
@@ -35,20 +38,27 @@ export function MessageSplitLayout({
 	const [offset, setOffset] = useState(0);
 	const [unreadOnly, setUnreadOnly] = useState(false);
 	const [listWidth, setListWidth] = useState(360);
+	const [listHeight, setListHeight] = useState(DEFAULT_LIST_HEIGHT);
 	const [containerWidth, setContainerWidth] = useState(0);
-	const [twoColumnReading] = useTwoColumnReading();
+	const [containerHeight, setContainerHeight] = useState(0);
+	const [readingLayout] = useReadingLayout();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const narrowViewport = useIsSingleColumnViewport();
 	const startWidth = useRef(listWidth);
 	const resizedWidth = useRef(listWidth);
+	const startHeight = useRef(listHeight);
+	const resizedHeight = useRef(listHeight);
 	const { t } = useLanguage();
 	const { userId, setForcedMinimal } = useSidebar();
 	const detailPrefix = `${config.hrefPrefix}/`;
 	const selectedMessageId = pathname.startsWith(detailPrefix)
 		? pathname.slice(detailPrefix.length).split("/")[0]
 		: undefined;
-	const twoColumns = twoColumnReading && !narrowViewport && containerWidth >= TWO_COLUMN_MIN_WIDTH;
+	const twoColumns = readingLayout === "columns" && !narrowViewport && containerWidth >= TWO_COLUMN_MIN_WIDTH;
+	const twoRows = readingLayout === "split" && !narrowViewport;
+	const splitPane = twoColumns || twoRows;
 	const renderedListWidth = Math.max(250, Math.min(listWidth, (containerWidth || 1000) - READER_MIN_WIDTH));
+	const renderedListHeight = Math.max(LIST_MIN_HEIGHT, Math.min(listHeight, Math.max(LIST_MIN_HEIGHT, (containerHeight || 720) - READER_MIN_HEIGHT)));
 	const hasSelectedMessage = Boolean(selectedMessageId);
 	const grouped = conversationView && config.folder !== "drafts";
 	const listState = useMemo<MessageListStateControl>(() => ({
@@ -67,7 +77,7 @@ export function MessageSplitLayout({
 	const previousViewKey = useRef(viewKey);
 	const folderKey = `${config.folder}\u0000${config.folderId ?? ""}`;
 	const previousFolderKey = useRef(folderKey);
-	const showBulkBar = selectedMessages.length > 0 && twoColumns;
+	const showBulkBar = selectedMessages.length > 0 && splitPane;
 
 	useEffect(() => {
 		if (previousViewKey.current === viewKey) return;
@@ -85,21 +95,29 @@ export function MessageSplitLayout({
 	useLayoutEffect(() => {
 		// eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is client-only; restoring it in a lazy initialiser would mismatch the server-rendered markup.
 		setListWidth(readInitialColumnWidth("message-list", 360, 250, 1200));
+		setListHeight(readInitialColumnWidth("message-list-height", DEFAULT_LIST_HEIGHT, LIST_MIN_HEIGHT, 900));
 	}, []);
 
 	useEffect(() => {
 		if (!userId) return;
 		const savedWidth = readColumnWidth(userId, "message-list", readInitialColumnWidth("message-list", 360, 250, 1200), 250, 1200);
+		const savedHeight = readColumnWidth(userId, "message-list-height", readInitialColumnWidth("message-list-height", DEFAULT_LIST_HEIGHT, LIST_MIN_HEIGHT, 900), LIST_MIN_HEIGHT, 900);
 		// eslint-disable-next-line react-hooks/set-state-in-effect -- the per-user width lives in localStorage and is only known once the user id resolves.
 		setListWidth(savedWidth);
+		setListHeight(savedHeight);
 		saveColumnWidth(userId, "message-list", savedWidth);
+		saveColumnWidth(userId, "message-list-height", savedHeight);
 	}, [userId]);
 
 	useLayoutEffect(() => {
 		const container = containerRef.current;
 		if (!container) return;
-		setContainerWidth(container.clientWidth);
-		const observer = new ResizeObserver(() => setContainerWidth(container.clientWidth));
+		const updateSize = () => {
+			setContainerWidth(container.clientWidth);
+			setContainerHeight(container.clientHeight);
+		};
+		updateSize();
+		const observer = new ResizeObserver(updateSize);
 		observer.observe(container);
 		return () => observer.disconnect();
 	}, []);
@@ -113,13 +131,17 @@ export function MessageSplitLayout({
 	// The list lives in the layout, not in a route page, so opening and closing a
 	// message never unmounts it. That keeps its state (and its paint) intact when
 	// an action sends the reader back to the folder.
-	const listHidden = hasSelectedMessage && !twoColumns;
+	const listHidden = hasSelectedMessage && !splitPane;
 
 	return (
 		<MessageListStateContext.Provider value={listState}>
-			<div ref={containerRef} className={`h-full min-h-0 overflow-hidden ${twoColumns ? "grid" : ""}`} style={twoColumns ? { gridTemplateColumns: `${renderedListWidth}px minmax(0,1fr)` } : undefined}>
+			<div
+				ref={containerRef}
+				className={`h-full min-h-0 overflow-hidden ${splitPane ? "grid" : ""}`}
+				style={twoColumns ? { gridTemplateColumns: `${renderedListWidth}px minmax(0,1fr)` } : twoRows ? { gridTemplateRows: `${renderedListHeight}px minmax(0,1fr)` } : undefined}
+			>
 				<div
-					className={`relative h-full min-h-0 min-w-0 overflow-hidden bg-surface ${listHidden ? "hidden" : twoColumns ? "border-r border-line" : ""}`}
+					className={`relative h-full min-h-0 min-w-0 overflow-hidden bg-surface ${listHidden ? "hidden" : twoColumns ? "border-r border-line" : twoRows ? "border-b border-line" : ""}`}
 					aria-hidden={listHidden || undefined}
 					inert={listHidden || undefined}
 				>
@@ -143,9 +165,22 @@ export function MessageSplitLayout({
 							onResizeEnd={() => saveColumnWidth(userId, "message-list", resizedWidth.current)}
 						/>
 					)}
+					{twoRows && (
+						<ResizeHandle
+							orientation="horizontal"
+							label={t("list.resize")}
+							onResizeStart={() => { startHeight.current = listHeight; resizedHeight.current = listHeight; }}
+							onResize={(delta) => {
+								const maxHeight = Math.max(LIST_MIN_HEIGHT, (containerRef.current?.clientHeight ?? 720) - READER_MIN_HEIGHT);
+								resizedHeight.current = Math.max(LIST_MIN_HEIGHT, Math.min(startHeight.current + delta, maxHeight));
+								setListHeight(resizedHeight.current);
+							}}
+							onResizeEnd={() => saveColumnWidth(userId, "message-list-height", resizedHeight.current)}
+						/>
+					)}
 				</div>
-				{(selectedMessageId || twoColumns) && (
-					<MessageListVisibilityContext.Provider value={{ visible: twoColumns, singleColumn: !twoColumns, backHref: config.hrefPrefix, backLabel: config.titleKey ? t(config.titleKey) : config.title }}>
+				{(selectedMessageId || splitPane) && (
+					<MessageListVisibilityContext.Provider value={{ visible: splitPane, singleColumn: !splitPane, backHref: config.hrefPrefix, backLabel: config.titleKey ? t(config.titleKey) : config.title }}>
 						<MessageDetailNavigationProvider config={config} currentMessageId={selectedMessageId}>
 							{/* Where the reader's text starts: under the avatar beside the list, past it when alone on a wide screen. */}
 							<section className={`min-h-0 min-w-0 overflow-hidden bg-surface flex flex-col h-full [--reader-indent:30px] ${twoColumns ? "" : "lg:[--reader-indent:78px]"}`}>
