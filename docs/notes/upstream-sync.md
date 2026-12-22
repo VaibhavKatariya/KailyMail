@@ -26,16 +26,16 @@ git log --no-merges --reverse --oneline 6bd59fee..upstream/main
 | `cd884f27` | Keep follow-up reminder updates within D1's parameter limit | Picked | `41210b1e` | Added `src/lib/follow-ups/status-utils.ts` batching `inArray` updates by `D1_MAX_BOUND_PARAMETERS - 1`, wired into `src/lib/follow-ups/service.ts` (including KailyMail's notification dispatch path), and added 101-row regression tests in `tests/follow-ups.test.mjs`. |
 | `b58e31ec` | Validate revision pings in Worker and Node realtime handlers | Picked | `a1d41bbc` | Added `src/lib/realtime/ping-utils.ts` (`parseRevisionPing`), wired into `src/lib/realtime/hub.ts` and `server/runtime/realtime.ts`, and added unit test in `tests/node-realtime-socket-error.test.mjs`. |
 | `93a36453` | Handle malformed core inputs and apply English plural fallback | Picked (partial) | `0e579fbf` | Added `decodeSessionCookie` in `src/lib/auth/session-cookie-utils.ts`, wired into `src/lib/auth/session.ts` and `src/lib/realtime/utils.ts`; guarded `request.json()`/`request.formData()` in account, avatar, branding, and domain routes; applied English plural fallback in `src/lib/i18n/utils.ts` with test in `tests/i18n.test.mjs`. Skipped `tests/core-input-validation.test.mjs` (upstream test depends on `license_settings`). |
+| `e62f37e5`, `a3538667` | Design-system menu/toolbar options (`itemLayout`, `highlight`, `inset`, `menuEnd`, `footer`) | Adapted | `9d1b11dc` | Added `density="compact"`, `itemLayout="check"`, `highlight="neutral"`, `inset={false}`, `MenuAppearance` context in `dropdown-menu.tsx`; added `menu`/`submenu`/`menuEnd`/`footer` in `toolbar.tsx`; added `orientation` in `resize-handle.tsx`. |
+| `c6aca83e` (UI subset) | Two-row reading layout & horizontal resize handle | Adapted | `35b253a8` | Added `ReadingLayout` (`columns`/`split`/`rows`) and `useReadingLayout()` (keeping `useTwoColumnReading` wrapper), updated `inbox-reading-layout-settings.tsx` with `Select`, wired `split` two-row layout and `message-list-height` horizontal `ResizeHandle` in `message-split-layout.tsx`, and added i18n strings. |
+| `6e002115`, `5d47ab5a`, `5117df43` | Bulk account creation, Accounts actions menu, and MCP bulk account tools | Adapted | `0a936644` | Added `src/lib/accounts/{bulk-create,bulk-admin}.ts`, `src/app/api/accounts/bulk/route.ts`, `bulk_create_accounts`/`bulk_disable_accounts` MCP tools, `AccountsActionsMenu` (using `@/design-system`, disable/delete without SSO), `bulk-accounts-utils.ts`, `create-accounts-table.tsx`, Single/Bulk mode in `accounts/page.tsx`, and `tests/mcp-bulk-accounts.test.mjs`. No license gates or OIDC dependency. |
 
 #### Deferred (Large / Optional Ports — awaiting approval)
 
 | Upstream Range / SHA | Summary | Notes |
 | --- | --- | --- |
 | `70ff838a`, `54b19f0b`, `130030b7`, `d1f1709d` | Optional OpenID Connect (OIDC) sign-in & SSO status in Accounts | Requires 3-dialect migrations, backup table updates, OIDC routes/config, login/security settings UI, and `COWORKINC_` -> `KAILYMAIL_` env renaming. |
-| `6e002115`, `5d47ab5a`, `5117df43` | Bulk account creation, Accounts actions menu, and MCP bulk account tools | Feature port touching admin accounts UI, bulk helpers, and MCP admin tools. |
-| `c6aca83e` (UI subset) | Two-row reading layout & horizontal resize handle / toolbar menus | Optional UI enhancement touching `use-two-column-reading.ts`, `inbox-reading-layout-settings.tsx`, `choice-picker.tsx`, `toolbar.tsx`, and `resize-handle.tsx`. |
 | `09e6ae04` | Restore outbound failure, retry and agent account tools | Upstream lost these during plugin rebuild; KailyMail would need careful review/adaptation with Brevo/Resend/SES if desired. |
-| `e62f37e5`, `a3538667` | Design-system menu/toolbar options for Sheets canvas & `menuEnd`/`footer` | Additive DS props; no local consumer yet in KailyMail. |
 
 #### Skipped
 
