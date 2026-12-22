@@ -2,20 +2,52 @@
 
 Tracking selective cherry-picks and ports from `upstream` (`https://github.com/coworkinc/mailflare.git`) into KailyMail (`origin`: `https://github.com/VaibhavKatariya/KailyMail.git`).
 
-- **Last checked upstream commit:** `45e894a0`
-- **Last checked date:** `2026-12-20`
+- **Last checked upstream commit:** `6bd59fee`
+- **Last checked date:** `2026-12-23`
 - **Skill runbook:** [../../.agents/skills/upstream-cherry-pick/SKILL.md](../../.agents/skills/upstream-cherry-pick/SKILL.md)
 
 ## Next Session Start Command
 
 ```bash
 git fetch upstream
-git log --no-merges --reverse --oneline 45e894a0..upstream/main
+git log --no-merges --reverse --oneline 6bd59fee..upstream/main
 ```
 
 ---
 
 ## Sync History
+
+### Session 2026-12-23 — Range `45e894a0..6bd59fee`
+
+#### Picked & Adapted
+
+| Upstream SHA | Upstream Summary | Status | KailyMail Commit | Notes |
+| --- | --- | --- | --- | --- |
+| `cd884f27` | Keep follow-up reminder updates within D1's parameter limit | Picked | `41210b1e` | Added `src/lib/follow-ups/status-utils.ts` batching `inArray` updates by `D1_MAX_BOUND_PARAMETERS - 1`, wired into `src/lib/follow-ups/service.ts` (including KailyMail's notification dispatch path), and added 101-row regression tests in `tests/follow-ups.test.mjs`. |
+| `b58e31ec` | Validate revision pings in Worker and Node realtime handlers | Picked | `a1d41bbc` | Added `src/lib/realtime/ping-utils.ts` (`parseRevisionPing`), wired into `src/lib/realtime/hub.ts` and `server/runtime/realtime.ts`, and added unit test in `tests/node-realtime-socket-error.test.mjs`. |
+| `93a36453` | Handle malformed core inputs and apply English plural fallback | Picked (partial) | `0e579fbf` | Added `decodeSessionCookie` in `src/lib/auth/session-cookie-utils.ts`, wired into `src/lib/auth/session.ts` and `src/lib/realtime/utils.ts`; guarded `request.json()`/`request.formData()` in account, avatar, branding, and domain routes; applied English plural fallback in `src/lib/i18n/utils.ts` with test in `tests/i18n.test.mjs`. Skipped `tests/core-input-validation.test.mjs` (upstream test depends on `license_settings`). |
+
+#### Deferred (Large / Optional Ports — awaiting approval)
+
+| Upstream Range / SHA | Summary | Notes |
+| --- | --- | --- |
+| `70ff838a`, `54b19f0b`, `130030b7`, `d1f1709d` | Optional OpenID Connect (OIDC) sign-in & SSO status in Accounts | Requires 3-dialect migrations, backup table updates, OIDC routes/config, login/security settings UI, and `COWORKINC_` -> `KAILYMAIL_` env renaming. |
+| `6e002115`, `5d47ab5a`, `5117df43` | Bulk account creation, Accounts actions menu, and MCP bulk account tools | Feature port touching admin accounts UI, bulk helpers, and MCP admin tools. |
+| `c6aca83e` (UI subset) | Two-row reading layout & horizontal resize handle / toolbar menus | Optional UI enhancement touching `use-two-column-reading.ts`, `inbox-reading-layout-settings.tsx`, `choice-picker.tsx`, `toolbar.tsx`, and `resize-handle.tsx`. |
+| `09e6ae04` | Restore outbound failure, retry and agent account tools | Upstream lost these during plugin rebuild; KailyMail would need careful review/adaptation with Brevo/Resend/SES if desired. |
+| `e62f37e5`, `a3538667` | Design-system menu/toolbar options for Sheets canvas & `menuEnd`/`footer` | Additive DS props; no local consumer yet in KailyMail. |
+
+#### Skipped
+
+| Upstream Range / SHA | Summary | Reason Skipped |
+| --- | --- | --- |
+| `9b854988` | Update Mailflare skill guidance | Upstream `skills/` docs only. |
+| `8b3d90eb` | Save Mailflare changes before Sheets canvas work | Upstream plugin/realtime snapshot commit. |
+| `48498783` | Rename Add user account to New user and make dialogs white again | KailyMail `dialog.tsx` does not use `bg-canvas`; label rename deferred as minor copy preference. |
+| `9be9f9ed` | Use neutral hover color in menus | KailyMail `components-nav.tsx` does not use `hover:bg-stone-200/60`; `updates-menu.tsx` does not exist. |
+| `0e893083` | Rework admin pages: Updates views, sticky header and actions, menu styling | Tightly coupled to upstream `/updates` plugin store & licensing UI. |
+| `0b2c0d70` | Fix fresh Cloudflare deploys and release 0.6.5 | Upstream `useTwoColumnReading` compat shim, pnpm lockfile removal, and version bump. |
+| `c253ede6`, `d7628976`, `6bd59fee` | Pin upstream plugin versions and `tests/agent-email-tools.test.mjs` alias | `mailflare.config.json` and external plugins do not exist in KailyMail. |
 
 ### Session 2026-12-20 — Range `7c395987..45e894a0`
 
