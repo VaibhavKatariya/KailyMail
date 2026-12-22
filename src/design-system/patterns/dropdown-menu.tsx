@@ -100,15 +100,20 @@ export function DropdownMenuContent({ variant = "default", density, itemLayout =
 export function DropdownMenuItem({ destructive = false, icon, inset = true, className, children, ...props }: DropdownMenuItemProps) {
 	const { itemLayout } = useContext(MenuAppearance);
 	const showLeadingCheck = itemLayout === "check" && inset;
+	const content = icon ? (
+		<>
+			<ItemIcon>{icon}</ItemIcon>
+			<span className="min-w-0 flex-1">{children}</span>
+		</>
+	) : children;
 	return (
 		<Menu.Item className={cn(itemClass, destructive && "text-danger data-[highlighted]:bg-danger-tint", !inset && "p-0", className)} {...props}>
-			{showLeadingCheck && <span data-menu-check className="hidden h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true" />}
-			{icon ? (
+			{showLeadingCheck ? (
 				<>
-					<ItemIcon>{icon}</ItemIcon>
-					<span className="min-w-0 flex-1">{children}</span>
+					<span data-menu-check className="hidden h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true" />
+					{content}
 				</>
-			) : children}
+			) : content}
 		</Menu.Item>
 	);
 }
