@@ -489,6 +489,7 @@
 	"accountSettings.permissions": "Permissions",
 	"accountSettings.mailboxes": "Mailboxes",
 	"shortcut.commandPalette": "Command Palette",
+	"shortcut.openSettings": "Open Settings",
 	"shortcut.cheatSheet": "Shortcuts Cheat Sheet",
 	"shortcut.compose": "Compose Email",
 	"shortcut.searchMail": "Search Mail",

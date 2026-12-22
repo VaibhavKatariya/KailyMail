@@ -106,7 +106,7 @@ export function SettingsModal() {
 
 	return (
 		<>
-			<Button type="button" variant="ghost" size="sm" onClick={() => router.push(getSettingsHref(pathname, search, "appearance"), { scroll: false })} aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open}>
+			<Button type="button" variant="ghost" size="sm" data-settings-trigger="" onClick={() => router.push(getSettingsHref(pathname, search, "appearance"), { scroll: false })} aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open}>
 				<Settings className="h-5 w-5" />
 			</Button>
 			<Dialog open={open} onOpenChange={(next) => {

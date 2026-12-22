@@ -74,16 +74,16 @@ export function useHotkeys(
       const isInput = isTypingInInput(e.target);
       const key = e.key.toLowerCase();
 
-      // Always allow Cmd+K / Ctrl+K
-      if ((e.metaKey || e.ctrlKey) && key === "k") {
-        const cmdK = shortcutsRef.current.find(
+      // Always allow Cmd+K / Ctrl+K and Cmd+, / Ctrl+,
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (key === "k" || key === ",")) {
+        const globalShortcut = shortcutsRef.current.find(
           (s) =>
-            s.key.toLowerCase() === "k" &&
+            s.key.toLowerCase() === key &&
             (s.modifiers?.includes("meta") || s.modifiers?.includes("ctrl"))
         );
-        if (cmdK) {
+        if (globalShortcut) {
           e.preventDefault();
-          cmdK.action();
+          globalShortcut.action();
           return;
         }
       }

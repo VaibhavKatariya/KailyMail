@@ -116,6 +116,22 @@ export function ShortcutsProvider({
         action: () => setIsCommandPaletteOpen((prev) => !prev),
       },
       {
+        key: ",",
+        modifiers: ["meta", "ctrl"],
+        label: t("shortcut.openSettings"),
+        category: "General",
+        action: () => {
+          setIsCommandPaletteOpen(false);
+          setIsHelpModalOpen(false);
+          const trigger = document.querySelector<HTMLButtonElement>("button[data-settings-trigger]");
+          if (trigger) {
+            if (trigger.getAttribute("aria-expanded") !== "true") trigger.click();
+          } else {
+            router.push("/settings");
+          }
+        },
+      },
+      {
         key: "?",
         label: t("shortcut.cheatSheet"),
         category: "General",
