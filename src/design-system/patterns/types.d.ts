@@ -53,16 +53,26 @@ export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "ari
 	"aria-label": string;
 };
 
+export type DropdownMenuItemLayout = "default" | "check";
+export type DropdownMenuHighlight = "accent" | "neutral";
+
 export type DropdownMenuContentProps = ComponentPropsWithoutRef<typeof Menu.Content> & {
 	variant?: "default" | "raised";
+	density?: "compact";
+	itemLayout?: DropdownMenuItemLayout;
+	highlight?: DropdownMenuHighlight;
 };
 
 export type DropdownMenuItemProps = ComponentPropsWithoutRef<typeof Menu.Item> & {
 	destructive?: boolean;
 	icon?: ReactNode;
+	/** Set to false for items with their own visual layout, such as a colour swatch. */
+	inset?: boolean;
 };
 
-export type DropdownMenuCheckboxItemProps = ComponentPropsWithoutRef<typeof Menu.CheckboxItem>;
+export type DropdownMenuCheckboxItemProps = ComponentPropsWithoutRef<typeof Menu.CheckboxItem> & {
+	icon?: ReactNode;
+};
 
 export type DropdownMenuLabelProps = ComponentPropsWithoutRef<typeof Menu.Label>;
 
@@ -74,6 +84,9 @@ export type DropdownMenuSubTriggerProps = ComponentPropsWithoutRef<typeof Menu.S
 
 export type DropdownMenuSubContentProps = ComponentPropsWithoutRef<typeof Menu.SubContent> & {
 	variant?: "default" | "raised";
+	density?: "compact";
+	itemLayout?: DropdownMenuItemLayout;
+	highlight?: DropdownMenuHighlight;
 };
 
 export type ToolbarProps = HTMLAttributes<HTMLDivElement> & {
@@ -97,12 +110,18 @@ export type ToolbarAction = {
 	label: string;
 	hint?: string;
 	icon: ReactNode;
-	onSelect: () => void;
+	onSelect?: () => void;
+	/** Menu items opened when the action button is clicked; rendered as a submenu when overflowed. */
+	menu?: ReactNode;
+	/** Submenu items rendered when the action overflows into the "More" menu. */
+	submenu?: ReactNode;
 	/** A divider is drawn where the group changes. */
 	group?: string;
 	disabled?: boolean;
 	destructive?: boolean;
 	count?: number;
+	/** In the overflow menu, listed after `children` under a divider. */
+	menuEnd?: boolean;
 };
 
 export type ToolbarOverflowProps = {
@@ -111,6 +130,8 @@ export type ToolbarOverflowProps = {
 	moreLabel: string;
 	/** Menu items that always stay in the menu, after the overflowed actions. */
 	children?: ReactNode;
+	/** Menu items that always stay at the very end, after any `menuEnd` actions. */
+	footer?: ReactNode;
 	disabled?: boolean;
 	className?: string;
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -7,12 +8,28 @@ import { zLayer } from "../tokens";
 import type {
 	DropdownMenuCheckboxItemProps,
 	DropdownMenuContentProps,
+	DropdownMenuHighlight,
+	DropdownMenuItemLayout,
 	DropdownMenuItemProps,
 	DropdownMenuLabelProps,
 	DropdownMenuSeparatorProps,
 	DropdownMenuSubContentProps,
 	DropdownMenuSubTriggerProps,
 } from "./types";
+
+const MenuAppearance = createContext<{ itemLayout: DropdownMenuItemLayout; highlight: DropdownMenuHighlight }>({
+	itemLayout: "default",
+	highlight: "accent",
+});
+
+const highlightedItemClasses: Record<DropdownMenuHighlight, string> = {
+	accent: "[&_[role^=menuitem][data-highlighted]]:bg-accent-tint [&_[role^=menuitem][data-highlighted]]:text-accent-strong",
+	neutral: "[&_[role^=menuitem][data-highlighted]]:bg-surface-muted [&_[role^=menuitem][data-highlighted]]:text-fg",
+};
+
+const compactClass = "min-w-44 rounded-lg p-1 text-xs [&_[role^=menuitem]]:gap-2 [&_[role^=menuitem]]:px-2 [&_[role^=menuitem]]:py-1.5 [&_[role^=menuitem]]:text-xs [&_[role^=menuitem]]:leading-4";
+const compactSelectionClass = "[&_[role=menuitemcheckbox][data-state=checked]]:bg-accent-tint [&_[role=menuitemcheckbox][data-state=checked]]:text-accent-strong";
+const checkLayoutClass = "[&_[data-menu-check]]:flex";
 
 const contentVariants = {
 	default: cn(zLayer.menu, "min-w-56 rounded-lg border border-line bg-surface p-1 text-sm text-fg shadow-floating"),
@@ -51,17 +68,26 @@ export const DropdownMenuTrigger = Menu.Trigger;
  * @example
  * <DropdownMenuContent variant="raised" align="start">…</DropdownMenuContent>
  */
-export function DropdownMenuContent({ variant = "default", align = "end", sideOffset = 6, className, ...props }: DropdownMenuContentProps) {
+export function DropdownMenuContent({ variant = "default", density, itemLayout = "default", highlight = "accent", align = "end", sideOffset = density === "compact" ? 3 : 6, className, ...props }: DropdownMenuContentProps) {
 	return (
-		<Menu.Portal>
-			<Menu.Content
-				align={align}
-				sideOffset={sideOffset}
-				collisionPadding={8}
-				className={cn(contentVariants[variant], scrollClass, className)}
-				{...props}
-			/>
-		</Menu.Portal>
+		<MenuAppearance.Provider value={{ itemLayout, highlight }}>
+			<Menu.Portal>
+				<Menu.Content
+					align={align}
+					sideOffset={sideOffset}
+					collisionPadding={8}
+					className={cn(
+						contentVariants[variant],
+						scrollClass,
+						density === "compact" && [compactClass, highlightedItemClasses[highlight]],
+						density === "compact" && itemLayout === "default" && compactSelectionClass,
+						itemLayout === "check" && checkLayoutClass,
+						className,
+					)}
+					{...props}
+				/>
+			</Menu.Portal>
+		</MenuAppearance.Provider>
 	);
 }
 
@@ -71,9 +97,12 @@ export function DropdownMenuContent({ variant = "default", align = "end", sideOf
  * @example
  * <DropdownMenuItem icon={<Trash2 className="h-4 w-4" />} destructive onSelect={onDelete}>Delete</DropdownMenuItem>
  */
-export function DropdownMenuItem({ destructive = false, icon, className, children, ...props }: DropdownMenuItemProps) {
+export function DropdownMenuItem({ destructive = false, icon, inset = true, className, children, ...props }: DropdownMenuItemProps) {
+	const { itemLayout } = useContext(MenuAppearance);
+	const showLeadingCheck = itemLayout === "check" && inset;
 	return (
-		<Menu.Item className={cn(itemClass, destructive && "text-danger data-[highlighted]:bg-danger-tint", className)} {...props}>
+		<Menu.Item className={cn(itemClass, destructive && "text-danger data-[highlighted]:bg-danger-tint", !inset && "p-0", className)} {...props}>
+			{showLeadingCheck && <span data-menu-check className="hidden h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true" />}
 			{icon ? (
 				<>
 					<ItemIcon>{icon}</ItemIcon>
@@ -90,13 +119,37 @@ export function DropdownMenuItem({ destructive = false, icon, className, childre
  * @example
  * <DropdownMenuCheckboxItem checked={on} onCheckedChange={setOn}>Show images</DropdownMenuCheckboxItem>
  */
-export function DropdownMenuCheckboxItem({ className, children, ...props }: DropdownMenuCheckboxItemProps) {
+export function DropdownMenuCheckboxItem({ icon, className, children, ...props }: DropdownMenuCheckboxItemProps) {
+	const { itemLayout } = useContext(MenuAppearance);
+	if (itemLayout === "check") {
+		return (
+			<Menu.CheckboxItem className={cn(itemClass, className)} {...props}>
+				<ItemIcon>
+					<Menu.ItemIndicator><Check className="h-4 w-4" /></Menu.ItemIndicator>
+				</ItemIcon>
+				{icon && <ItemIcon>{icon}</ItemIcon>}
+				<span className="min-w-0 flex-1">{children}</span>
+			</Menu.CheckboxItem>
+		);
+	}
 	return (
 		<Menu.CheckboxItem className={cn(itemClass, className)} {...props}>
-			<ItemIcon>
-				<Menu.ItemIndicator><Check className="h-4 w-4" /></Menu.ItemIndicator>
-			</ItemIcon>
-			<span className="min-w-0 flex-1">{children}</span>
+			{icon ? (
+				<>
+					<ItemIcon>{icon}</ItemIcon>
+					<span className="min-w-0 flex-1">{children}</span>
+					<ItemIcon>
+						<Menu.ItemIndicator><Check className="h-4 w-4" /></Menu.ItemIndicator>
+					</ItemIcon>
+				</>
+			) : (
+				<>
+					<ItemIcon>
+						<Menu.ItemIndicator><Check className="h-4 w-4" /></Menu.ItemIndicator>
+					</ItemIcon>
+					<span className="min-w-0 flex-1">{children}</span>
+				</>
+			)}
 		</Menu.CheckboxItem>
 	);
 }
@@ -151,15 +204,27 @@ export function DropdownMenuSubTrigger({ icon, className, children, ...props }: 
  * @example
  * <DropdownMenuSubContent variant="raised">…</DropdownMenuSubContent>
  */
-export function DropdownMenuSubContent({ variant = "default", sideOffset = 6, className, ...props }: DropdownMenuSubContentProps) {
+export function DropdownMenuSubContent({ variant = "default", density, sideOffset = density === "compact" ? 3 : 6, itemLayout, highlight, className, ...props }: DropdownMenuSubContentProps) {
+	const parent = useContext(MenuAppearance);
+	const layout = itemLayout ?? parent.itemLayout;
+	const highlightTone = highlight ?? parent.highlight;
 	return (
-		<Menu.Portal>
-			<Menu.SubContent
-				sideOffset={sideOffset}
-				collisionPadding={8}
-				className={cn(contentVariants[variant], scrollClass, className)}
-				{...props}
-			/>
-		</Menu.Portal>
+		<MenuAppearance.Provider value={{ itemLayout: layout, highlight: highlightTone }}>
+			<Menu.Portal>
+				<Menu.SubContent
+					sideOffset={sideOffset}
+					collisionPadding={8}
+					className={cn(
+						contentVariants[variant],
+						scrollClass,
+						density === "compact" && [compactClass, highlightedItemClasses[highlightTone]],
+						density === "compact" && layout === "default" && compactSelectionClass,
+						layout === "check" && checkLayoutClass,
+						className,
+					)}
+					{...props}
+				/>
+			</Menu.Portal>
+		</MenuAppearance.Provider>
 	);
 }

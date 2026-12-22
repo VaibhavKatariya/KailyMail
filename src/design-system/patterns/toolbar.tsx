@@ -5,9 +5,9 @@ import { MoreVertical } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Button } from "../primitives/button";
 import { Tooltip } from "../primitives/tooltip";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "./dropdown-menu";
 import { getVisibleActionCount } from "./toolbar-utils";
-import type { ToolbarButtonProps, ToolbarOverflowProps, ToolbarProps } from "./types";
+import type { ToolbarAction, ToolbarButtonProps, ToolbarOverflowProps, ToolbarProps } from "./types";
 
 /**
  * Row of icon actions, such as the one above an email.
@@ -67,7 +67,7 @@ export function ToolbarDivider({ className }: { className?: string }) {
  * @example
  * <ToolbarOverflow actions={actions} moreLabel="More actions"><DropdownMenuItem onSelect={showSource}>Show original</DropdownMenuItem></ToolbarOverflow>
  */
-export function ToolbarOverflow({ actions, moreLabel, children, disabled = false, className }: ToolbarOverflowProps) {
+export function ToolbarOverflow({ actions, moreLabel, children, footer, disabled = false, className }: ToolbarOverflowProps) {
 	const ref = useRef<HTMLDivElement>(null);
 	const [visibleCount, setVisibleCount] = useState(0);
 	const layoutKey = JSON.stringify(actions.map((action) => [action.id, action.group ?? ""]));
@@ -88,34 +88,58 @@ export function ToolbarOverflow({ actions, moreLabel, children, disabled = false
 	}, [layoutKey]);
 
 	const overflow = actions.slice(visibleCount);
+	const listed = overflow.filter((action) => !action.menuEnd);
+	const ending = overflow.filter((action) => action.menuEnd);
+
+	const renderMenuAction = (action: ToolbarAction) => {
+		const submenu = action.submenu ?? action.menu;
+		return submenu ? (
+			<DropdownMenuSub key={action.id}>
+				<DropdownMenuSubTrigger icon={action.icon} disabled={action.disabled}>{action.label}</DropdownMenuSubTrigger>
+				<DropdownMenuSubContent variant="raised" className="w-56 text-fg">{submenu}</DropdownMenuSubContent>
+			</DropdownMenuSub>
+		) : (
+			<DropdownMenuItem
+				key={action.id}
+				icon={action.icon}
+				destructive={action.destructive}
+				disabled={action.disabled}
+				onSelect={action.onSelect}
+			>
+				{action.label}
+			</DropdownMenuItem>
+		);
+	};
 
 	return (
 		<div ref={ref} className={cn("flex min-w-0 flex-1 items-center gap-2 overflow-hidden", className)}>
-			{actions.slice(0, visibleCount).map(({ id, group, onSelect, disabled: actionDisabled, ...action }, index) => (
-				<Fragment key={id}>
-					{index > 0 && group !== actions[index - 1].group && <ToolbarDivider />}
-					<ToolbarButton {...action} disabled={disabled || actionDisabled} onClick={onSelect} />
+			{actions.slice(0, visibleCount).map((item, index) => (
+				<Fragment key={item.id}>
+					{index > 0 && item.group !== actions[index - 1].group && <ToolbarDivider />}
+					{item.menu ? (
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<ToolbarButton label={item.label} hint={item.hint} icon={item.icon} destructive={item.destructive} count={item.count} disabled={disabled || item.disabled} />
+							</DropdownMenuTrigger>
+							<DropdownMenuContent variant="raised" align="start" className="w-56 text-fg">{item.menu}</DropdownMenuContent>
+						</DropdownMenu>
+					) : (
+						<ToolbarButton label={item.label} hint={item.hint} icon={item.icon} destructive={item.destructive} count={item.count} disabled={disabled || item.disabled} onClick={item.onSelect} />
+					)}
 				</Fragment>
 			))}
-			{(overflow.length > 0 || children) && (
+			{(overflow.length > 0 || children || footer) && (
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<ToolbarButton label={moreLabel} icon={<MoreVertical className="h-4 w-4" />} disabled={disabled} />
 					</DropdownMenuTrigger>
-					<DropdownMenuContent variant="raised">
-						{overflow.map((action) => (
-							<DropdownMenuItem
-								key={action.id}
-								icon={action.icon}
-								destructive={action.destructive}
-								disabled={action.disabled}
-								onSelect={action.onSelect}
-							>
-								{action.label}
-							</DropdownMenuItem>
-						))}
-						{overflow.length > 0 && children && <DropdownMenuSeparator />}
+					<DropdownMenuContent variant="raised" className="text-fg">
+						{listed.map(renderMenuAction)}
+						{listed.length > 0 && children && <DropdownMenuSeparator />}
 						{children}
+						{(ending.length > 0 || footer) && (listed.length > 0 || children) && <DropdownMenuSeparator />}
+						{ending.map(renderMenuAction)}
+						{footer}
 					</DropdownMenuContent>
 				</DropdownMenu>
 			)}
