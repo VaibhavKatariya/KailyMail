@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MoreVertical, RotateCcw, Trash2 } from "@/components/icons";
+import { Ban, MoreVertical, RotateCcw, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import {
@@ -26,7 +26,7 @@ const STATUS_STYLES = {
 	pendingDeletion: "border-danger-line bg-danger-tint text-danger-text",
 };
 
-export function AccountsTable({ accounts, currentUserId, isPrimaryAdmin, loading, selected, onSelectedChange, onDeleteSelected, onRestore, restoringId }: AccountsTableProps) {
+export function AccountsTable({ accounts, currentUserId, isPrimaryAdmin, loading, selected, onSelectedChange, onDisableSelected, onDeleteSelected, onRestore, restoringId }: AccountsTableProps) {
 	const { t } = useLanguage();
 	const isSelectable = (account: AccountsTableProps["accounts"][number]) =>
 		!account.isPrimaryAdmin && account.id !== currentUserId && !account.deletedAt && (isPrimaryAdmin || account.role !== "admin");
@@ -50,6 +50,7 @@ export function AccountsTable({ accounts, currentUserId, isPrimaryAdmin, loading
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label={t("accounts.moreActions")}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
 					<DropdownMenuContent align="end" sideOffset={6} className="min-w-48 normal-case">
+						<DropdownMenuItem disabled={!selected.size} onSelect={onDisableSelected} icon={<Ban className="h-4 w-4" />}>{t("accounts.disableSelected")}</DropdownMenuItem>
 						<DropdownMenuItem destructive disabled={!selected.size} onSelect={onDeleteSelected} icon={<Trash2 className="h-4 w-4" />}>{t("accounts.deleteSelected")}</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>

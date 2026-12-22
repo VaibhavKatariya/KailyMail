@@ -42,6 +42,23 @@ export type Account = {
 	hostname?: string | null;
 };
 
+export type BulkAccountDraft = {
+	id: string;
+	name: string;
+	username: string;
+	domainId: string;
+	password: string;
+	resetEmail: string;
+	error?: string;
+};
+
+export type CreateAccountsTableProps = {
+	rows: BulkAccountDraft[];
+	onRowsChange: (rows: BulkAccountDraft[]) => void;
+	domains: Domain[];
+	defaultDomainId: string;
+};
+
 export type AccountResponse = {
 	accounts?: Account[];
 	seats?: { limit: number | null; used: number };

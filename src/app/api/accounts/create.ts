@@ -73,8 +73,10 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 	const changes: CfEmailRoutingRuleChange[] = [];
 	let inserted = false;
 	try {
+		const displayName = input.name?.trim() || username;
 		const accountInsert = db.insert(users).values({
-			id: userId, email, passwordHash: hashPassword(input.password), name: username,
+			id: userId, email, passwordHash: hashPassword(input.password), name: displayName,
+			resetEmail: input.resetEmail ?? null,
 			role: input.role, createdByUserId: adminUserId, remoteContentMode: "ask",
 		}).returning();
 		const mailboxInsert = db.insert(mailboxes).values(mailbox);

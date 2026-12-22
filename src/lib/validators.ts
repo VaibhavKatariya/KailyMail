@@ -332,9 +332,12 @@ export const updateMailboxAliasSchema = z.object({
 });
 
 export const createUserAccountSchema = z.object({
+	name: z.string().trim().max(100).optional(),
 	username: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9._%-]+$/, "Names cannot contain +, which is reserved for tags (name+tag@)"),
 	domainId: z.string().min(1),
 	password: z.string().min(8).max(128),
+	resetEmail: z.string().trim().toLowerCase().email().max(254).optional(),
+	sendSetupEmail: z.boolean().optional(),
 	role: z.enum(["admin", "user"]).default("user"),
 	// Existing API/MCP clients retain the previous behavior when this is omitted.
 	useAllDomains: z.boolean().default(true),

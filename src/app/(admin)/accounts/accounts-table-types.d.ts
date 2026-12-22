@@ -1,5 +1,12 @@
 import type { Account } from "./types";
 
+export type AccountsActionsMenuProps = {
+	selectedCount: number;
+	disabling?: boolean;
+	onDisableSelected: () => void;
+	onDeleteSelected: () => void;
+};
+
 export type AccountsTableProps = {
 	accounts: Account[];
 	currentUserId?: string;
@@ -7,6 +14,7 @@ export type AccountsTableProps = {
 	loading: boolean;
 	selected: Set<string>;
 	onSelectedChange: (selected: Set<string>) => void;
+	onDisableSelected: () => void;
 	onDeleteSelected: () => void;
 	onRestore: (account: Account) => void;
 	restoringId: string | null;
