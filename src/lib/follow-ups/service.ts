@@ -1,10 +1,11 @@
-import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { followUps, messages } from "@/db/schema";
 import { isMissingTableError } from "@/lib/database-errors";
 import { newId } from "@/lib/ids";
 import { dispatchNotification } from "@/lib/notifications/dispatch";
 import { followUpDueAt } from "./follow-up-utils";
+import { updateReminderStatuses } from "./status-utils";
 import type { DueFollowUp, MessageFollowUp } from "./types";
 
 /** Rows processed per cron run; the next run picks up the rest. */
@@ -19,11 +20,6 @@ export const hasReply = sql<number>`exists (
 		and reply.direction = 'inbound'
 		and reply.created_at > ${messages.createdAt}
 )`;
-
-async function markReplied(env: CloudflareEnv, ids: string[]): Promise<void> {
-	if (ids.length === 0) return;
-	await getDb(env).update(followUps).set({ status: "replied" }).where(inArray(followUps.id, ids));
-}
 
 /** Arms (or re-arms) the reminder on a sent message. */
 export async function setFollowUp(env: CloudflareEnv, input: { messageId: string; userId: string; days: number; from?: Date }): Promise<MessageFollowUp> {
@@ -52,11 +48,11 @@ export async function runFollowUpReminders(env: CloudflareEnv, now: Date): Promi
 			.innerJoin(messages, eq(messages.id, followUps.messageId))
 			.where(and(eq(followUps.status, "pending"), lte(followUps.dueAt, now)))
 			.limit(REMINDER_BATCH);
-		await markReplied(env, rows.filter((row) => row.replied).map((row) => row.id));
+		await updateReminderStatuses(db, rows.filter((row) => row.replied).map((row) => row.id), "replied");
 		const dueRows = rows.filter((row) => !row.replied);
 		const due = dueRows.map((row) => row.id);
 		if (due.length) {
-			await db.update(followUps).set({ status: "due" }).where(inArray(followUps.id, due));
+			await updateReminderStatuses(db, due, "due");
 			const results = await Promise.allSettled(
 				dueRows.map((row) =>
 					dispatchNotification(env, {
@@ -83,7 +79,8 @@ export async function runFollowUpReminders(env: CloudflareEnv, now: Date): Promi
 /** The user's reminders that came due without a reply, newest first. A reply that arrived since closes them. */
 export async function listDueFollowUps(env: CloudflareEnv, userId: string, mailboxId?: string | null): Promise<DueFollowUp[]> {
 	try {
-		const rows = await getDb(env)
+		const db = getDb(env);
+		const rows = await db
 			.select({
 				id: followUps.id,
 				messageId: followUps.messageId,
@@ -103,7 +100,7 @@ export async function listDueFollowUps(env: CloudflareEnv, userId: string, mailb
 			))
 			.orderBy(desc(followUps.dueAt))
 			.limit(MAX_LISTED);
-		await markReplied(env, rows.filter((row) => row.replied).map((row) => row.id));
+		await updateReminderStatuses(db, rows.filter((row) => row.replied).map((row) => row.id), "replied");
 		return rows.filter((row) => !row.replied).map((row) => ({
 			id: row.id,
 			messageId: row.messageId,
@@ -121,7 +118,8 @@ export async function listDueFollowUps(env: CloudflareEnv, userId: string, mailb
 
 export async function getMessageFollowUp(env: CloudflareEnv, userId: string, messageId: string): Promise<MessageFollowUp | null> {
 	try {
-		const [row] = await getDb(env)
+		const db = getDb(env);
+		const [row] = await db
 			.select({ id: followUps.id, status: followUps.status, dueAt: followUps.dueAt, replied: hasReply })
 			.from(followUps)
 			.innerJoin(messages, eq(messages.id, followUps.messageId))
@@ -129,7 +127,7 @@ export async function getMessageFollowUp(env: CloudflareEnv, userId: string, mes
 			.limit(1);
 		if (!row) return null;
 		const open = row.status === "pending" || row.status === "due";
-		if (open && row.replied) await markReplied(env, [row.id]);
+		if (open && row.replied) await updateReminderStatuses(db, [row.id], "replied");
 		return { id: row.id, status: open && row.replied ? "replied" : row.status, dueAt: row.dueAt.toISOString() };
 	} catch (error) {
 		if (isMissingTableError(error)) return null;
