@@ -169,7 +169,7 @@ export function DriveNav({ onNavigate }: { onNavigate?: () => void }) {
 							<Button type="button" variant="ghost" size="icon" onClick={toggleFolders} aria-expanded={foldersOpen} aria-label={t("drive.foldersToggle")} className="flex h-8 min-w-0 flex-1 items-center justify-start gap-2 rounded-md px-3 text-eyebrow hover:bg-surface-muted">
 								<ChevronRight size={14} className={clsx("transition-transform", foldersOpen && "rotate-90")} />{t("drive.folders")}
 							</Button>
-							<IconButton onClick={() => { setFolderName(""); setCreating(true); }} aria-label={t("drive.newFolder")} title={t("drive.newFolder")} className="h-8 w-8 shrink-0 p-0"><Plus size={16} /></IconButton>
+							<IconButton onClick={() => { onNavigate?.(); setFolderName(""); setCreating(true); }} aria-label={t("drive.newFolder")} title={t("drive.newFolder")} className="h-8 w-8 shrink-0 p-0"><Plus size={16} /></IconButton>
 						</div>
 						{foldersOpen && (
 							<ul className="mt-0.5 space-y-0.5">

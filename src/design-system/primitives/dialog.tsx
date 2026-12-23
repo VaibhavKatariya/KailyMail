@@ -5,6 +5,7 @@ import { X } from "@/components/icons";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/language-provider";
+import { zLayer } from "../tokens";
 
 /**
  * Modal root (Radix).
@@ -46,10 +47,11 @@ export function DialogContent({
 	const { t } = useLanguage();
 	return (
 		<DialogPrimitive.Portal>
-			<DialogPrimitive.Overlay className={cn("dialog-overlay fixed inset-0 z-50 bg-black/35", overlayClassName)} />
+			<DialogPrimitive.Overlay className={cn("dialog-overlay fixed inset-0 bg-black/35", zLayer.menuRaised, overlayClassName)} />
 			<DialogPrimitive.Content
 				className={cn(
-					"dialog-content fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-fg shadow-floating",
+					"dialog-content fixed left-1/2 top-1/2 max-h-[calc(100dvh-2rem)] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-fg shadow-floating",
+					zLayer.menuRaised,
 					className,
 				)}
 				{...props}

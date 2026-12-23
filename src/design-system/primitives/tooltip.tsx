@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { zLayer } from "../tokens";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { TooltipPosition, TooltipProps } from "./tooltip-types";
@@ -63,7 +64,7 @@ export function Tooltip({ label, children, className, placement = "auto" }: Tool
 					<span
 						ref={tooltipRef}
 						role="tooltip"
-						className="pointer-events-none fixed z-[100] max-w-[min(20rem,calc(100vw-1rem))] rounded-md bg-primary px-2 py-1 text-center text-xs font-medium text-on-fill shadow-floating"
+						className={cn("pointer-events-none fixed max-w-[min(20rem,calc(100vw-1rem))] rounded-md bg-primary px-2 py-1 text-center text-xs font-medium text-on-fill shadow-floating", zLayer.menuTop)}
 						style={{
 							left: position?.left ?? 0,
 							top: position?.top ?? 0,

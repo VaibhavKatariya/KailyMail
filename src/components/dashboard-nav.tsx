@@ -111,7 +111,7 @@ function NavToggle({ expanded, onClick, collapsedLabel, expandedLabel }: { expan
 
 export function DashboardNav({ className }: { className?: string }) {
   const { t } = useLanguage();
-  const { minimal, mobile } = useSidebar();
+  const { minimal, mobile, mobileOpen, toggle } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
   // Storage is read after hydration so the server and first client render agree.
@@ -230,6 +230,7 @@ export function DashboardNav({ className }: { className?: string }) {
   }, [selectedMailbox?.id]);
 
   function openFolderDialog(folder?: CustomFolder) {
+    if (mobile && mobileOpen) toggle();
     setEditingFolderId(folder?.id ?? null);
     setNewFolderName(folder?.name ?? "");
     setNewFolderColor(FOLDER_COLOR_OPTIONS.find((option) => option.value === folder?.color)?.value ?? DEFAULT_FOLDER_COLOR);
