@@ -71,6 +71,7 @@ export function useHotkeys(
     sequenceState.refs.add(shortcutsRef);
     const handleKeyDown = (e: KeyboardEvent) => {
       if (sequenceState.consumed.has(e)) return;
+      if (typeof e.key !== "string") return;
       const isInput = isTypingInInput(e.target);
       const key = e.key.toLowerCase();
 

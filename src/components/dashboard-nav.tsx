@@ -5,7 +5,7 @@ import { useLanguage } from "./language-provider";
 import { folderColorKeys } from "@/lib/folders/color-keys";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Archive,
   BellOff,
@@ -26,6 +26,7 @@ import { useSelectedMailbox } from "@/components/mailbox-provider";
 import {
   Alert,
   Button,
+  confirmDestructive,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -112,6 +113,7 @@ export function DashboardNav({ className }: { className?: string }) {
   const { t } = useLanguage();
   const { minimal, mobile } = useSidebar();
   const pathname = usePathname();
+  const router = useRouter();
   // Storage is read after hydration so the server and first client render agree.
   const hydrated = useSyncExternalStore(subscribeNothing, hydratedOnClient, hydratedOnServer);
   const [moreOpenChoice, setMoreOpen] = useState<boolean | null>(null);
@@ -131,6 +133,7 @@ export function DashboardNav({ className }: { className?: string }) {
   const [newFolderColor, setNewFolderColor] =
     useState<FolderColor>(DEFAULT_FOLDER_COLOR);
   const [addingFolder, setAddingFolder] = useState(false);
+  const [deletingFolder, setDeletingFolder] = useState(false);
   const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
@@ -272,6 +275,54 @@ export function DashboardNav({ className }: { className?: string }) {
     }
   }
 
+  async function deleteFolder() {
+    if (!selectedMailbox?.id || !editingFolderId) return;
+    const folder = folders.find((item) => item.id === editingFolderId);
+    if (!folder) return;
+
+    const confirmed = await confirmDestructive({
+      title: t("navigation.deleteFolder"),
+      message: t("navigation.deleteFolderConfirm", { name: folder.name }),
+      confirmLabel: t("navigation.deleteFolderButton"),
+      cancelLabel: t("common.cancel"),
+      requireText: folder.name,
+    });
+    if (!confirmed) return;
+
+    setDeletingFolder(true);
+    setFolderError(null);
+    try {
+      const response = await authFetch("/api/folders", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: folder.id,
+          mailboxId: selectedMailbox.id,
+        }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+        setFolderError(typeof body?.error === "string" ? body.error : t("navigation.deleteFolderFailed"));
+        return;
+      }
+      invalidateFolderCache();
+      setFolders((items) => items.filter((item) => item.id !== folder.id));
+      window.dispatchEvent(new Event("kailymail:folders-changed"));
+      window.dispatchEvent(new Event("kailymail:messages-changed"));
+      setEditingFolderId(null);
+      setNewFolderName("");
+      setNewFolderColor(DEFAULT_FOLDER_COLOR);
+      setFolderDialogOpen(false);
+      if (pathname === `/folders/${folder.id}` || pathname.startsWith(`/folders/${folder.id}/`)) {
+        router.replace("/inbox");
+      }
+    } catch {
+      setFolderError(t("auth.serverUnreachable"));
+    } finally {
+      setDeletingFolder(false);
+    }
+  }
+
   return (
     <SidebarScaffold className={className} header={<SidebarHeader href="/inbox" />} footer={<SidebarFooter />}>
       {composeLink && !mobile && <NavItem labelClassName="font-medium" link={composeLink} />}
@@ -352,14 +403,27 @@ export function DashboardNav({ className }: { className?: string }) {
                     </div>
                   </div>
                   {folderError && <Alert tone="danger" role="alert">{folderError}</Alert>}
-                  <Button
-                    type="submit"
-                    disabled={addingFolder || !newFolderName.trim()}
-                  >
-                    {editingFolderId
-                      ? t(addingFolder ? "common.saving" : "common.save")
-                      : t(addingFolder ? "navigation.creating" : "navigation.createFolder")}
-                  </Button>
+                  <div className="flex items-center justify-between gap-2">
+                    <Button
+                      type="submit"
+                      disabled={addingFolder || deletingFolder || !newFolderName.trim()}
+                    >
+                      {editingFolderId
+                        ? t(addingFolder ? "common.saving" : "common.save")
+                        : t(addingFolder ? "navigation.creating" : "navigation.createFolder")}
+                    </Button>
+                    {editingFolderId && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={addingFolder || deletingFolder}
+                        onClick={() => void deleteFolder()}
+                        className="border-danger-line text-danger-text hover:bg-danger-tint hover:text-danger-text"
+                      >
+                        {t(deletingFolder ? "navigation.deleting" : "navigation.deleteFolderButton")}
+                      </Button>
+                    )}
+                  </div>
                 </form>
               </DialogContent>
             </Dialog>

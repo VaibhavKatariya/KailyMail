@@ -1,12 +1,12 @@
 import { and, eq, ne } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { folders } from "@/db/schema";
+import { folders, messages, routingRules } from "@/db/schema";
 import { requireSessionUser } from "@/lib/api/auth";
 import { requireUser } from "@/lib/auth/cookies";
 import { getEnv } from "@/lib/cloudflare";
 import { newId } from "@/lib/ids";
-import { folderSchema, folderUpdateSchema } from "@/lib/validators";
+import { folderDeleteSchema, folderSchema, folderUpdateSchema } from "@/lib/validators";
 import { getFolderForMailbox, getMailboxFolderAccess, listFoldersForMailbox } from "./utils";
 import { readJsonObject } from "@/lib/http/request";
 
@@ -96,4 +96,48 @@ export async function PATCH(request: Request) {
 	await db.update(folders).set({ name, color }).where(and(eq(folders.id, id), eq(folders.mailboxId, mailboxId)));
 
 	return NextResponse.json({ id, mailboxId, name, color });
+}
+
+export async function DELETE(request: Request) {
+	const env = getEnv();
+	const auth = await requireSessionUser(env, request);
+	if (auth.error) return auth.error;
+	const parsed = folderDeleteSchema.safeParse(await readJsonObject(request));
+	if (!parsed.success) {
+		return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+	}
+
+	const { id, mailboxId } = parsed.data;
+	const db = getDb(env);
+	const access = await getMailboxFolderAccess(db, auth.user, mailboxId);
+	if (!access?.canManage) {
+		return NextResponse.json({ error: "Mailbox not found" }, { status: 404 });
+	}
+	if (!(await getFolderForMailbox(db, id, mailboxId))) {
+		return NextResponse.json({ error: "Folder not found" }, { status: 404 });
+	}
+
+	// Move inbound messages back to Inbox without touching `createdAt`, so older
+	// emails blend into Inbox in their original chronological order instead of bubbling up.
+	await db
+		.update(messages)
+		.set({ folderId: null, status: "received", snoozedUntil: null })
+		.where(and(eq(messages.mailboxId, mailboxId), eq(messages.folderId, id), eq(messages.direction, "inbound")));
+
+	// Unlink any remaining messages in this folder (e.g. outbound/sent/draft rows)
+	// before deleting the folder row so update triggers run and their status is preserved.
+	await db
+		.update(messages)
+		.set({ folderId: null })
+		.where(and(eq(messages.mailboxId, mailboxId), eq(messages.folderId, id)));
+
+	// Clear folder references on routing rules targeting this folder.
+	await db
+		.update(routingRules)
+		.set({ folderId: null })
+		.where(and(eq(routingRules.mailboxId, mailboxId), eq(routingRules.folderId, id)));
+
+	await db.delete(folders).where(and(eq(folders.id, id), eq(folders.mailboxId, mailboxId)));
+
+	return NextResponse.json({ id, mailboxId, deleted: true });
 }

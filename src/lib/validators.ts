@@ -392,6 +392,11 @@ export const folderUpdateSchema = folderSchema.extend({
 	color: z.enum(FOLDER_COLOR_VALUES),
 });
 
+export const folderDeleteSchema = z.object({
+	id: z.string().min(1),
+	mailboxId: z.string().min(1),
+});
+
 /** Proof of identity for changing where password-reset or forwarded mail goes. */
 const recoveryProofFields = {
 	password: z.string().min(1).max(1024).optional(),
