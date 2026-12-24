@@ -123,7 +123,7 @@ Redeploy an older relay: only the current one delivers messages over 4 MB.
 
 ## Sending mail
 
-Use Resend, SES or Brevo (sending only) per domain, `SMTP_URL`, or `CF_ACCOUNT_ID` with `CF_TOKEN`. See [sending mail](deploy-docker.md#sending-mail).
+Use Resend or SES per domain, `SMTP_URL`, or `CF_ACCOUNT_ID` with `CF_TOKEN`. See [sending mail](deploy-docker.md#sending-mail).
 
 ## AI assistant
 

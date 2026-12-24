@@ -19,7 +19,6 @@ Guides for setting up and running KailyMail. Looking for how to use the app? See
 - [Cloudflare mail](provider-cloudflare.md)
 - [Resend](provider-resend.md)
 - [Amazon SES](provider-ses.md)
-- [Brevo](provider-brevo.md)
 
 ## Deliverability and security
 

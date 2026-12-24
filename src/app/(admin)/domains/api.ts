@@ -69,7 +69,7 @@ export type CreateDomainInput = {
 	enableSending?: boolean;
 	replaceMxRecords?: boolean;
 	skipDns?: boolean;
-	sendingProvider?: "none" | "cloudflare" | "resend" | "ses" | "brevo";
+	sendingProvider?: "none" | "cloudflare" | "resend" | "ses";
 	receivingProvider?: "none" | "cloudflare" | "resend" | "ses";
 };
 

@@ -257,7 +257,7 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 		const outboundHeaders = sendAsRow?.replyTo && !Object.keys(headers).some((name) => name.toLowerCase() === "reply-to")
 			? { ...headers, "Reply-To": sendAsRow.replyTo }
 			: headers;
-		// Files the provider cannot carry (Cloudflare's 5 MiB cap, or past 20 MB on Resend/SES/Brevo/SMTP)
+		// Files the provider cannot carry (Cloudflare's 5 MiB cap, or past 20 MB on Resend/SES/SMTP)
 		// go out as download links; the admin's outgoing limit still applies.
 		const prepared = await prepareOutboundAttachments(env, provider ? provider.provider : "ses", attachments, {
 			subject: input.subject,

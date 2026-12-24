@@ -17,7 +17,7 @@ const options = { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1 }
  */
 export function useProviderChecks(domain: Domain) {
 	const receivingProvider = domain.receivingProvider === "resend" || domain.receivingProvider === "ses" ? domain.receivingProvider : null;
-	const sendingProvider = domain.sendingProvider === "resend" || domain.sendingProvider === "ses" || domain.sendingProvider === "brevo" ? domain.sendingProvider : null;
+	const sendingProvider = domain.sendingProvider === "resend" || domain.sendingProvider === "ses" ? domain.sendingProvider : null;
 
 	const receiving = useQuery({
 		queryKey: ["receiving-status", domain.id, receivingProvider],
@@ -40,9 +40,7 @@ export function useProviderChecks(domain: Domain) {
 
 	const verified = sendingProvider === "resend"
 		? sending.data?.resendStatus ? sending.data.resendStatus === "verified" : null
-		: sendingProvider === "brevo"
-			? sending.data?.brevoStatus ? sending.data.brevoStatus === "verified" : null
-			: sendingProvider === "ses" ? sending.data?.sesVerified ?? null : null;
+		: sendingProvider === "ses" ? sending.data?.sesVerified ?? null : null;
 
 	const checks: ProviderCheck[] = [
 		// The API key row only matters while it is missing. Whether receiving and sending work at all is on the badges.

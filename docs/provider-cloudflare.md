@@ -6,7 +6,7 @@ Receive with **Email Routing** (the default) and send with **Cloudflare Email Se
 
 - A domain on Cloudflare DNS and a [`CF_TOKEN`](deploy-cloudflare.md#1-create-cf_token).
 - `CF_EMAIL_WORKER_NAME` matching the deployed Email Routing Worker (defaults to `kailymail` on Workers; set to `kailymail-email-relay` when using the standalone [email relay Worker](../deploy/cloudflare-email-relay/README.md) with Docker or Vercel).
-- For sending on Cloudflare Workers: **Email Sending: Edit** permission on `CF_TOKEN` and a **Paid Workers plan** (required by Cloudflare's `send_email` binding). Free Workers plan deployments can send with [Resend](provider-resend.md), [Amazon SES](provider-ses.md) or [Brevo](provider-brevo.md) instead.
+- For sending on Cloudflare Workers: **Email Sending: Edit** permission on `CF_TOKEN` and a **Paid Workers plan** (required by Cloudflare's `send_email` binding). Free Workers plan deployments can send with [Resend](provider-resend.md) or [Amazon SES](provider-ses.md) instead.
 - For sending off Workers ([Docker](deploy-docker.md#sending-mail) or [Vercel](deploy-vercel.md)): set `CF_ACCOUNT_ID` and `CF_TOKEN` to send through Cloudflare's Email Sending REST API, or set `SMTP_URL` to send through an external SMTP relay.
 
 ## Set up

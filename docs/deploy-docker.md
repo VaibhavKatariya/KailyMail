@@ -5,7 +5,7 @@ Run KailyMail as one container on your own server instead of Cloudflare Workers.
 ## Prerequisites
 
 - A way to receive mail: open port 25, or Cloudflare Email Routing, Resend or Amazon SES.
-- A way to send mail: an SMTP relay, Cloudflare Email Sending, Resend, Amazon SES or Brevo.
+- A way to send mail: an SMTP relay, Cloudflare Email Sending, Resend or Amazon SES.
 
 ## Quick start
 
@@ -101,9 +101,9 @@ The relay posts signed messages to `/api/inbound` and applies the server's rejec
 | --- | --- |
 | Any SMTP relay (host, Amazon SES, Postmark, Mailgun, Postfix) | `SMTP_URL=smtps://user:pass@host:465`, or `smtp://` with STARTTLS |
 | Cloudflare Email Sending (REST API, no Workers plan) | `CF_ACCOUNT_ID` and `CF_TOKEN` with Email Sending: Edit; the zone must have Email Sending set up |
-| Resend, Amazon SES or Brevo (sending only), per domain | Credentials on the domain page or in the variables below; see [providers](providers.md) |
+| Resend or Amazon SES, per domain | Credentials on the domain page or in the variables below; see [providers](providers.md) |
 
-Set `SMTP_TLS_REJECT_UNAUTHORIZED=false` only for a relay with a self-signed certificate on a private network. Per-domain Resend, SES or Brevo needs `CF_TOKEN` so KailyMail can manage DNS, and `APP_URL` for receiving (Resend/SES).
+Set `SMTP_TLS_REJECT_UNAUTHORIZED=false` only for a relay with a self-signed certificate on a private network. Per-domain Resend or SES needs `CF_TOKEN` so KailyMail can manage DNS, and `APP_URL` for receiving.
 
 ## Automatic DNS setup (optional)
 
@@ -189,8 +189,6 @@ Migrations run at startup. If one fails, the container exits; see the logs. To r
 | `SMTP_TLS_REJECT_UNAUTHORIZED` | `true` | `false` trusts self-signed relay certificates |
 | `CF_ACCOUNT_ID`, `CF_TOKEN` | unset | Cloudflare sending, and DNS setup if the token allows |
 | `RESEND_API_KEY` | unset | Resend key; overrides one saved in the app |
-| `BREVO_API_KEY` | unset | Brevo key; overrides one saved in the app |
-| `BREVO_BASE_URL` | `https://api.brevo.com/v3` | Optional Brevo API base URL override |
 | `RESEND_BASE_URL` | `https://api.resend.com` | Use a Resend-compatible service |
 | `RESEND_CUSTOM_MESSAGE_ID` | `true` | `false` if that service refuses a custom `Message-ID` |
 | `RESEND_OMIT_HEADERS` | empty | Comma-separated headers to leave out, such as `Auto-Submitted` |

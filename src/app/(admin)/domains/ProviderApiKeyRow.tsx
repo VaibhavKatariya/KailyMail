@@ -21,14 +21,14 @@ type Config = {
 	endpoint: string;
 	envName: string;
 	placeholder: string;
-	snapshotKey: "resendKey" | "brevoKey";
+	snapshotKey: "resendKey";
 	labelKey: TranslationKey;
 	removeKey: TranslationKey;
 	removeConfirmKey: TranslationKey;
 	instructionsKey: TranslationKey;
 };
 
-/** Shared API key row for providers configured with a single installation key (Resend, Brevo). */
+/** Shared API key row for providers configured with a single installation key (Resend). */
 export default function ProviderApiKeyRow({ configured, onChanged, onError, onLoaded, endpoint, envName, placeholder, snapshotKey, labelKey, removeKey, removeConfirmKey, instructionsKey }: ProviderKeyRowProps & Config) {
 	const { t } = useLanguage();
 	const [apiKey, setApiKey] = useState("");

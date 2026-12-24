@@ -704,6 +704,13 @@
         "CREATE TABLE \"notification_preferences\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"category\" text NOT NULL,\n\t\"in_app_enabled\" boolean DEFAULT true NOT NULL,\n\t\"push_enabled\" boolean DEFAULT true NOT NULL,\n\t\"updated_at\" bigint NOT NULL\n);",
         "CREATE UNIQUE INDEX \"notification_preferences_user_category_idx\" ON \"notification_preferences\" USING btree (\"user_id\",\"category\");"
       ]
+    },
+    {
+      "name": "0040_drop_brevo_sending.sql",
+      "statements": [
+        "UPDATE \"domains\" SET \"sending_provider\" = 'none' WHERE \"sending_provider\" = 'brevo';",
+        "ALTER TABLE \"app_settings\" DROP COLUMN IF EXISTS \"brevo_api_key\";"
+      ]
     }
   ]
 }

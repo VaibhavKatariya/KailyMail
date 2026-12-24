@@ -5,7 +5,6 @@ import type { SavedProviderStates } from "@/lib/domains/provider-state-types";
 export type DomainSetupSnapshot = {
 	states: SavedProviderStates;
 	resendKey: { configured: boolean; source: "environment" | "settings" | null };
-	brevoKey: { configured: boolean; source: "environment" | "settings" | null };
 	/** Null unless the viewer may manage the AWS credentials. */
 	aws: { status: AwsConfigStatus; policy: unknown } | null;
 };

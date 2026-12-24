@@ -89,9 +89,7 @@ export async function auditDomainDns(
 		expected.find((record) => isTxt(record) && /_domainkey/i.test(record.name ?? ""))?.name ??
 		(sendingProvider === "resend"
 			? `resend._domainkey.${hostname}`
-			: sendingProvider === "brevo"
-				? `mail._domainkey.${hostname}`
-				: undefined);
+			: undefined);
 
 	const [mx, spf, dmarc] = await Promise.all([
 		check("mx", "MX", hostname, "MX", (value) => !/^0\s*\.?$/.test(value.trim())),

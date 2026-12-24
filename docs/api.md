@@ -128,7 +128,7 @@ Adding or removing a domain also changes Cloudflare resources. See [providers](p
 | `GET /api/v1/domains/[id]/dns` | Full DNS check |
 | `POST /api/v1/domains/[id]/dns/setup` | Create a missing record: `{ "record": "mx" \| "spf" \| "dkim" \| "dmarc" }` |
 
-Create fields: `{ hostname, enableRouting?, enableSending?, replaceMxRecords?, receivingProvider?, sendingProvider? }`. Receiving providers are `none`, `cloudflare`, `resend` or `ses`; sending providers are `none`, `cloudflare`, `resend`, `ses` or `brevo`. Receiving defaults to `cloudflare`; sending to `cloudflare`, or `none` if `enableSending` is `false`. Cloudflare routing and sending are set up only when chosen.
+Create fields: `{ hostname, enableRouting?, enableSending?, replaceMxRecords?, receivingProvider?, sendingProvider? }`. Receiving providers are `none`, `cloudflare`, `resend` or `ses`; sending providers are `none`, `cloudflare`, `resend` or `ses`. Receiving defaults to `cloudflare`; sending to `cloudflare`, or `none` if `enableSending` is `false`. Cloudflare routing and sending are set up only when chosen.
 
 The hostname must be a zone apex, or a subdomain, that your Cloudflare credentials can access. Creating a mailbox also creates its Cloudflare routing rule to the `kailymail` Worker. DMARC setup creates `v=DMARC1; p=none`. DNS setup fails for manually managed DNS.
 
@@ -144,9 +144,9 @@ Session auth.
 | `PUT /api/domains/[id]/sending`, `.../receiving` | Choose provider: `{ provider }` |
 | `GET /api/domains/[id]/sending`, `.../receiving` | Providers with configuration |
 | `DELETE /api/domains/[id]/sending`, `.../receiving` | Clean up an unselected provider: `{ target }` |
-| `GET`/`POST /api/domains/[id]/resend`, `.../ses`, `.../brevo` | Sending status, setup, verify, test |
+| `GET`/`POST /api/domains/[id]/resend`, `.../ses` | Sending status, setup, verify, test |
 | `GET`/`POST /api/domains/[id]/receiving/[provider]` | Receiving checklist and setup (`resend`, `ses`; `POST` also `cloudflare`). `409 MX_CONFLICT` until `{ replaceMx: true }`. |
-| `GET`/`PUT`/`DELETE /api/admin/resend-key`, `.../brevo-key` | Shared Resend or Brevo key (primary admin) |
+| `GET`/`PUT`/`DELETE /api/admin/resend-key` | Shared Resend key (primary admin) |
 | `GET`/`PUT`/`POST`/`DELETE /api/admin/aws` | AWS credentials; `PUT` validates, `POST` re-checks (primary admin) |
 
 ### Removing a domain

@@ -1,6 +1,5 @@
 import type { AwsCapabilityReport } from "@/lib/aws/aws-types";
 import type { SesSendingView } from "@/lib/aws/ses-sending-types";
-import type { BrevoDomainView } from "@/lib/domains/brevo-domain-types";
 import type { ResendDomainView } from "@/lib/domains/resend-domain-types";
 import type { DomainSetupSnapshot } from "@/lib/domains/setup-snapshot-types";
 import type { ReceivingChecklistView } from "./types";
@@ -11,13 +10,6 @@ export function resendSendingSeed(saved: DomainSetupSnapshot | undefined) {
 	if (!saved) return null;
 	if (!saved.resendKey.configured) return { keyConfigured: false, view: null };
 	const view = saved.states["resend-sending-view"] as ResendDomainView | undefined;
-	return view ? { keyConfigured: true, view } : null;
-}
-
-export function brevoSendingSeed(saved: DomainSetupSnapshot | undefined) {
-	if (!saved) return null;
-	if (!saved.brevoKey.configured) return { keyConfigured: false, view: null };
-	const view = saved.states["brevo-sending-view"] as BrevoDomainView | undefined;
 	return view ? { keyConfigured: true, view } : null;
 }
 

@@ -1080,6 +1080,20 @@
         "CREATE TABLE `notification_preferences` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`user_id` text NOT NULL,\n\t`category` text NOT NULL,\n\t`in_app_enabled` integer DEFAULT true NOT NULL,\n\t`push_enabled` integer DEFAULT true NOT NULL,\n\t`updated_at` integer NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade\n);",
         "CREATE UNIQUE INDEX `notification_preferences_user_category_idx` ON `notification_preferences` (`user_id`,`category`);"
       ]
+    },
+    {
+      "name": "0116_drop_brevo_sending.sql",
+      "statements": [
+        "UPDATE `domains` SET `sending_provider` = 'none' WHERE `sending_provider` = 'brevo';",
+        "PRAGMA foreign_keys=OFF;",
+        "CREATE TABLE `__new_app_settings` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`app_name` text DEFAULT 'KailyMail' NOT NULL,\n\t`drive_storage_limit_bytes` integer,\n\t`resend_api_key` text,\n\t`aws_config` text,\n\t`ses_receiving` text,\n\t`resend_webhook_id` text,\n\t`resend_webhook_secret` text,\n\t`icon_key` text,\n\t`agent_enabled` integer DEFAULT 1 NOT NULL,\n\t`agent_provider` text,\n\t`agent_preset` text,\n\t`agent_base_url` text,\n\t`agent_api_key` text,\n\t`agent_model` text,\n\t`agent_model_rates` text,\n\t`spamhaus_dqs_key` text,\n\t`abusech_auth_key` text,\n\t`spam_domain_age_check` integer DEFAULT true NOT NULL,\n\t`spam_brands` text,\n\t`auto_update` integer DEFAULT 0 NOT NULL,\n\t`auto_update_channel` text DEFAULT 'release' NOT NULL,\n\t`auto_update_dispatched_version` text,\n\t`dav_enabled` integer DEFAULT 0 NOT NULL,\n\t`send_as_enabled` integer DEFAULT false NOT NULL,\n\t`suppression_mode` text DEFAULT 'off' NOT NULL,\n\t`resend_events_webhook_id` text,\n\t`resend_events_webhook_secret` text,\n\t`ses_feedback` text,\n\t`updated_at` integer NOT NULL\n);",
+        "INSERT INTO `__new_app_settings`(\"id\", \"app_name\", \"drive_storage_limit_bytes\", \"resend_api_key\", \"aws_config\", \"ses_receiving\", \"resend_webhook_id\", \"resend_webhook_secret\", \"icon_key\", \"agent_enabled\", \"agent_provider\", \"agent_preset\", \"agent_base_url\", \"agent_api_key\", \"agent_model\", \"agent_model_rates\", \"spamhaus_dqs_key\", \"abusech_auth_key\", \"spam_domain_age_check\", \"spam_brands\", \"auto_update\", \"auto_update_channel\", \"auto_update_dispatched_version\", \"dav_enabled\", \"send_as_enabled\", \"suppression_mode\", \"resend_events_webhook_id\", \"resend_events_webhook_secret\", \"ses_feedback\", \"updated_at\") SELECT \"id\", \"app_name\", \"drive_storage_limit_bytes\", \"resend_api_key\", \"aws_config\", \"ses_receiving\", \"resend_webhook_id\", \"resend_webhook_secret\", \"icon_key\", \"agent_enabled\", \"agent_provider\", \"agent_preset\", \"agent_base_url\", \"agent_api_key\", \"agent_model\", \"agent_model_rates\", \"spamhaus_dqs_key\", \"abusech_auth_key\", \"spam_domain_age_check\", \"spam_brands\", \"auto_update\", \"auto_update_channel\", \"auto_update_dispatched_version\", \"dav_enabled\", \"send_as_enabled\", \"suppression_mode\", \"resend_events_webhook_id\", \"resend_events_webhook_secret\", \"ses_feedback\", \"updated_at\" FROM `app_settings`;",
+        "PRAGMA legacy_alter_table=ON;",
+        "DROP TABLE `app_settings`;",
+        "ALTER TABLE `__new_app_settings` RENAME TO `app_settings`;",
+        "PRAGMA legacy_alter_table=OFF;",
+        "PRAGMA foreign_keys=ON;"
+      ]
     }
   ]
 }

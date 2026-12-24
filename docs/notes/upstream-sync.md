@@ -35,7 +35,7 @@ git log --no-merges --reverse --oneline 6bd59fee..upstream/main
 | Upstream Range / SHA | Summary | Notes |
 | --- | --- | --- |
 | `70ff838a`, `54b19f0b`, `130030b7`, `d1f1709d` | Optional OpenID Connect (OIDC) sign-in & SSO status in Accounts | Requires 3-dialect migrations, backup table updates, OIDC routes/config, login/security settings UI, and `COWORKINC_` -> `KAILYMAIL_` env renaming. |
-| `09e6ae04` | Restore outbound failure, retry and agent account tools | Upstream lost these during plugin rebuild; KailyMail would need careful review/adaptation with Brevo/Resend/SES if desired. |
+| `09e6ae04` | Restore outbound failure, retry and agent account tools | Upstream lost these during plugin rebuild; KailyMail would need careful review/adaptation with Resend/SES if desired. |
 
 #### Skipped
 
@@ -78,7 +78,7 @@ No security patches in this range.
 | `d9683af8` | Fix avatar uploads in Safari and iOS | Picked | `f2e5aa41` | Added WebKit PNG/JPEG canvas fallback and tests (`tests/avatar-upload-webp-fallback.test.mjs`). |
 | `665d059e` | Remove extra side padding around the assistant input | Picked | `e0566a87` | Removed `px-3` in `src/components/agent/agent-panel.tsx`. |
 | `7c395987` | Default Promotions to `"show"` on new accounts/mailboxes + `Table`/`TableAction` | Adapted (partial) | `e0566a87`, `bb0e80b2` | Extracted `setDefaultPromotions` + `Table`/`TableAction` pattern; skipped settings/navigation plugin rework. |
-| `ca3aad12` | Add Send as: verified outside addresses per user | Adapted | `bb0e80b2` | Adapted for KailyMail built-ins (`Brevo` DNS support added alongside Resend/SES, `KAILYMAIL_ENCRYPTION_KEY`, `nodemailer` + `cloudflare:sockets` SMTP, 3-dialect migrations, backup list updates, semantic `@/design-system` tokens, and `tests/send-as.test.mjs`). |
+| `ca3aad12` | Add Send as: verified outside addresses per user | Adapted | `bb0e80b2` | Adapted for KailyMail built-ins (`Resend`/`SES` DNS support, `KAILYMAIL_ENCRYPTION_KEY`, `nodemailer` + `cloudflare:sockets` SMTP, 3-dialect migrations, backup list updates, semantic `@/design-system` tokens, and `tests/send-as.test.mjs`). |
 
 #### Skipped
 

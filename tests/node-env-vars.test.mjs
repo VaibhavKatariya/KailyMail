@@ -11,8 +11,6 @@ const { app } = await loadApp("node-env-vars", `export { createNodeRuntime } fro
 const forwarded = {
 	INBOUND_REQUIRE_SIGNED_HEADERS: "1",
 	RESEND_API_KEY: "re_test",
-	BREVO_API_KEY: "xkeysib-test",
-	BREVO_BASE_URL: "https://api.brevo.com/v3",
 	AWS_ACCESS_KEY_ID: "AKIATEST",
 	AWS_SECRET_ACCESS_KEY: "secret",
 	AWS_REGION: "eu-west-1",

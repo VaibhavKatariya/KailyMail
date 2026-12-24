@@ -54,33 +54,33 @@ const { app, newDatabase } = await loadApp("send-as-integration", `
 			export async function listMxRecords() { return []; }
 			export async function updateDnsRecord() {}
 		`,
-		"@/lib/domains/brevo-domain": `
-			export async function getBrevoDomainView(_env, domain) {
+		"@/lib/domains/resend-domain": `
+			export async function getResendDomainView(_env, domain) {
 				const hostname = domain.hostname ?? domain;
-				return globalThis.__brevoViews?.[hostname] ?? {
+				return globalThis.__resendViews?.[hostname] ?? {
 					registered: false, verified: false, status: "unregistered", dnsManaged: false, missingDns: null,
 					records: [],
 				};
 			}
-			export async function setupBrevoDomain(_env, domain) {
+			export async function setupResendDomain(_env, domain) {
 				const hostname = domain.hostname ?? domain;
 				const view = {
 					registered: true, verified: false, status: "pending", dnsManaged: false, missingDns: null,
-					records: [{ type: "TXT", name: hostname, value: "brevo-code=abc", priority: null, status: "missing" }],
+					records: [{ type: "TXT", name: "resend._domainkey." + hostname, value: "p=abc", priority: null, status: "missing" }],
 				};
-				globalThis.__brevoViews ??= {};
-				globalThis.__brevoViews[hostname] = view;
+				globalThis.__resendViews ??= {};
+				globalThis.__resendViews[hostname] = view;
 				return view;
 			}
-			export async function verifyBrevoDomainView(_env, domain) {
+			export async function verifyResendDomainView(_env, domain) {
 				const hostname = domain.hostname ?? domain;
-				const verified = !!globalThis.__brevoReady?.[hostname];
+				const verified = !!globalThis.__resendReady?.[hostname];
 				const view = {
 					registered: true, verified, status: verified ? "verified" : "pending", dnsManaged: false, missingDns: null,
-					records: [{ type: "TXT", name: hostname, value: "brevo-code=abc", priority: null, status: verified ? "ok" : "missing" }],
+					records: [{ type: "TXT", name: "resend._domainkey." + hostname, value: "p=abc", priority: null, status: verified ? "ok" : "missing" }],
 				};
-				globalThis.__brevoViews ??= {};
-				globalThis.__brevoViews[hostname] = view;
+				globalThis.__resendViews ??= {};
+				globalThis.__resendViews[hostname] = view;
 				return view;
 			}
 		`,
@@ -96,8 +96,8 @@ async function setupFixture(t, extraSql = "") {
 	globalThis.__sendAsSmtpChecks = [];
 	globalThis.__sendAsSmtpSent = [];
 	globalThis.__sendAsFailSmtp = false;
-	globalThis.__brevoViews = {};
-	globalThis.__brevoReady = {};
+	globalThis.__resendViews = {};
+	globalThis.__resendReady = {};
 
 	const { env, sqlite } = await newDatabase(t, `
 		INSERT INTO users (id, email, password_hash, name, role, is_primary_admin, can_manage_users, can_manage_domains, can_manage_mailboxes, created_by_user_id, created_at) VALUES
@@ -105,7 +105,7 @@ async function setupFixture(t, extraSql = "") {
 			('alice', 'alice@hosted.example', 'hash', 'Alice', 'user', 0, 0, 0, 0, 'owner', 1000),
 			('bob', 'bob@hosted.example', 'hash', 'Bob', 'user', 0, 0, 0, 0, 'owner', 1000);
 		INSERT INTO domains (id, user_id, hostname, zone_id, status, receiving_provider, sending_provider, dns_skipped, created_at) VALUES
-			('d_host', 'owner', 'hosted.example', 'manual', 'active', 'cloudflare', 'brevo', 1, 1000);
+			('d_host', 'owner', 'hosted.example', 'manual', 'active', 'cloudflare', 'resend', 1, 1000);
 		INSERT INTO mailboxes (id, user_id, domain_id, local_part, display_name, type, created_at) VALUES
 			('m_owner', 'owner', 'd_host', 'owner', 'Owner', 'personal', 1000),
 			('m_alice', 'alice', 'd_host', 'alice', 'Alice', 'personal', 1000),
@@ -116,7 +116,7 @@ async function setupFixture(t, extraSql = "") {
 		...env,
 		KAILYMAIL_RUNTIME: "node",
 		KAILYMAIL_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef",
-		BREVO_API_KEY: "xkeysib-test-key",
+		RESEND_API_KEY: "re_test_key",
 	};
 	globalThis.__kailymailNodeEnv = envWithKeys;
 
@@ -212,7 +212,7 @@ test("admin toggle controls Send-as availability; ordinary users cannot toggle i
 	assert.equal(get.status, 200);
 	const body = await get.json();
 	assert.equal(body.options.enabled, true);
-	assert.equal(body.options.provider, "brevo");
+	assert.equal(body.options.provider, "resend");
 	assert.equal(body.options.dnsAdminOnly, true);
 	assert.equal(body.options.encryptionReady, true);
 });
@@ -300,7 +300,7 @@ test("DNS verification is restricted to domain admins, registers send-as domain 
 	const aliceDnsDenied = await call(app.verifySendAsApi, "alice", { method: "POST", params: { id: aliceAdd.id }, body: { method: "dns" } });
 	assert.equal(aliceDnsDenied.status, 403);
 
-	// Admin picks DNS, runs setup & verify via Brevo
+	// Admin picks DNS, runs setup & verify via Resend
 	const ownerAdd = (await (await call(app.addSendAsApi, "owner", { method: "POST", body: { address: "team@brand.example" } })).json()).address;
 	const pickDns = await call(app.verifySendAsApi, "owner", { method: "POST", params: { id: ownerAdd.id }, body: { method: "dns" } });
 	assert.equal(pickDns.status, 200);
@@ -310,7 +310,7 @@ test("DNS verification is restricted to domain admins, registers send-as domain 
 	assert.equal(setupRes.status, 200);
 	assert.equal((await setupRes.json()).dns.registered, true);
 
-	globalThis.__brevoReady["brand.example"] = true;
+	globalThis.__resendReady["brand.example"] = true;
 	const verifyRes = await call(app.postSendAsDnsApi, "owner", { method: "POST", params: { id: ownerAdd.id }, body: { action: "verify" } });
 	assert.equal(verifyRes.status, 200);
 	const verifyBody = await verifyRes.json();
@@ -321,7 +321,7 @@ test("DNS verification is restricted to domain admins, registers send-as domain 
 	const domList = await (await call(app.listDomains, "owner", { url: "https://kailymail.test/api/domains" })).json();
 	const sendAsDom = domList.domains.find((d) => d.hostname === "brand.example");
 	assert.equal(sendAsDom?.sendAs, true);
-	assert.equal(sendAsDom?.sendingProvider, "brevo");
+	assert.equal(sendAsDom?.sendingProvider, "resend");
 	assert.equal(sqlite.prepare("SELECT send_as FROM domains WHERE hostname = 'brand.example'").get().send_as, 1);
 });
 

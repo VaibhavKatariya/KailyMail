@@ -24,7 +24,7 @@ A self-hosted alternative to Google Workspace: **custom domain email**, **calend
 
 | Feature | What you get |
 | --- | --- |
-| Email | Personal or shared mailboxes on your domain, with access you control. Send and receive with Cloudflare Email, Resend or Amazon SES; send only with Brevo. |
+| Email | Personal or shared mailboxes on your domain, with access you control. Send and receive with Cloudflare Email, Resend or Amazon SES. |
 | Routing rules | Store, forward, reject or sort incoming mail, including one rule for newsletters and promotions. |
 | Calendar | Repeating events with time zones. Attendees get email invitations. |
 | Booking | A public link so anyone can book a free time on your calendar. |

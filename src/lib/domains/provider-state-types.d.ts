@@ -1,12 +1,10 @@
 export type ProviderStateKind =
 	| "resend-status"
 	| "ses-identity"
-	| "brevo-status"
 	| "resend-receiving-presence"
 	| "ses-receiving-presence"
 	| "resend-sending-view"
 	| "ses-sending-view"
-	| "brevo-sending-view"
 	| "resend-receiving-view"
 	| "ses-receiving-view"
 	| "aws-report";

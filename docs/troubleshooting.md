@@ -68,7 +68,7 @@ To run remote migrations later:
 
 ## Resend or SES domain stays "not verified"
 
-The status comes from the provider (including Brevo for sending), which checks public DNS. It can stay pending for several minutes. **Check status** asks again without creating anything.
+The status comes from the provider, which checks public DNS. It can stay pending for several minutes. **Check status** asks again without creating anything.
 
 If one record stays stuck, check the per-record status under the domain, then look for:
 

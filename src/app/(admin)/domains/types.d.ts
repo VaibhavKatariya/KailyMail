@@ -4,7 +4,7 @@ export type { DomainPlatform };
 
 export type ProviderCopy = { titleKey: import("@/lib/i18n/types").TranslationKey; descriptionKey: import("@/lib/i18n/types").TranslationKey };
 
-export type SendingProvider = "none" | "cloudflare" | "resend" | "ses" | "brevo";
+export type SendingProvider = "none" | "cloudflare" | "resend" | "ses";
 export type ReceivingProvider = "none" | "cloudflare" | "resend" | "ses";
 
 export type Domain = {
@@ -214,7 +214,7 @@ export type ReceivingStatusResponse = {
 	view?: { steps: import("@/lib/aws/ses-receiving-types").ReceivingStep[]; ready: boolean } | null;
 };
 
-export type SendingStatusResponse = { resendStatus?: string | null; sesVerified?: boolean | null; brevoStatus?: string | null };
+export type SendingStatusResponse = { resendStatus?: string | null; sesVerified?: boolean | null };
 
 export type DnsTableRecord = {
 	type: string;

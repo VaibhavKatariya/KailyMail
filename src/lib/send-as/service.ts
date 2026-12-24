@@ -5,11 +5,10 @@ import { getAwsConfig } from "@/lib/aws/config";
 import { getSesSendingView, setupSesSending } from "@/lib/aws/ses-sending";
 import { findZoneByHostname } from "@/lib/cloudflare-api";
 import { isMissingColumnError, isMissingTableError } from "@/lib/database-errors";
-import { getBrevoDomainView, setupBrevoDomain, verifyBrevoDomainView } from "@/lib/domains/brevo-domain";
 import { getStoredPrimaryDomainId } from "@/lib/domains/primary";
 import { getResendDomainView, setupResendDomain, verifyResendDomainView } from "@/lib/domains/resend-domain";
 import { addDomainForUser } from "@/lib/domains/service";
-import { getBrevoClient, getBrevoKeyStatus, getResendClient, getResendKeyStatus } from "@/lib/email/outbound-provider";
+import { getResendClient, getResendKeyStatus } from "@/lib/email/outbound-provider";
 import type { OutboundProviderConfig, OutboundProviderMessage } from "@/lib/email/outbound-provider-types";
 import { sendSystemEmail } from "@/lib/email/system-mail";
 import { newId } from "@/lib/ids";
@@ -33,11 +32,11 @@ import {
 } from "./utils";
 
 type Row = typeof sendAsAddresses.$inferSelect;
-type SendingProviderKind = "cloudflare" | "resend" | "ses" | "brevo";
-type DnsCapableProvider = "resend" | "ses" | "brevo";
+type SendingProviderKind = "cloudflare" | "resend" | "ses";
+type DnsCapableProvider = "resend" | "ses";
 
 function isDnsCapable(provider: SendingProviderKind | null): provider is DnsCapableProvider {
-	return provider === "resend" || provider === "ses" || provider === "brevo";
+	return provider === "resend" || provider === "ses";
 }
 
 /** A user-facing error whose message is safe to display verbatim. */
@@ -405,19 +404,6 @@ async function runProviderDnsAction(
 			provider,
 		};
 	}
-	if (provider === "brevo") {
-		if (!(await getBrevoKeyStatus(env)).configured) throw new SendAsError("Brevo is not set up on this server. Ask your admin.", 503);
-		const view = action === "setup" ? await setupBrevoDomain(env, domain) : action === "verify" ? await verifyBrevoDomainView(env, domain) : await getBrevoDomainView(env, domain);
-		return {
-			status: view.status,
-			verified: view.status === "verified",
-			registered: view.registered,
-			dnsManaged: view.dnsManaged,
-			missingDns: view.missingDns,
-			records: view.records,
-			provider,
-		};
-	}
 	if (!(await getAwsConfig(env))) throw new SendAsError("Amazon SES is not set up on this server. Ask your admin.", 503);
 	const view = action === "setup" ? await setupSesSending(env, domain) : await getSesSendingView(env, domain);
 	return {
@@ -488,7 +474,6 @@ export type SendAsRoute =
 async function configForProvider(env: CloudflareEnv, provider: SendingProviderKind): Promise<OutboundProviderConfig> {
 	if (provider === "resend") return { provider: "resend", apiKey: (await getResendClient(env)).apiKey };
 	if (provider === "ses") return { provider: "ses", config: await getAwsConfig(env).then((cfg) => cfg ?? Promise.reject(new Error("AWS credentials are not configured"))) };
-	if (provider === "brevo") return { provider: "brevo", apiKey: (await getBrevoClient(env)).apiKey };
 	return { provider: "cloudflare" };
 }
 

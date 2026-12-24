@@ -743,6 +743,13 @@
       "when": 1797441190770,
       "tag": "0114_send_as",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "6",
+      "when": 1798147656593,
+      "tag": "0116_drop_brevo_sending",
+      "breakpoints": true
     }
   ]
 }

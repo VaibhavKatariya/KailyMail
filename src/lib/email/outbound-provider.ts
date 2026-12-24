@@ -3,24 +3,23 @@ import { getDb } from "@/db";
 import { appSettings, domains } from "@/db/schema";
 import { requireAwsConfig } from "@/lib/aws/config";
 import { sendSesEmail } from "@/lib/aws/ses";
-import { getEmailAddress, parseEmailAddressParts } from "@/lib/email/address";
-import { brevoClient, brevoFetch, type BrevoClient } from "@/lib/email/brevo-api";
-import type { BrevoEmailAddress } from "@/lib/email/brevo-api-types";
+import { getEmailAddress } from "@/lib/email/address";
 import { fetchSentMessageId, resendClient, resendOmittedHeaders, resendSetsMessageId, type ResendClient } from "@/lib/email/resend-api";
-import type { BrevoKeyStatus, OutboundProviderConfig, OutboundProviderMessage, ProviderKeyStatus, ResendKeyStatus } from "@/lib/email/outbound-provider-types";
+import type { OutboundProviderConfig, OutboundProviderMessage, ResendKeyStatus } from "@/lib/email/outbound-provider-types";
 
-async function getProviderApiKeyStatus(
-	env: CloudflareEnv,
-	provider: "resend" | "brevo",
-): Promise<ProviderKeyStatus & { apiKey: string | null }> {
+/**
+ * Each domain picks its own sender: Cloudflare Email Sending, Resend, Amazon SES,
+ * or none (receive-only). The Resend key is shared across domains; an environment
+ * secret takes precedence over the saved admin setting.
+ */
+export async function getResendKeyStatus(env: CloudflareEnv): Promise<ResendKeyStatus & { apiKey: string | null }> {
 	const [settings] = await getDb(env)
-		.select({ resendApiKey: appSettings.resendApiKey, brevoApiKey: appSettings.brevoApiKey })
+		.select({ resendApiKey: appSettings.resendApiKey })
 		.from(appSettings)
 		.where(eq(appSettings.id, "default"))
 		.limit(1);
-	const saved = (provider === "brevo" ? settings?.brevoApiKey : settings?.resendApiKey)?.trim();
-	const envRecord = env as { RESEND_API_KEY?: string; BREVO_API_KEY?: string };
-	const fromEnv = (provider === "brevo" ? envRecord.BREVO_API_KEY : envRecord.RESEND_API_KEY)?.trim();
+	const saved = settings?.resendApiKey?.trim();
+	const fromEnv = (env as { RESEND_API_KEY?: string }).RESEND_API_KEY?.trim();
 	return {
 		configured: !!(fromEnv || saved),
 		source: fromEnv ? "environment" : saved ? "settings" : null,
@@ -28,29 +27,10 @@ async function getProviderApiKeyStatus(
 	};
 }
 
-/**
- * Each domain picks its own sender: Cloudflare Email Sending, Resend, Amazon SES,
- * Brevo, or none (receive-only). The Resend or Brevo key is shared across domains;
- * an environment secret takes precedence over the saved admin setting.
- */
-export async function getResendKeyStatus(env: CloudflareEnv): Promise<ResendKeyStatus & { apiKey: string | null }> {
-	return getProviderApiKeyStatus(env, "resend");
-}
-
 export async function getResendClient(env: CloudflareEnv): Promise<ResendClient> {
 	const { apiKey } = await getResendKeyStatus(env);
 	if (!apiKey) throw new Error("Resend is selected but no API key is configured");
 	return resendClient(env, apiKey);
-}
-
-export async function getBrevoKeyStatus(env: CloudflareEnv): Promise<BrevoKeyStatus & { apiKey: string | null }> {
-	return getProviderApiKeyStatus(env, "brevo");
-}
-
-export async function getBrevoClient(env: CloudflareEnv): Promise<BrevoClient> {
-	const { apiKey } = await getBrevoKeyStatus(env);
-	if (!apiKey) throw new Error("Brevo is selected but no API key is configured");
-	return brevoClient(env, apiKey);
 }
 
 /** The provider for the domain a message is sent from. */
@@ -64,7 +44,6 @@ export async function getOutboundProviderConfig(env: CloudflareEnv, fromAddress:
 	}
 	if (domain.provider === "resend") return { provider: "resend", apiKey: (await getResendClient(env)).apiKey };
 	if (domain.provider === "ses") return { provider: "ses", config: await requireAwsConfig(env) };
-	if (domain.provider === "brevo") return { provider: "brevo", apiKey: (await getBrevoClient(env)).apiKey };
 	return { provider: "cloudflare" };
 }
 
@@ -131,68 +110,6 @@ async function sendWithResend(
 	return { messageId: (await fetchSentMessageId(client, body.id)) ?? mintedId };
 }
 
-const BREVO_DISALLOWED_HEADERS = new Set([
-	"from",
-	"to",
-	"cc",
-	"bcc",
-	"subject",
-	"reply-to",
-	"message-id",
-	"content-type",
-	"mime-version",
-]);
-
-function toBrevoRecipient(value: string): BrevoEmailAddress {
-	const { address, name } = parseEmailAddressParts(value);
-	return name ? { email: address, name } : { email: address };
-}
-
-function brevoPayload(message: OutboundProviderMessage) {
-	let replyToHeader: string | undefined;
-	const headers: Record<string, string> = {};
-	for (const [name, value] of Object.entries(message.headers ?? {})) {
-		const lower = name.toLowerCase();
-		if (lower === "reply-to" && value.trim()) {
-			replyToHeader = value;
-			continue;
-		}
-		if (!BREVO_DISALLOWED_HEADERS.has(lower) && value.trim()) {
-			headers[name] = value;
-		}
-	}
-	return {
-		sender: toBrevoRecipient(message.from),
-		to: message.to.map(toBrevoRecipient),
-		...(message.cc?.length ? { cc: message.cc.map(toBrevoRecipient) } : {}),
-		...(message.bcc?.length ? { bcc: message.bcc.map(toBrevoRecipient) } : {}),
-		...(replyToHeader ? { replyTo: toBrevoRecipient(replyToHeader) } : {}),
-		subject: message.subject,
-		...(message.html ? { htmlContent: message.html } : {}),
-		...(message.text ? { textContent: message.text } : (!message.html ? { textContent: " " } : {})),
-		...(Object.keys(headers).length ? { headers } : {}),
-		...(message.attachments?.length
-			? {
-				attachment: message.attachments.map((attachment) => ({
-					name: attachment.filename,
-					content: toBase64(attachment.content),
-					...(attachment.disposition === "inline" && attachment.contentId ? { contentId: attachment.contentId } : {}),
-				})),
-			}
-			: {}),
-	};
-}
-
-async function sendWithBrevo(client: BrevoClient, message: OutboundProviderMessage): Promise<{ messageId: string }> {
-	const response = await brevoFetch(client, "/smtp/email", {
-		method: "POST",
-		body: JSON.stringify(brevoPayload(message)),
-	});
-	const body = (await response.json().catch(() => null)) as { messageId?: string; message?: string } | null;
-	if (!response.ok) throw new Error(`Brevo: ${body?.message ?? `request failed (${response.status})`}`);
-	return { messageId: body?.messageId?.trim() || mintMessageId(message.from) };
-}
-
 export async function sendThroughProvider(
 	env: CloudflareEnv,
 	config: OutboundProviderConfig,
@@ -201,7 +118,6 @@ export async function sendThroughProvider(
 ): Promise<{ messageId: string }> {
 	if (config.provider === "resend") return sendWithResend(env, resendClient(env, config.apiKey), message, idempotencyKey);
 	if (config.provider === "ses") return sendSesEmail(config.config, message);
-	if (config.provider === "brevo") return sendWithBrevo(brevoClient(env, config.apiKey), message);
 	const response = await env.EMAIL.send({
 		from: message.from,
 		to: message.to,
