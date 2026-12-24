@@ -110,6 +110,7 @@ import {
 	PlayIcon as HugePlayIcon,
 	PlusIcon as HugePlusIcon,
 	PresentationIcon as HugePresentationIcon,
+	PrinterIcon as HugePrinterIcon,
 	QuoteIcon as HugeQuoteIcon,
 	RefreshCwIcon as HugeRefreshCwIcon,
 	Refresh01Icon as HugeRefresh01Icon,
@@ -305,6 +306,7 @@ export const Pencil = createIcon(HugePencilIcon, "Pencil");
 export const Play = createIcon(HugePlayIcon, "Play");
 export const Plus = createIcon(HugePlusIcon, "Plus");
 export const Presentation = createIcon(HugePresentationIcon, "Presentation");
+export const Printer = createIcon(HugePrinterIcon, "Printer");
 export const Quote = createIcon(HugeQuoteIcon, "Quote");
 export const RefreshCw = createIcon(HugeRefreshCwIcon, "RefreshCw");
 export const Refresh01 = createIcon(HugeRefresh01Icon, "Refresh01");

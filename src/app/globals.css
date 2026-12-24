@@ -561,3 +561,18 @@ button {
 		radial-gradient(ellipse 45% 40% at 30% 80%, rgb(255 0 128 / 0.09), transparent 70%),
 		radial-gradient(ellipse 40% 35% at 50% 45%, rgb(245 166 35 / 0.08), transparent 70%);
 }
+
+@media print {
+	html:has(.print-sheet),
+	body:has(.print-sheet),
+	.print-sheet {
+		background: #fff !important;
+		color: #111 !important;
+		color-scheme: light;
+	}
+	.print-sheet * {
+		color-scheme: light;
+		border-color: #d4d4d4 !important;
+		color: inherit;
+	}
+}

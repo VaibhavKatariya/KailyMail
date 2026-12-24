@@ -104,6 +104,7 @@
 	"message.reply": "Reply",
 	"message.replyAll": "Reply all",
 	"message.forward": "Forward",
+	"message.print": "Print",
 	"message.showOriginal": "Show original",
 	"message.details": "Details",
 	"message.detailsAuthenticationError": "Could not check authentication.",

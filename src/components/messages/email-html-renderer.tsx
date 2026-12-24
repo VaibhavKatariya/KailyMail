@@ -16,6 +16,9 @@ const BASE_STYLE = `
 .email-quote-toggle > summary::before { content:'•••'; }
 .email-quote-content { display:flow-root; }
 :host(.mf-dense) p { margin-top:0; }
+@media print {
+	:host(.mf-dark), :host(.mf-dark) img, :host(.mf-dark) video, :host(.mf-dark) picture { filter:none !important; }
+}
 `;
 
 export function EmailHtmlRenderer({ html, className, dense = false, preserveLeadingQuote = false, autoAllowRemote = false, onAllowRemote }: {

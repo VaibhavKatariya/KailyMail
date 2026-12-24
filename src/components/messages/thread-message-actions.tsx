@@ -1,7 +1,7 @@
 "use client";
 
 import { createElement, useState } from "react";
-import { Ban, FileCode2, Forward, Mail, MailOpen, MoreVertical, Note, Reply, ReplyAll, Star } from "@/components/icons";
+import { Ban, FileCode2, Forward, Mail, MailOpen, MoreVertical, Note, Printer, Reply, ReplyAll, Star } from "@/components/icons";
 import { useCompose } from "@/components/compose/compose-context";
 import { MessageSourceDialog } from "@/components/messages/message-source-dialog";
 import { getOwnAddressForMessage } from "@/app/(dashboard)/inbox/[messageId]/utils";
@@ -184,6 +184,12 @@ export function ThreadMessageActions({
 							)}
 							<DropdownMenuItem icon={<Forward className="h-4 w-4" />} onSelect={() => void onForward()}>
 								{t("message.forward")}
+							</DropdownMenuItem>
+							<DropdownMenuItem
+								icon={<Printer className="h-4 w-4" />}
+								onSelect={() => window.open(`/print/${encodeURIComponent(message.id)}`, "_blank", "noopener,noreferrer")}
+							>
+								{t("message.print")}
 							</DropdownMenuItem>
 							<DropdownMenuItem icon={<FileCode2 className="h-4 w-4" />} onSelect={() => setSourceOpen(true)}>
 								{t("message.showOriginal")}
