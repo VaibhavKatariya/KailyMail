@@ -27,6 +27,11 @@
 	--shadow-floating: 0 2px 2px rgb(0 0 0 / 0.04), 0 8px 16px -4px rgb(0 0 0 / 0.08);
 }
 
+html,
+body {
+	overflow-x: clip;
+}
+
 body {
 	background: var(--background);
 	color: var(--foreground);
@@ -530,6 +535,19 @@ button {
 	textarea,
 	[contenteditable="true"] {
 		font-size: 16px;
+	}
+}
+
+/* Radix (react-remove-scroll-bar) injects body[data-scroll-locked] { margin-right: <innerWidth - clientWidth>px !important }
+   at runtime. On mobile/touch viewports (overlay scrollbars take 0px) or when horizontal overflow widens innerWidth, that gap
+   collapses the whole page into a narrow left strip with a blank band on the right. Higher specificity beats the runtime style tag. */
+@media (pointer: coarse), (max-width: 767px) {
+	html body[data-scroll-locked] {
+		margin-right: 0 !important;
+		margin-left: 0 !important;
+		padding-right: 0 !important;
+		padding-left: 0 !important;
+		--removed-body-scroll-bar-size: 0px !important;
 	}
 }
 
