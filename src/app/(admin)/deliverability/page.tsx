@@ -45,13 +45,13 @@ export default function DeliverabilityPage() {
 					{domains.map((domain) => <option key={domain.id} value={domain.id}>{domain.hostname}</option>)}
 				</Select>
 			</Field>
-			<div role="tablist" aria-label={t("dmarc.tabs.label")} className="flex gap-2 border-b border-line" onKeyDown={(event) => {
+			<div role="tablist" aria-label={t("dmarc.tabs.label")} className="flex max-w-full gap-2 overflow-x-auto overflow-y-hidden border-b border-line" onKeyDown={(event) => {
 				if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
 				const next = TABS[(TABS.indexOf(tab) + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
 				setTab(next);
 				document.getElementById(`deliverability-tab-${next}`)?.focus();
 			}}>
-				{TABS.map((id) => <Button key={id} id={`deliverability-tab-${id}`} type="button" variant="ghost" size="sm" role="tab" aria-selected={tab === id} aria-controls={`deliverability-panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} className={cn("-mb-px h-auto rounded-none border-b-2 px-3 py-2 text-sm font-medium hover:bg-transparent", tab === id ? "border-accent text-accent hover:text-accent-strong" : "border-transparent text-fg-muted hover:text-fg")}>{t(`dmarc.tab.${id}`)}</Button>)}
+				{TABS.map((id) => <Button key={id} id={`deliverability-tab-${id}`} type="button" variant="ghost" size="sm" role="tab" aria-selected={tab === id} aria-controls={`deliverability-panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)} className={cn("h-auto shrink-0 whitespace-nowrap rounded-none border-b-2 px-3 py-2 text-sm font-medium hover:bg-transparent", tab === id ? "border-accent text-accent hover:text-accent-strong" : "border-transparent text-fg-muted hover:text-fg")}>{t(`dmarc.tab.${id}`)}</Button>)}
 			</div>
 			{tab === "reports" && domainId && <div role="tabpanel" id="deliverability-panel-reports" aria-labelledby="deliverability-tab-reports"><DmarcTab key={domainId} domainId={domainId} /></div>}
 			{tab === "tls" && domainId && <div role="tabpanel" id="deliverability-panel-tls" aria-labelledby="deliverability-tab-tls"><TlsTab key={domainId} domainId={domainId} /></div>}

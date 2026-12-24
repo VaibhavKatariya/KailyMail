@@ -4,6 +4,7 @@ import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { zLayer } from "../tokens";
 import type { SelectProps } from "./select-types";
 
 // Radix does not allow an empty-string item value (it means "no selection"), but <option value="">
@@ -122,7 +123,10 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
               align="end"
               sideOffset={4}
               collisionPadding={8}
-              className="z-[300] max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-lg border border-line bg-surface text-sm text-fg shadow-floating"
+              className={cn(
+                zLayer.select,
+                "max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] max-w-[min(calc(100vw-1rem),var(--radix-select-content-available-width))] overflow-hidden rounded-lg border border-line bg-surface text-sm text-fg shadow-floating",
+              )}
             >
               <SelectPrimitive.Viewport className="max-h-[inherit] overflow-y-auto p-1">
                 {options.map((option) => (
@@ -131,7 +135,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                     value={toInternal(option.value)}
                     disabled={option.disabled}
                     lang={option.lang}
-                    className="relative flex cursor-pointer select-none items-center rounded-md py-1.5 pr-8 pl-3 outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted"
+                    className="relative flex cursor-pointer select-none items-center whitespace-normal rounded-md py-1.5 pr-8 pl-3 outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted"
                   >
                     <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
                     <SelectPrimitive.ItemIndicator className="absolute right-2 inline-flex">
