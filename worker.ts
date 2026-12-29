@@ -8,8 +8,10 @@ import {
 } from "./src/lib/email/inbound";
 import { processOutboundQueue, type OutboundQueueMessage } from "./src/lib/email/send";
 import {
+	isFinalPushAttempt,
 	isImportJobMessage,
 	isInboundQueueMessage,
+	isNativePushDeliverQueueMessage,
 	isPushDeliverQueueMessage,
 	isWebhookRetryMessage,
 	pushRetryDelaySeconds,
@@ -33,6 +35,7 @@ import {
 	KAILYMAIL_FORWARDED_HEADER,
 } from "./src/lib/email/account-forwarding";
 import { processAgentDraftJob } from "./src/lib/agent/jobs/utils";
+import { deliverQueuedNativePush } from "./src/lib/push/native";
 import { deliverQueuedPush } from "./src/lib/push/server";
 import { handleDavRequest, isDavPath } from "./src/lib/dav/handler";
 import { guardMtaStsHost, isMtaStsHost } from "./src/lib/deliverability/mta-sts";
@@ -156,6 +159,38 @@ export default {
 				} else if (isPushDeliverQueueMessage(msg.body)) {
 					const result = await deliverQueuedPush(env, msg.body);
 					if (result.outcome === "retryable") {
+						if (isFinalPushAttempt(msg.attempts)) {
+							console.warn("Push delivery dropped after max retries", {
+								kind: msg.body.kind,
+								id: msg.body.subscriptionId,
+								userId: msg.body.userId,
+								status: result.status,
+								error: result.error,
+								attempts: msg.attempts,
+							});
+							msg.ack();
+							continue;
+						}
+						msg.retry({ delaySeconds: pushRetryDelaySeconds(msg.attempts, result.retryAfterSeconds) });
+						continue;
+					}
+					msg.ack();
+					continue;
+				} else if (isNativePushDeliverQueueMessage(msg.body)) {
+					const result = await deliverQueuedNativePush(env, msg.body);
+					if (result.outcome === "retryable") {
+						if (isFinalPushAttempt(msg.attempts)) {
+							console.warn("Native push delivery dropped after max retries", {
+								kind: msg.body.kind,
+								id: msg.body.deviceId,
+								userId: msg.body.userId,
+								status: result.status,
+								error: result.error,
+								attempts: msg.attempts,
+							});
+							msg.ack();
+							continue;
+						}
 						msg.retry({ delaySeconds: pushRetryDelaySeconds(msg.attempts, result.retryAfterSeconds) });
 						continue;
 					}

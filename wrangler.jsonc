@@ -122,6 +122,10 @@
 				"binding": "AGENT_QUEUE",
 				"queue": "kailymail-agent",
 			},
+			{
+				"binding": "PUSH_QUEUE",
+				"queue": "kailymail-push",
+			},
 		],
 		"consumers": [
 			{
@@ -145,6 +149,14 @@
 				"queue": "kailymail-agent",
 				"max_batch_size": 1,
 				"max_retries": 3,
+			},
+			{
+				"queue": "kailymail-push",
+				"max_batch_size": 10,
+				// Push retries should fire as soon as they are due; do not wait for a batch to fill.
+				"max_batch_timeout": 1,
+				// Keep in step with PUSH_MAX_RETRIES in worker-utils.ts: ~2 hours with exponential backoff (15s -> 30m).
+				"max_retries": 8,
 			},
 		],
 	},

@@ -55,6 +55,13 @@ self.addEventListener("message", (event) => {
 	if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
 
+// Background Sync catch-up refreshes the app badge when connectivity returns (without duplicate local popups).
+self.addEventListener("sync", (event) => {
+	if (event.tag === "kailymail-catchup") {
+		event.waitUntil(syncAppBadge());
+	}
+});
+
 const DEFAULT_NOTIFICATION = {
 	title: "New email",
 	body: "You have a new message",

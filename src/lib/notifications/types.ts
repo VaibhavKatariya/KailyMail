@@ -19,6 +19,7 @@ export type DispatchNotificationInput = {
 	body: string;
 	url: string;
 	tag: string;
+	messageId?: string;
 	urgency?: NotificationUrgency;
 	ttl?: number;
 	requireInteraction?: boolean;

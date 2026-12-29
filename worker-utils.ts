@@ -5,6 +5,7 @@ import { deadLetterInboundMail } from "./src/lib/email/dead-letter";
 import type { InboundQueueMessage } from "./src/lib/email/inbound";
 import type { WebhookRetryMessage } from "./src/lib/email/webhooks";
 import type { ImportJobMessage } from "./src/lib/import/jobs-types";
+import type { PushDeliverNativeQueueMessage } from "./src/lib/push/native";
 import type { PushDeliverQueueMessage } from "./src/lib/push/server";
 
 export function isInboundQueueMessage(payload: unknown): payload is InboundQueueMessage {
@@ -47,11 +48,33 @@ export function isPushDeliverQueueMessage(payload: unknown): payload is PushDeli
 	);
 }
 
+export function isNativePushDeliverQueueMessage(payload: unknown): payload is PushDeliverNativeQueueMessage {
+	return (
+		typeof payload === "object" &&
+		payload !== null &&
+		(payload as { kind?: unknown }).kind === "push.deliver.native" &&
+		typeof (payload as { deviceId?: unknown }).deviceId === "string" &&
+		typeof (payload as { userId?: unknown }).userId === "string" &&
+		typeof (payload as { message?: unknown }).message === "object" &&
+		(payload as { message?: unknown }).message !== null &&
+		typeof (payload as { message: { messageId?: unknown; mailboxId?: unknown } }).message.messageId === "string" &&
+		typeof (payload as { message: { messageId?: unknown; mailboxId?: unknown } }).message.mailboxId === "string"
+	);
+}
+
+/** Must match `max_retries` on the kailymail-push consumer in wrangler.jsonc. */
+export const PUSH_MAX_RETRIES = 8;
+
+/** True when the queue will drop the push message if this attempt fails too (`attempts` counts from 1). */
+export function isFinalPushAttempt(attempts: number): boolean {
+	return attempts > PUSH_MAX_RETRIES;
+}
+
 export function pushRetryDelaySeconds(attempts: number, retryAfterSeconds?: number): number {
 	if (typeof retryAfterSeconds === "number" && Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
 		return Math.min(Math.max(Math.ceil(retryAfterSeconds), 5), 3600);
 	}
-	return Math.min(15 * 2 ** Math.max(0, attempts - 1), 900);
+	return Math.min(15 * 2 ** Math.max(0, attempts - 1), 1800);
 }
 
 /**

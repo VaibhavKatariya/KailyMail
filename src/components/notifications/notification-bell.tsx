@@ -181,6 +181,7 @@ export function NotificationBell() {
 		}, POLL_INTERVAL_MS);
 
 		window.addEventListener("focus", onFocus);
+		window.addEventListener("online", onFocus);
 		window.addEventListener("kailymail:notification", onNotificationEvent);
 
 		return () => {
@@ -188,6 +189,7 @@ export function NotificationBell() {
 			controller.abort();
 			window.clearInterval(interval);
 			window.removeEventListener("focus", onFocus);
+			window.removeEventListener("online", onFocus);
 			window.removeEventListener("kailymail:notification", onNotificationEvent);
 		};
 	}, []);

@@ -1,8 +1,12 @@
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { pushSubscriptions, sessions, users } from "@/db/schema";
+import { messages, pushSubscriptions, sessions, users } from "@/db/schema";
 import type { NewMessageNotification } from "@/lib/realtime/types";
 import { formatSenderLabel } from "@/lib/email/sender-label";
+import { parseRetryAfterSeconds } from "./relay";
+
+/** Default store-and-forward TTL for OS push gateways (7 days). */
+export const PUSH_DEFAULT_TTL_SECONDS = 604800;
 
 type VapidConfig = {
 	publicKey: string;
@@ -244,7 +248,7 @@ export type PushContent = {
 	actions?: PushAction[];
 };
 
-export type PushDeliveryOutcome = "sent" | "gone" | "retryable" | "failed";
+export type PushDeliveryOutcome = "sent" | "gone" | "skipped" | "retryable" | "failed";
 
 export type PushDeliveryResult = {
 	subscriptionId: string;
@@ -260,7 +264,19 @@ export type PushDeliverQueueMessage = {
 	subscriptionId: string;
 	userId: string;
 	content: PushContent;
+	messageId?: string;
 };
+
+/** Returns true when a mail message already exists and has been marked read. */
+export async function isMessageAlreadyRead(env: CloudflareEnv, messageId: string): Promise<boolean> {
+	const db = getDb(env);
+	const rows = await db
+		.select({ read: messages.read })
+		.from(messages)
+		.where(eq(messages.id, messageId))
+		.limit(1);
+	return rows[0]?.read === true;
+}
 
 type PushSubscriptionRow = {
 	id: string;
@@ -269,18 +285,6 @@ type PushSubscriptionRow = {
 	p256dh: string;
 	auth: string;
 };
-
-function parseRetryAfterSeconds(header: string | null): number | undefined {
-	if (!header) return undefined;
-	const trimmed = header.trim();
-	if (/^\d+$/.test(trimmed)) {
-		const seconds = Number(trimmed);
-		return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
-	}
-	const timestamp = Date.parse(trimmed);
-	if (Number.isNaN(timestamp)) return undefined;
-	return Math.max(0, Math.ceil((timestamp - Date.now()) / 1000));
-}
 
 function buildNotificationPayload(content: PushContent): string {
 	return JSON.stringify({
@@ -299,7 +303,7 @@ async function sendSubscriptionPush(
 	const body = await encryptPushPayload(subscription, payload);
 	const ttl = typeof options?.ttl === "number" && Number.isFinite(options.ttl) && options.ttl >= 0
 		? Math.floor(options.ttl)
-		: 86400;
+		: PUSH_DEFAULT_TTL_SECONDS;
 	const urgency = options?.urgency ?? "normal";
 	return fetch(subscription.endpoint, {
 		method: "POST",
@@ -489,6 +493,13 @@ export async function deliverQueuedPush(
 	env: CloudflareEnv,
 	message: PushDeliverQueueMessage,
 ): Promise<PushDeliveryResult> {
+	if (message.messageId && await isMessageAlreadyRead(env, message.messageId)) {
+		return {
+			subscriptionId: message.subscriptionId,
+			userId: message.userId,
+			outcome: "skipped",
+		};
+	}
 	const result = await sendPushToSubscription(env, message.subscriptionId, message.content);
 	return result.userId ? result : { ...result, userId: message.userId };
 }

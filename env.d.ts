@@ -14,6 +14,10 @@ interface CloudflareEnv {
 	BUCKET: R2Bucket;
 	INBOUND_QUEUE: Queue<import("./src/lib/email/inbound").InboundQueueMessage>;
 	AGENT_QUEUE?: Queue<{ kind: "agent.draft"; jobId: string }>;
+	PUSH_QUEUE?: Queue<
+		| import("./src/lib/push/server").PushDeliverQueueMessage
+		| import("./src/lib/push/native").PushDeliverNativeQueueMessage
+	>;
 	AI?: Ai;
 	AI_MODEL?: string;
 	AI_BASE_URL?: string;

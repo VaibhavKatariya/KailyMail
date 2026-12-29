@@ -25,12 +25,24 @@ export function relayBaseUrl(env: { APNS_RELAY_URL?: string }): string | null {
 	}
 }
 
+export function parseRetryAfterSeconds(header: string | null): number | undefined {
+	if (!header) return undefined;
+	const trimmed = header.trim();
+	if (/^\d+$/.test(trimmed)) {
+		const seconds = Number(trimmed);
+		return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+	}
+	const timestamp = Date.parse(trimmed);
+	if (Number.isNaN(timestamp)) return undefined;
+	return Math.max(0, Math.ceil((timestamp - Date.now()) / 1000));
+}
+
 export type RelayResult =
 	| { kind: "sent" }
 	/** The relay no longer knows the device (404/410): forget the registration. */
 	| { kind: "gone"; status: number }
 	/** Worth trying again later (429, 5xx, network). */
-	| { kind: "retry"; status: number }
+	| { kind: "retry"; status: number; retryAfterSeconds?: number }
 	| { kind: "failed"; status: number; error: string };
 
 export async function sendViaRelay(
@@ -52,7 +64,12 @@ export async function sendViaRelay(
 	}
 	if (response.ok) return { kind: "sent" };
 	if (response.status === 404 || response.status === 410) return { kind: "gone", status: response.status };
-	if (response.status === 429 || response.status >= 500) return { kind: "retry", status: response.status };
+	if (response.status === 429 || response.status >= 500) {
+		const retryAfterSeconds = parseRetryAfterSeconds(response.headers.get("Retry-After"));
+		return retryAfterSeconds !== undefined
+			? { kind: "retry", status: response.status, retryAfterSeconds }
+			: { kind: "retry", status: response.status };
+	}
 	const error = ((await response.json().catch(() => ({}))) as { error?: string }).error ?? "";
 	return { kind: "failed", status: response.status, error };
 }

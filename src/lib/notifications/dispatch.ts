@@ -158,15 +158,16 @@ export async function dispatchNotification(
 				try {
 					const results = await sendPushContentWithResults(env, pushUserIds, pushContent);
 					for (const result of results) {
-						if (result.outcome === "retryable" && env.OUTBOUND_QUEUE) {
+						if (result.outcome === "retryable" && (env.PUSH_QUEUE || env.OUTBOUND_QUEUE)) {
 							const queueMessage: PushDeliverQueueMessage = {
 								kind: "push.deliver",
 								subscriptionId: result.subscriptionId,
 								userId: result.userId,
 								content: pushContent,
+								...(input.messageId ? { messageId: input.messageId } : {}),
 							};
 							try {
-								await env.OUTBOUND_QUEUE.send(queueMessage);
+								await (env.PUSH_QUEUE ? env.PUSH_QUEUE.send(queueMessage) : env.OUTBOUND_QUEUE.send(queueMessage));
 								queuedRetries += 1;
 							} catch (error) {
 								console.error(`Failed to enqueue push retry for subscription ${result.subscriptionId}`, error);

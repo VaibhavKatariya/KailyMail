@@ -81,6 +81,7 @@ export async function notifyUsersOfNewMessage(
 				title: content.title,
 				body: content.body,
 				tag: payload.messageId,
+				messageId: payload.messageId,
 				url: `/inbox/${payload.messageId}`,
 				dedupeKey: `mail:${payload.messageId}`,
 				skipRealtime: true,

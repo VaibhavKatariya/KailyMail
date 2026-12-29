@@ -14,7 +14,7 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({
 	stdin: {
 		contents: [
-			'export { isPushDeliverQueueMessage, pushRetryDelaySeconds } from "./worker-utils";',
+			'export { isPushDeliverQueueMessage, isNativePushDeliverQueueMessage, isFinalPushAttempt, PUSH_MAX_RETRIES, pushRetryDelaySeconds } from "./worker-utils";',
 			'export { getUserNotificationPreferences, updateUserNotificationPreferences, getEffectivePreferencesForUsers } from "./src/lib/notifications/preferences";',
 		].join("\n"),
 		resolveDir: root,
@@ -32,6 +32,9 @@ await build({
 
 const {
 	isPushDeliverQueueMessage,
+	isNativePushDeliverQueueMessage,
+	isFinalPushAttempt,
+	PUSH_MAX_RETRIES,
 	pushRetryDelaySeconds,
 	getUserNotificationPreferences,
 	updateUserNotificationPreferences,
@@ -138,14 +141,92 @@ test("isPushDeliverQueueMessage validates push delivery queue payloads", () => {
 	assert.equal(isPushDeliverQueueMessage({ kind: "push.deliver", subscriptionId: 123, userId: "u1", content: {} }), false);
 });
 
-test("pushRetryDelaySeconds honors Retry-After bounds and exponential backoff", () => {
+test("pushRetryDelaySeconds honors Retry-After bounds and exponential backoff up to 1800s", () => {
 	assert.equal(pushRetryDelaySeconds(1, 2), 5);
 	assert.equal(pushRetryDelaySeconds(1, 42.1), 43);
 	assert.equal(pushRetryDelaySeconds(1, 9999), 3600);
 	assert.equal(pushRetryDelaySeconds(1), 15);
 	assert.equal(pushRetryDelaySeconds(2), 30);
 	assert.equal(pushRetryDelaySeconds(3), 60);
-	assert.equal(pushRetryDelaySeconds(10), 900);
+	assert.equal(pushRetryDelaySeconds(7), 960);
+	assert.equal(pushRetryDelaySeconds(8), 1800);
+	assert.equal(pushRetryDelaySeconds(10), 1800);
+});
+
+test("PUSH_MAX_RETRIES, isFinalPushAttempt, and isNativePushDeliverQueueMessage", () => {
+	assert.equal(PUSH_MAX_RETRIES, 8);
+	assert.equal(isFinalPushAttempt(1), false);
+	assert.equal(isFinalPushAttempt(8), false);
+	assert.equal(isFinalPushAttempt(9), true);
+
+	assert.equal(
+		isNativePushDeliverQueueMessage({
+			kind: "push.deliver.native",
+			deviceId: "pdev_1",
+			userId: "u1",
+			message: {
+				type: "new_message",
+				messageId: "msg_1",
+				mailboxId: "mbx_1",
+				from: "a@example.test",
+				fromName: "Alice",
+				subject: "Hello",
+			},
+		}),
+		true,
+	);
+	assert.equal(isNativePushDeliverQueueMessage(null), false);
+	assert.equal(isNativePushDeliverQueueMessage({ kind: "push.deliver", subscriptionId: "s1", userId: "u1", content: {} }), false);
+	assert.equal(isNativePushDeliverQueueMessage({ kind: "push.deliver.native", deviceId: "pdev_1", userId: "u1", message: {} }), false);
+});
+
+test("service worker sync event refreshes badge on kailymail-catchup without showing duplicate notifications", async () => {
+	const listeners = new Map();
+	const calls = { fetch: [], notifications: [], badge: [] };
+	const self = {
+		addEventListener: (type, listener) => listeners.set(type, listener),
+		location: { origin: "https://mail.example.com" },
+		clients: { matchAll: async () => [] },
+		registration: {
+			showNotification: async (title, options) => {
+				calls.notifications.push({ title, options });
+			},
+		},
+		navigator: {
+			setAppBadge: async (count) => calls.badge.push(["set", count]),
+			clearAppBadge: async () => calls.badge.push(["clear"]),
+		},
+	};
+	const fetch = async (url, init) => {
+		calls.fetch.push({ url, init });
+		return new Response(JSON.stringify({ counts: { folders: { inbox: { total: 10, unread: 3 } } } }), {
+			status: 200,
+			headers: { "Content-Type": "application/json" },
+		});
+	};
+	vm.runInNewContext(swSource, { self, fetch, URL, Promise });
+
+	let pending;
+	listeners.get("sync")({
+		tag: "kailymail-catchup",
+		waitUntil: (promise) => {
+			pending = promise;
+		},
+	});
+	await pending;
+	assert.equal(calls.fetch.length, 1);
+	assert.deepEqual(calls.badge, [["set", 3]]);
+	assert.equal(calls.notifications.length, 0);
+
+	// Unrelated sync tags are ignored.
+	let otherPending;
+	listeners.get("sync")({
+		tag: "other-tag",
+		waitUntil: (promise) => {
+			otherPending = promise;
+		},
+	});
+	assert.equal(otherPending, undefined);
 });
 
 test("service worker visibility suppression matrix", async () => {

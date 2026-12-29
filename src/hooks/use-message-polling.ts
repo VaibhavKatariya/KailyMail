@@ -77,6 +77,7 @@ export function useMessagePolling(): MessageRealtimeState {
 					revision = parsed.revision;
 					if (parsed.changed) {
 						dispatchMessagesChanged();
+						window.dispatchEvent(new CustomEvent("kailymail:notification"));
 						if (fromSocket) channel?.postMessage({ type: "refresh" } satisfies RealtimeChannelMessage);
 					}
 					return;
@@ -119,11 +120,13 @@ export function useMessagePolling(): MessageRealtimeState {
 			socket = new WebSocket(getRealtimeWebSocketUrl());
 			socket.onopen = () => {
 				reconnectAttempt = 0;
-				revision = null;
 				const reconnected = hadConnection;
 				hadConnection = true;
 				setConnected(true);
-				if (reconnected) dispatchMessagesChanged();
+				if (reconnected) {
+					dispatchMessagesChanged();
+					window.dispatchEvent(new CustomEvent("kailymail:notification"));
+				}
 				sendHeartbeat();
 				heartbeatTimer = window.setInterval(sendHeartbeat, REALTIME_HEARTBEAT_INTERVAL_MS);
 			};
@@ -210,7 +213,24 @@ export function useMessagePolling(): MessageRealtimeState {
 
 		function onVisibilityChange() {
 			if (document.visibilityState !== "visible") return;
-			refreshOnForeground(true);
+			if (socket?.readyState === WebSocket.OPEN) {
+				sendHeartbeat();
+			} else {
+				refreshOnForeground(true);
+			}
+		}
+
+		function onOnline() {
+			if (socket?.readyState === WebSocket.OPEN) {
+				sendHeartbeat();
+			} else {
+				if (leader && !stopped && getClientSessionToken()) {
+					reconnectAttempt = 0;
+					connect();
+				}
+				refreshOnForeground(true);
+			}
+			window.dispatchEvent(new CustomEvent("kailymail:notification"));
 		}
 
 		function onFocus() {
@@ -231,6 +251,7 @@ export function useMessagePolling(): MessageRealtimeState {
 		window.addEventListener("kailymail:messages-changed", onLocalMessagesChanged);
 		document.addEventListener("visibilitychange", onVisibilityChange);
 		window.addEventListener("focus", onFocus);
+		window.addEventListener("online", onOnline);
 		startFallbackRefresh();
 		requestLeadership();
 
@@ -241,6 +262,7 @@ export function useMessagePolling(): MessageRealtimeState {
 			window.removeEventListener("kailymail:messages-changed", onLocalMessagesChanged);
 			document.removeEventListener("visibilitychange", onVisibilityChange);
 			window.removeEventListener("focus", onFocus);
+			window.removeEventListener("online", onOnline);
 			if (leader) channel?.postMessage({ type: "status", connected: false } satisfies RealtimeChannelMessage);
 			lockAbort?.abort();
 			releaseLeader?.();
