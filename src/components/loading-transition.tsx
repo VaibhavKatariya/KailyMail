@@ -15,7 +15,6 @@ const COMPLETION_TIME = 220;
 // Loads often start in waves, so they must stay finished this long before the splash fills the bar.
 const SETTLE_TIME = 200;
 const MAXIMUM_DATA_WAIT = 10_000;
-const SPLASH_ICON = "/icon-192.png";
 let hasShownInitialLoadingTransition = false;
 
 // The splash is for entering the app: the home page, sign-in, a typed URL, a bookmark or another site. A full page load
@@ -146,11 +145,23 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 				>
 					<span className="sr-only">{loaderVisible ? t("nav.loading") : ""}</span>
 					<div aria-hidden="true" className="flex w-64 flex-col items-center gap-6">
-						<img
-							src={SPLASH_ICON}
-							alt=""
-							className="h-20 w-20 rounded-2xl object-contain"
-						/>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							viewBox="0 0 1000 1000"
+							className="h-24 w-24 text-fg"
+						>
+							<g className="splash-logo-wrap">
+								<path
+									fill="currentColor"
+									d="M 205 468 C 208 426, 232 422, 265 440 L 462 548 C 492 565, 518 565, 548 546 L 725 432 C 760 408, 790 412, 795 458 C 800 508, 800 595, 792 652 C 783 715, 752 745, 688 748 L 312 748 C 248 745, 217 715, 208 652 C 200 595, 200 518, 205 468 Z"
+								/>
+								<path
+									className="splash-logo-flap"
+									fill="currentColor"
+									d="M 240 380 C 238 345, 275 315, 330 302 C 430 278, 555 253, 645 245 C 715 240, 758 272, 762 332 C 765 370, 738 402, 695 430 L 542 522 C 518 536, 495 536, 468 522 L 272 418 C 250 406, 240 395, 240 380 Z"
+								/>
+							</g>
+						</svg>
 						<div className="w-full">
 							<div className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
 								<div

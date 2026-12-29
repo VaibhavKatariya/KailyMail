@@ -594,3 +594,52 @@ button {
 		color: inherit;
 	}
 }
+
+@keyframes splash-logo-pulse {
+	0%, 100% {
+		transform: scale(1);
+	}
+	22% {
+		transform: scale(0.97);
+	}
+	40% {
+		transform: scale(1.02);
+	}
+	60% {
+		transform: scale(1);
+	}
+}
+
+@keyframes splash-flap-bounce {
+	0%, 100% {
+		transform: translateY(0px) scaleY(1);
+	}
+	22% {
+		transform: translateY(-48px) scaleY(0.92);
+	}
+	40% {
+		transform: translateY(6px) scaleY(1.02);
+	}
+	55% {
+		transform: translateY(-10px) scaleY(0.98);
+	}
+	70% {
+		transform: translateY(0px) scaleY(1);
+	}
+}
+
+.splash-logo-wrap,
+.splash-logo-flap {
+	transform-box: view-box;
+	transform-origin: 500px 520px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.splash-logo-wrap {
+		animation: splash-logo-pulse 1.8s ease-in-out infinite;
+	}
+
+	.splash-logo-flap {
+		animation: splash-flap-bounce 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+	}
+}
