@@ -1028,6 +1028,14 @@
       ]
     },
     {
+      "name": "0108_delivery_daily_stats.sql",
+      "statements": [
+        "CREATE TABLE `delivery_daily_stats` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`domain_id` text NOT NULL,\n\t`day` text NOT NULL,\n\t`sent` integer DEFAULT 0 NOT NULL,\n\t`bounced` integer DEFAULT 0 NOT NULL,\n\t`complained` integer DEFAULT 0 NOT NULL,\n\tFOREIGN KEY (`domain_id`) REFERENCES `domains`(`id`) ON UPDATE no action ON DELETE cascade\n);",
+        "CREATE INDEX `delivery_daily_stats_domain_day_idx` ON `delivery_daily_stats` (`domain_id`,`day`);",
+        "CREATE INDEX `delivery_daily_stats_day_idx` ON `delivery_daily_stats` (`day`);"
+      ]
+    },
+    {
       "name": "0109_approve_own_sends.sql",
       "statements": [
         "ALTER TABLE `api_keys` ADD `can_approve_own_sends` integer DEFAULT false NOT NULL;",

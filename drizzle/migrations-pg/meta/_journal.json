@@ -281,6 +281,13 @@
       "when": 1798147656594,
       "tag": "0040_drop_brevo_sending",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798702792042,
+      "tag": "0040_delivery_daily_stats",
+      "breakpoints": true
     }
   ]
 }
