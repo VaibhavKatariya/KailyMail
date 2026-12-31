@@ -31,13 +31,15 @@ git log --no-merges --reverse --oneline 234d85e3..upstream/main
 | `4ae7b581` | Add text size, date and time format settings | Adapted (partial) | `6e6703a1` | Added `src/components/text-size-utils.ts` (`kailymail-text-size`), bootstrap script in `src/app/layout.tsx`, `kailymail-date-format`/`kailymail-time-format` in `src/lib/time/utils.ts`, `@/design-system` `Select` controls in `src/components/settings/appearance-settings.tsx`, and `en.json` keys. Kept `"system"` default theme (did not override past default to `"light"`). |
 | `d253dbf8` | Share one table date format (`formatTableDate`) | Adapted (partial) | `968302a0` | Extracted `formatTableDate` in `src/lib/time/utils.ts` and reused it in `src/components/messages/utils.ts`. Skipped upstream table restyles coupled to plugin/admin rework. |
 
+| `f1feb247`, `9704670a`, `0c9aaf0f` | Deliverability daily sending stats (`delivery_daily_stats`), manual blocking, webhook events API | Adapted | `5bc2a2c9` | Added `delivery_daily_stats` table + 3-dialect migrations (`0108`, `pg/0040`, `mysql/0040`) + `db:bundle`, updated backup lists, added `src/lib/deliverability/delivery-stats.ts`, wired `countDelivery` in `suppression.ts`/`send.ts`/`daily.ts`, added `GET /api/deliverability/[domainId]/sending`, `POST /api/deliverability/[domainId]/suppressions`, and `GET /api/webhooks/events` (with `?limit`/`?webhookId`). Verified 58/58 dialect & backup tests. Skipped upstream plugin-wrapper pages. |
+| `67d5f759` (additive subset), `75529045` (toasts) | Per-domain `/domains/[domain]` route, `useDomainList`/`useDomainDns` hooks with DNS setup/recheck toasts, `Table` `divided`/`stickyHeader` | Adapted | `27578bce` | Preserved KailyMail's built-in `/domains` page (with Brevo, `TrackingHostSection`, `ProviderSetupGate`) and added `/domains/[domain]/page.tsx`, `use-domain-list.ts`, `use-domain-dns.ts` (with `75529045` toasts), `domains.record*` i18n keys, and `Table` `divided`/`stickyHeader`. |
+
 #### Deferred (Large / Optional Ports — awaiting approval)
 
 | Upstream Range / SHA | Summary | Notes |
 | --- | --- | --- |
-| `f1feb247`, `9704670a`, `0c9aaf0f` | Deliverability daily sending stats (`delivery_daily_stats`), manual blocking, webhook events API/list | Requires 3-dialect migrations, `db:bundle`, and backup table list updates. |
-| `2d69b8a1` | Back up every table dynamically and pick apps instead of table groups | Large backup architecture + UI + all-locale refactor. |
-| `67d5f759`, `f30b5455` | Rework admin Domains page into table with per-domain `/domains/[domain]` pages | Large UI refactor; `f30b5455` also adds plugin Worker-hostname support (not needed). |
+| `2d69b8a1` | Back up every table dynamically and pick apps instead of table groups | Incompatible with KailyMail's pluginless architecture (`owned-tables.ts`/`catalog.available` do not exist) and reverses `AGENTS.md`'s strict `BACKUP_TABLES`/`BACKUP_TABLE_GROUPS` coverage rule. Requires explicit override approval if desired. |
+| `67d5f759` (full list rewrite), `f30b5455` | Replace `/domains` expandable cards with table list + plugin Worker-hostname support | Kept KailyMail's existing `/domains` list intact to preserve Brevo, `TrackingHostSection`, and `ProviderSetupGate` workflows; `dnsCheckIgnored` column does not exist in KailyMail. |
 
 #### Skipped
 
