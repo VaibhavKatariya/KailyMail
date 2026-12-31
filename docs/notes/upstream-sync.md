@@ -2,20 +2,54 @@
 
 Tracking selective cherry-picks and ports from `upstream` (`https://github.com/coworkinc/mailflare.git`) into KailyMail (`origin`: `https://github.com/VaibhavKatariya/KailyMail.git`).
 
-- **Last checked upstream commit:** `6bd59fee`
-- **Last checked date:** `2026-12-23`
+- **Last checked upstream commit:** `234d85e3`
+- **Last checked date:** `2026-12-31`
 - **Skill runbook:** [../../.agents/skills/upstream-cherry-pick/SKILL.md](../../.agents/skills/upstream-cherry-pick/SKILL.md)
 
 ## Next Session Start Command
 
 ```bash
 git fetch upstream
-git log --no-merges --reverse --oneline 6bd59fee..upstream/main
+git log --no-merges --reverse --oneline 234d85e3..upstream/main
 ```
 
 ---
 
 ## Sync History
+
+### Session 2026-12-31 — Range `6bd59fee..234d85e3` (`v0.7.1`–`v0.7.4`)
+
+#### Picked & Adapted
+
+| Upstream SHA | Upstream Summary | Status | KailyMail Commit | Notes |
+| --- | --- | --- | --- | --- |
+| `efb6473f` | Fix self-hosted server bundle resolving `next/headers` | Picked | `672f59f2` | Added `next-headers` esbuild resolve plugin and `AsyncLocalStorage` banner in `scripts/build-server.mjs`. Verified `node scripts/build-server.mjs`. |
+| `d770211a` | Fix realtime WebSocket closed by Next on the Node server (#614) | Picked | `0b087d55` | Passed non-listening `nextUpgrades` `httpServer` into `next(...)` in `server/index.ts` and added `tests/node-realtime-next-upgrade.test.mjs`. |
+| `c68fece9` | Put the web manifest link in `<head>` so Android installs use it (#611) | Picked | `6d0f3aa6` | Added `<link rel="manifest" href="/manifest.webmanifest" />` inside `<head>` in `src/app/layout.tsx`. |
+| `457aa61d` | Allow range selection in the message row props | Picked | `3ea7464e` | Added optional `range?: boolean` parameter to `MessageListRowProps.onSelectedChange` in `src/components/messages/types.d.ts`. |
+| `75529045` | Find missing DNS records in Cloudflare zone (backend subset) | Adapted (partial) | `b7316869` | Added `inZone?: boolean` to `src/lib/domains/dns-audit.ts` and `markRecordsInZone` in `src/lib/domains/dns-view.ts`. Skipped `use-domain-dns.ts` toasts (file belongs to deferred `67d5f759` domain page rework). |
+| `4ae7b581` | Add text size, date and time format settings | Adapted (partial) | `6e6703a1` | Added `src/components/text-size-utils.ts` (`kailymail-text-size`), bootstrap script in `src/app/layout.tsx`, `kailymail-date-format`/`kailymail-time-format` in `src/lib/time/utils.ts`, `@/design-system` `Select` controls in `src/components/settings/appearance-settings.tsx`, and `en.json` keys. Kept `"system"` default theme (did not override past default to `"light"`). |
+| `d253dbf8` | Share one table date format (`formatTableDate`) | Adapted (partial) | `968302a0` | Extracted `formatTableDate` in `src/lib/time/utils.ts` and reused it in `src/components/messages/utils.ts`. Skipped upstream table restyles coupled to plugin/admin rework. |
+
+#### Deferred (Large / Optional Ports — awaiting approval)
+
+| Upstream Range / SHA | Summary | Notes |
+| --- | --- | --- |
+| `f1feb247`, `9704670a`, `0c9aaf0f` | Deliverability daily sending stats (`delivery_daily_stats`), manual blocking, webhook events API/list | Requires 3-dialect migrations, `db:bundle`, and backup table list updates. |
+| `2d69b8a1` | Back up every table dynamically and pick apps instead of table groups | Large backup architecture + UI + all-locale refactor. |
+| `67d5f759`, `f30b5455` | Rework admin Domains page into table with per-domain `/domains/[domain]` pages | Large UI refactor; `f30b5455` also adds plugin Worker-hostname support (not needed). |
+
+#### Skipped
+
+| Upstream Range / SHA | Summary | Reason Skipped |
+| --- | --- | --- |
+| `58659cca` | Pass `SYSTEM_EMAIL_FROM`, `SMTP_*`, `IMAP_*` env vars to Node runtime | KailyMail does not reference `SYSTEM_EMAIL_FROM`, `SMTP_HOST`, or `IMAP_HOST` in `src/`. |
+| `09bf3251` | Fix type error in send-as settings (`DnsRecordTable` `rowClassName`) | KailyMail's `DnsRecordTable.tsx` still accepts `rowClassName?: string`. |
+| `4ff0217d` | Change upstream license to MIT | Do not alter KailyMail's license without explicit approval. |
+| `f03b0d9d`, `f99bf544`, `8e532818`, `9d3fb5e7`, `2f80be06`, `7e4001f4`, `c92775af`, `24e25684` | Plugin SDK 1.1–1.4 / `extensions/` / core mail extraction | KailyMail preserves built-in monolithic architecture without external plugins. |
+| `21e714b1`, `a6b00ef6` | License key activation / Paymug plan priority | Not used in KailyMail. |
+| `0b1ccab8`, `4277d1ba`, `7da7304e`, `d70071c8`, `ab5c561b` | Admin layout/nav/i18n tweaks | Coupled to upstream plugin/admin rework. |
+| `f0ff1066`, `f6cab0dc`, `f4fc16ea`, `5ee2dfeb`, `55d1ede4`, `a4c853c2`, `f066ef46`, `234d85e3` | Releases, changelog, screenshots, docs/skills | Upstream release/docs updates only. |
 
 ### Session 2026-12-23 — Range `45e894a0..6bd59fee`
 
