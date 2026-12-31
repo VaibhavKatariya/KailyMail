@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type RefObject } from "react";
 import {
 	Bell,
 	ChevronDown,
@@ -34,6 +34,7 @@ type SettingsNavProps = {
 	searchResults: SettingsSearchItem[];
 	selectedResultId?: string | null;
 	onSelectResult: (item: SettingsSearchItem) => void;
+	searchInputRef?: RefObject<HTMLInputElement | null>;
 };
 
 function NavIcon({ icon }: { icon?: SettingsNavIcon }) {
@@ -65,6 +66,7 @@ export function SettingsNav({
 	searchResults,
 	selectedResultId,
 	onSelectResult,
+	searchInputRef,
 }: SettingsNavProps) {
 	const { t } = useLanguage();
 	const user = useCurrentUser();
@@ -116,6 +118,7 @@ export function SettingsNav({
 					className="pointer-events-none absolute left-7 top-1/2 mt-1.5 h-4 w-4 -translate-y-1/2 text-fg-muted md:mt-0"
 				/>
 				<Input
+					ref={searchInputRef}
 					type="search"
 					value={query}
 					onChange={(event) => onQueryChange(event.target.value)}

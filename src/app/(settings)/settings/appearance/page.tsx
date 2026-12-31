@@ -11,9 +11,13 @@ import { Panel, PanelSection } from "@/design-system";
 export default function SettingsAppearancePage() {
 	const { t } = useLanguage();
 	const showTheme = useIsSettingVisible("appearance");
+	const showTextSize = useIsSettingVisible("text-size");
+	const showDateFormat = useIsSettingVisible("date-format");
+	const showTimeFormat = useIsSettingVisible("time-format");
+	const showAppearance = showTheme || showTextSize || showDateFormat || showTimeFormat;
 	const showReadingLayout = useIsSettingVisible("reading-layout");
 	const showThreading = useIsSettingVisible("threading");
-	const showPrimary = showTheme || showReadingLayout;
+	const showPrimary = showAppearance || showReadingLayout;
 
 	return (
 		<div className="flex flex-1 flex-col pb-4">
@@ -21,7 +25,7 @@ export default function SettingsAppearancePage() {
 			<div className="flex flex-col gap-6">
 				{showPrimary && (
 					<Panel radius="2xl" className="divide-y divide-line-subtle border-0">
-						{showTheme && (
+						{showAppearance && (
 							<div id="appearance" className="scroll-mt-20 py-5 first:pt-0 last:pb-0">
 								<AppearanceSettings />
 							</div>

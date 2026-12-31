@@ -2,6 +2,7 @@
 
 import { useId, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { useIsSettingVisible } from "@/components/settings/settings-modal-context";
 import { Input, Select } from "@/design-system";
 import type { TranslationKey } from "@/lib/i18n/types";
 import {
@@ -119,9 +120,14 @@ export function AppearanceSettings() {
 	const [textSize, setTextSize] = useState<TextSizePreference>(readTextSizePreference);
 	const [dateOrder, setDateOrder] = useState<DateOrderPreference>(readDateOrderPreference);
 	const [hourFormat, setHourFormat] = useState<HourPreference>(readHourPreference);
+	const showTheme = useIsSettingVisible("appearance");
+	const showTextSize = useIsSettingVisible("text-size");
+	const showDateFormat = useIsSettingVisible("date-format");
+	const showTimeFormat = useIsSettingVisible("time-format");
 
 	return (
 		<div className="space-y-6">
+			{showTheme && (
 			<div className="grid items-start gap-x-8 gap-y-3 md:grid-cols-2">
 				<div className="space-y-1">
 					<span className="block text-sm font-medium leading-none text-fg">{t("settings.theme.label")}</span>
@@ -175,8 +181,10 @@ export function AppearanceSettings() {
 					</div>
 				</div>
 			</div>
+			)}
 
-			<div className="grid items-center gap-x-8 gap-y-3 md:grid-cols-2">
+			{showTextSize && (
+			<div id="text-size" className="grid scroll-mt-20 items-center gap-x-8 gap-y-3 md:grid-cols-2">
 				<span className="block text-sm font-medium leading-none text-fg">{t("settings.textSize.label")}</span>
 				<div className="flex md:justify-end">
 					<div className="w-full max-w-64">
@@ -199,8 +207,10 @@ export function AppearanceSettings() {
 					</div>
 				</div>
 			</div>
+			)}
 
-			<div className="grid items-center gap-x-8 gap-y-3 md:grid-cols-2">
+			{showDateFormat && (
+			<div id="date-format" className="grid scroll-mt-20 items-center gap-x-8 gap-y-3 md:grid-cols-2">
 				<span className="block text-sm font-medium leading-none text-fg">{t("settings.dateFormat.label")}</span>
 				<div className="flex md:justify-end">
 					<div className="w-full max-w-64">
@@ -222,8 +232,10 @@ export function AppearanceSettings() {
 					</div>
 				</div>
 			</div>
+			)}
 
-			<div className="grid items-center gap-x-8 gap-y-3 md:grid-cols-2">
+			{showTimeFormat && (
+			<div id="time-format" className="grid scroll-mt-20 items-center gap-x-8 gap-y-3 md:grid-cols-2">
 				<span className="block text-sm font-medium leading-none text-fg">{t("settings.timeFormat.label")}</span>
 				<div className="flex md:justify-end">
 					<div className="w-full max-w-64">
@@ -244,6 +256,7 @@ export function AppearanceSettings() {
 					</div>
 				</div>
 			</div>
+			)}
 		</div>
 	);
 }

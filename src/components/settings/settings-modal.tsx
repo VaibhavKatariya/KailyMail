@@ -54,6 +54,7 @@ export function SettingsModal() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedResult, setSelectedResult] = useState<SettingsSearchItem | null>(null);
 	const contentRef = useRef<HTMLDivElement>(null);
+	const searchInputRef = useRef<HTMLInputElement>(null);
 	const isSearching = searchQuery.trim().length > 0;
 	const searchResults = useMemo(
 		() => (isSearching ? searchSettings(searchQuery, t, canManageMailboxes) : []),
@@ -95,6 +96,20 @@ export function SettingsModal() {
 	}
 
 	useEffect(() => {
+		if (!open) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+			const target = event.target as HTMLElement | null;
+			if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+			event.preventDefault();
+			searchInputRef.current?.focus();
+			searchInputRef.current?.select();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [open]);
+
+	useEffect(() => {
 		// Safari has no requestIdleCallback.
 		if (typeof window.requestIdleCallback !== "function") {
 			const timer = window.setTimeout(preloadPages, 2_000);
@@ -134,6 +149,7 @@ export function SettingsModal() {
 							searchResults={searchResults}
 							selectedResultId={activeResult?.id ?? null}
 							onSelectResult={handleSelectResult}
+							searchInputRef={searchInputRef}
 						/>
 						<div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
 							<div
