@@ -14,7 +14,12 @@ export type PageHeaderProps = {
 	className?: string;
 };
 
-export type TableProps = ComponentPropsWithoutRef<"table">;
+export type TableProps = ComponentPropsWithoutRef<"table"> & {
+	/** Keep the header row at the top of the scrolling page, below whatever sticks above it (set `--sticky-top` on a parent). */
+	stickyHeader?: boolean;
+	/** Plain rows split by a line, with no background or border, for a table inside a card. */
+	divided?: boolean;
+};
 
 export type TableActionProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name"> & { label: string; name?: string };
 
