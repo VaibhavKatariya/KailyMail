@@ -1,10 +1,23 @@
 "use client";
 
-import { useId, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Input, Select } from "@/design-system";
 import type { TranslationKey } from "@/lib/i18n/types";
+import {
+	readDateOrderPreference,
+	readHourPreference,
+	saveDateOrderPreference,
+	saveHourPreference,
+	type DateOrderPreference,
+	type HourPreference,
+} from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
+import {
+	readTextSizePreference,
+	saveTextSizePreference,
+	type TextSizePreference,
+} from "@/components/text-size-utils";
 import {
 	isThemePreference,
 	readThemePreference,
@@ -93,62 +106,142 @@ function ThemePreview({ value }: { value: ThemePreference }) {
 	);
 }
 
+const TEXT_SIZE_OPTIONS: { value: TextSizePreference; labelKey: TranslationKey }[] = [
+	{ value: "small", labelKey: "settings.textSize.small" },
+	{ value: "normal", labelKey: "settings.textSize.normal" },
+	{ value: "large", labelKey: "settings.textSize.large" },
+];
+
 export function AppearanceSettings() {
 	const { t } = useLanguage();
 	const groupName = useId();
 	const preference = useSyncExternalStore(subscribeThemePreference, readThemePreference, serverThemePreference);
+	const [textSize, setTextSize] = useState<TextSizePreference>(readTextSizePreference);
+	const [dateOrder, setDateOrder] = useState<DateOrderPreference>(readDateOrderPreference);
+	const [hourFormat, setHourFormat] = useState<HourPreference>(readHourPreference);
 
 	return (
-		<div className="grid items-start gap-x-8 gap-y-3 md:grid-cols-2">
-			<div className="space-y-1">
-				<span className="block text-sm font-medium leading-none text-fg">{t("settings.theme.label")}</span>
-				<p className="text-sm text-fg-muted">{t("settings.theme.description")}</p>
-			</div>
-			<div className="flex md:justify-end">
-				<div className="w-full max-w-64 md:hidden">
-					<Select
-						value={preference}
-						aria-label={t("settings.theme.label")}
-						className="py-1.5 text-sm text-fg"
-						onChange={(event) => {
-							const next = event.target.value;
-							if (!isThemePreference(next)) return;
-							saveThemePreference(next);
-						}}
-					>
-						{OPTIONS.map((option) => (
-							<option key={option.value} value={option.value}>
-								{t(option.labelKey)}
-							</option>
-						))}
-					</Select>
+		<div className="space-y-6">
+			<div className="grid items-start gap-x-8 gap-y-3 md:grid-cols-2">
+				<div className="space-y-1">
+					<span className="block text-sm font-medium leading-none text-fg">{t("settings.theme.label")}</span>
+					<p className="text-sm text-fg-muted">{t("settings.theme.description")}</p>
 				</div>
-				<div role="radiogroup" aria-label={t("settings.theme.label")} className="flex justify-end gap-3 max-md:hidden">
-					{OPTIONS.map((option) => {
-						const label = t(option.labelKey);
-						const selected = preference === option.value;
-						return (
-							<label
-								key={option.value}
-								title={label}
-								className={cn(
-									"block h-16 w-24 cursor-pointer overflow-hidden rounded-lg border-2 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2",
-									selected ? "border-accent" : "border-transparent hover:border-line-strong",
-								)}
-							>
-								<Input
-									type="radio"
-									name={groupName}
-									value={option.value}
-									checked={selected}
-									aria-label={label}
-									className="sr-only"
-									onChange={() => saveThemePreference(option.value)}
-								/>
-								<ThemePreview value={option.value} />
-							</label>
-						);
-					})}
+				<div className="flex md:justify-end">
+					<div className="w-full max-w-64 md:hidden">
+						<Select
+							value={preference}
+							aria-label={t("settings.theme.label")}
+							className="py-1.5 text-sm text-fg"
+							onChange={(event) => {
+								const next = event.target.value;
+								if (!isThemePreference(next)) return;
+								saveThemePreference(next);
+							}}
+						>
+							{OPTIONS.map((option) => (
+								<option key={option.value} value={option.value}>
+									{t(option.labelKey)}
+								</option>
+							))}
+						</Select>
+					</div>
+					<div role="radiogroup" aria-label={t("settings.theme.label")} className="flex justify-end gap-3 max-md:hidden">
+						{OPTIONS.map((option) => {
+							const label = t(option.labelKey);
+							const selected = preference === option.value;
+							return (
+								<label
+									key={option.value}
+									title={label}
+									className={cn(
+										"block h-16 w-24 cursor-pointer overflow-hidden rounded-lg border-2 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2",
+										selected ? "border-accent" : "border-transparent hover:border-line-strong",
+									)}
+								>
+									<Input
+										type="radio"
+										name={groupName}
+										value={option.value}
+										checked={selected}
+										aria-label={label}
+										className="sr-only"
+										onChange={() => saveThemePreference(option.value)}
+									/>
+									<ThemePreview value={option.value} />
+								</label>
+							);
+						})}
+					</div>
+				</div>
+			</div>
+
+			<div className="grid items-center gap-x-8 gap-y-3 md:grid-cols-2">
+				<span className="block text-sm font-medium leading-none text-fg">{t("settings.textSize.label")}</span>
+				<div className="flex md:justify-end">
+					<div className="w-full max-w-64">
+						<Select
+							value={textSize}
+							aria-label={t("settings.textSize.label")}
+							className="py-1.5 text-sm text-fg"
+							onChange={(event) => {
+								const next = event.target.value as TextSizePreference;
+								setTextSize(next);
+								saveTextSizePreference(next);
+							}}
+						>
+							{TEXT_SIZE_OPTIONS.map((option) => (
+								<option key={option.value} value={option.value}>
+									{t(option.labelKey)}
+								</option>
+							))}
+						</Select>
+					</div>
+				</div>
+			</div>
+
+			<div className="grid items-center gap-x-8 gap-y-3 md:grid-cols-2">
+				<span className="block text-sm font-medium leading-none text-fg">{t("settings.dateFormat.label")}</span>
+				<div className="flex md:justify-end">
+					<div className="w-full max-w-64">
+						<Select
+							value={dateOrder}
+							aria-label={t("settings.dateFormat.label")}
+							className="py-1.5 text-sm text-fg"
+							onChange={(event) => {
+								const next = event.target.value as DateOrderPreference;
+								setDateOrder(next);
+								saveDateOrderPreference(next);
+							}}
+						>
+							<option value="auto">{t("settings.dateFormat.auto")}</option>
+							<option value="dmy">DD/MM/YYYY</option>
+							<option value="mdy">MM/DD/YYYY</option>
+							<option value="ymd">YYYY-MM-DD</option>
+						</Select>
+					</div>
+				</div>
+			</div>
+
+			<div className="grid items-center gap-x-8 gap-y-3 md:grid-cols-2">
+				<span className="block text-sm font-medium leading-none text-fg">{t("settings.timeFormat.label")}</span>
+				<div className="flex md:justify-end">
+					<div className="w-full max-w-64">
+						<Select
+							value={hourFormat}
+							aria-label={t("settings.timeFormat.label")}
+							className="py-1.5 text-sm text-fg"
+							onChange={(event) => {
+								const next = event.target.value as HourPreference;
+								setHourFormat(next);
+								saveHourPreference(next);
+							}}
+						>
+							<option value="auto">{t("settings.timeFormat.auto")}</option>
+							<option value="12h">{t("settings.timeFormat.12h")}</option>
+							<option value="24h">{t("settings.timeFormat.24h")}</option>
+						</Select>
+					</div>
 				</div>
 			</div>
 		</div>
